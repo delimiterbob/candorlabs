@@ -16,7 +16,7 @@ from pydantic import TypeAdapter
 
 from candorlabs.canonical import canonical_json, sha256_json, sha256_text
 from candorlabs.config.assets import code_identity, load_prompts, load_schemas, project_root
-from candorlabs.config.study import StudyConfig
+from candorlabs.config.study import LiveProfile, StudyConfig
 from candorlabs.domain.models import Frozen, Stratum, World
 from candorlabs.errors import ConfigError, IntegrityError
 from candorlabs.orchestration.planner import PlannedRun, bound_cost, plan_runs
@@ -68,7 +68,7 @@ def freeze(config: StudyConfig, root: Path | None = None) -> FrozenStudy:
     config_json = _config_json(config)
     design: dict[str, Any] = {
         "manifest_version": MANIFEST_VERSION,
-        "mode": "offline-mock",
+        "mode": "offline-mock" if config.label == "mock" else "live",
         "label": config.label,
         "config": config_json,
         "config_hash": sha256_json(config_json),
@@ -84,6 +84,11 @@ def freeze(config: StudyConfig, root: Path | None = None) -> FrozenStudy:
             "hashes": {name: sha256_text(text) for name, text in prompts.texts.items()},
         },
         "schemas": {name: sha256_json(schema) for name, schema in schemas.items()},
+        "transmitted_schemas": {
+            p.id: {name: sha256_json(p.lock.transmitted_schema(schema)) for name, schema in schemas.items()}
+            for p in config.profiles
+            if isinstance(p, LiveProfile)
+        },
         "versions": {
             "generator": GENERATOR_VERSION,
             "protocols": [alternating.PROTOCOL_VERSION, midpoint.PROTOCOL_VERSION],

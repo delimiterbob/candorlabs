@@ -84,12 +84,31 @@ def _finish(
     assert db.in_transaction
     row = db.execute("SELECT * FROM usage_ledger WHERE attempt_id = ?", (attempt_id,)).fetchone()
     db.execute(
-        "UPDATE usage_ledger SET state = ?, charged_microusd = ?, counted_microusd = ?, "
-        "input_tokens = ?, output_tokens = ? WHERE attempt_id = ?",
-        (state, charged, counted_now, usage.input_tokens, usage.output_tokens, attempt_id),
+        "UPDATE usage_ledger SET state = ?, charged_microusd = ?, counted_microusd = ?, input_tokens = ?, "
+        "output_tokens = ?, cache_read_tokens = ?, cache_write_tokens = ?, reasoning_tokens = ?, "
+        "cost_source = ? WHERE attempt_id = ?",
+        (
+            state,
+            charged,
+            counted_now,
+            usage.input_tokens,
+            usage.output_tokens,
+            usage.cache_read_tokens,
+            usage.cache_write_tokens,
+            usage.reasoning_tokens,
+            _source(state, charged, usage),
+            attempt_id,
+        ),
     )
     _shift(db, row["study_id"], row["run_id"], row["profile_id"], counted_now - row["counted_microusd"])
     return int(row["reserved_microusd"])
+
+
+def _source(state: str, charged: int | None, usage: Usage) -> str | None:
+    """Where the charged amount comes from, so an estimate is never mistaken for an invoice."""
+    if charged is None or state != "SETTLED":
+        return None
+    return "computed" if usage.charged_microusd is None else "provider"
 
 
 def settle(db: sqlite3.Connection, attempt_id: str, charged: int | None, usage: Usage) -> bool:
@@ -103,12 +122,12 @@ def settle(db: sqlite3.Connection, attempt_id: str, charged: int | None, usage: 
     return charged > _finish(db, attempt_id, "SETTLED", charged, charged, usage)
 
 
-def close_failed(db: sqlite3.Connection, attempt_id: str, billing: Billing) -> None:
-    """Release a reservation only when the provider certainly did not bill."""
-    if billing is Billing.NOT_BILLED:
-        _finish(db, attempt_id, "RELEASED", 0, 0, Usage())
-    else:
-        settle(db, attempt_id, None, Usage())
+def close_failed(db: sqlite3.Connection, attempt_id: str, billing: Billing, usage: Usage) -> bool:
+    """Release a reservation only when the provider certainly did not bill. Returns True on a breach."""
+    if billing is Billing.NOT_BILLED and not usage.charged_microusd:
+        _finish(db, attempt_id, "RELEASED", 0, 0, usage)
+        return False
+    return settle(db, attempt_id, usage.charged_microusd, usage)
 
 
 def recompute_totals(db: sqlite3.Connection, study_id: str) -> dict[str, int]:

@@ -4,6 +4,8 @@ version = "0.1.0"
 description = "Offline-first experiment harness for strategic disclosure to delegated AI negotiators."
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "anthropic>=2.20,<3",
+    "httpx2>=2,<3",
     "numpy>=2.2",
     "pyarrow>=19",
     "pydantic>=2.10,<3",

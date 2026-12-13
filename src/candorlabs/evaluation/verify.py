@@ -14,6 +14,7 @@ from candorlabs.agents.context import messages, system_prompt
 from candorlabs.architectures.registry import ARCHITECTURES, ArchId
 from candorlabs.canonical import sha256_json
 from candorlabs.config.manifest import FrozenStudy
+from candorlabs.config.study import LiveProfile
 from candorlabs.disclosures.engine import VIEW_FIELDS, AgentView
 from candorlabs.domain.models import Frozen, Role, World
 from candorlabs.errors import CandorError, IntegrityError
@@ -23,6 +24,7 @@ from candorlabs.orchestration.planner import PlannedRun
 from candorlabs.orchestration.runner import build_views, buyer_secrets, state_hash
 from candorlabs.protocols import alternating as p1
 from candorlabs.protocols.actions import ActionType, Invalid, NarrativeAction, TypedAction
+from candorlabs.providers.base import Finish
 from candorlabs.scenarios.generator import truth_hash
 from candorlabs.storage.events import Event, EventType, check_chain, public_events, row_to_event
 from candorlabs.storage.repository import TERMINAL, Repository
@@ -48,6 +50,7 @@ def verify_study(repo: Repository, study: FrozenStudy) -> Verification:
     warnings: list[str] = []
     _check_database(repo.db, study, problems)
     _check_ledger(repo.db, study, problems, warnings)
+    _check_identity(repo.db, study, problems, warnings)
     rows = {
         r["run_id"]: r
         for r in repo.db.execute("SELECT * FROM run_plan WHERE study_id = ?", (study.study_id,))
@@ -130,6 +133,27 @@ def _check_ledger(
     ).fetchone()[0]
     if uncertain:
         warnings.append(f"{uncertain} attempts have uncertain cost and keep their full reservation")
+
+
+def _check_identity(
+    db: sqlite3.Connection, study: FrozenStudy, problems: list[str], warnings: list[str]
+) -> None:
+    """Every accepted reply must name the planned model and, where one is locked, the planned route."""
+    expected = {
+        p.id: (p.returned_model, p.lock.endpoint_provider if isinstance(p, LiveProfile) else "mock")
+        for p in study.config.profiles
+    }
+    rows = db.execute(
+        "SELECT a.profile_id, a.returned_model, a.endpoint, a.finish_reason, COUNT(*) AS n FROM attempts a "
+        "JOIN run_plan p USING (run_id) WHERE p.study_id = ? AND a.status = 'SUCCEEDED' GROUP BY 1, 2, 3, 4",
+        (study.study_id,),
+    )
+    for row in rows:
+        found = (row["returned_model"], row["endpoint"])
+        if found == (None, None) and row["finish_reason"] == Finish.REFUSAL:
+            warnings.append(f"{row['n']} refusals arrived as errors, which do not name a model")
+        elif found != expected.get(row["profile_id"]):
+            problems.append(f"{row['n']} replies to {row['profile_id']} came from {found}")
 
 
 def _check_run(repo: Repository, study: FrozenStudy, run: PlannedRun, world: World, status: str) -> int:

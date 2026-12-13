@@ -9,6 +9,7 @@ from typing import Any
 
 from candorlabs.canonical import canonical_json, sha256_json
 from candorlabs.config.manifest import FrozenStudy
+from candorlabs.config.study import LiveProfile, Profile
 from candorlabs.disclosures.engine import AgentView
 from candorlabs.domain.economics import feasible_surplus, unconstrained_surplus
 from candorlabs.domain.models import Contract, Frozen, Role
@@ -20,13 +21,25 @@ from candorlabs.scenarios.generator import truth_hash
 from candorlabs.storage.db import transaction
 from candorlabs.storage.events import VISIBILITY, Event, event_hash, genesis_hash, row_to_event
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 TERMINAL = ("AGREEMENT", "NO_AGREEMENT", "AGENT_INVALID", "PROVIDER_FAILED", "INTEGRITY_FAILED")
 OPEN = ("PLANNED", "RUNNING", "BUDGET_PAUSED")
 
 
 def utc_now() -> str:
     return datetime.now(UTC).isoformat(timespec="milliseconds")
+
+
+def _parameters(profile: Profile) -> dict[str, Any]:
+    """What is asked of the model beyond the prompt, and which settings are left to the provider."""
+    if isinstance(profile, LiveProfile):
+        lock = profile.lock
+        return {
+            "lock": lock.model_dump(mode="json"),
+            "lock_hash": lock.hash,
+            "not_sent": lock.settings.not_sent,
+        }
+    return profile.mock.model_dump(mode="json")
 
 
 class ActionRecord(Frozen):
@@ -92,10 +105,10 @@ class Repository:
                     "model_profiles",
                     study_id=study.study_id,
                     profile_id=profile.id,
-                    gateway="mock",
-                    requested_model=profile.id,
-                    parameters_json=canonical_json(profile.mock.model_dump(mode="json")),
-                    price_json=canonical_json(config.price.model_dump(mode="json")),
+                    gateway=profile.gateway,
+                    requested_model=profile.model,
+                    parameters_json=canonical_json(_parameters(profile)),
+                    price_json=canonical_json(config.price_of(profile).model_dump(mode="json")),
                 )
             for world in study.worlds:
                 self._insert(
@@ -319,7 +332,8 @@ class Repository:
                 started_at=self._clock(),
                 status="IN_FLIGHT",
             )
-            ledger.reserve(self.db, reservation, config.limits, config.price.basis)
+            basis = config.price_of(config.profile(request.profile_id)).basis
+            ledger.reserve(self.db, reservation, config.limits, basis)
 
     def finish_attempt(
         self, response: ModelResponse, *, latency_ms: int, charged: int | None, quarantined: bool
@@ -331,7 +345,7 @@ class Repository:
             self._insert("raw_responses", raw_ref=ref, body_json=body)
             self.db.execute(
                 "UPDATE attempts SET status = ?, finished_at = ?, latency_ms = ?, returned_model = ?, "
-                "endpoint = ?, provider_request_id = ?, finish_reason = ?, raw_ref = ?, http_status = 200, "
+                "endpoint = ?, provider_request_id = ?, finish_reason = ?, raw_ref = ?, http_status = ?, "
                 "error_class = ? WHERE attempt_id = ?",
                 (
                     "QUARANTINED" if quarantined else "SUCCEEDED",
@@ -342,6 +356,7 @@ class Repository:
                     response.provider_request_id,
                     response.finish_reason.value,
                     ref,
+                    response.http_status,
                     "IDENTITY_MISMATCH" if quarantined else None,
                     response.request_id,
                 ),
@@ -352,24 +367,33 @@ class Repository:
             ).fetchone()
             for category, happened in (("COST_BREACH", breach), ("IDENTITY_MISMATCH", quarantined)):
                 if happened:
-                    self._deviation(study_id, run_id, category, f"attempt {response.request_id}")
+                    reason = f": {response.identity_problem}" if category == "IDENTITY_MISMATCH" else ""
+                    self._deviation(study_id, run_id, category, f"attempt {response.request_id}{reason}")
             return breach
 
-    def fail_attempt(self, attempt_id: str, error: ProviderError, latency_ms: int) -> None:
+    def fail_attempt(self, attempt_id: str, error: ProviderError, latency_ms: int) -> bool:
+        """Store a failure and what it is known to have cost. Returns True on a reservation breach."""
         with transaction(self.db):
             self.db.execute(
                 "UPDATE attempts SET status = 'FAILED', finished_at = ?, latency_ms = ?, http_status = ?, "
-                "error_class = ?, retryable = ? WHERE attempt_id = ?",
+                "error_class = ?, retryable = ?, error_json = ? WHERE attempt_id = ?",
                 (
                     self._clock(),
                     latency_ms,
                     error.http_status,
                     error.error_class,
                     int(error.retryable),
+                    error.detail,
                     attempt_id,
                 ),
             )
-            ledger.close_failed(self.db, attempt_id, error.billing)
+            breach = ledger.close_failed(self.db, attempt_id, error.billing, error.usage)
+            if breach:
+                study_id, run_id = self.db.execute(
+                    "SELECT study_id, run_id FROM usage_ledger WHERE attempt_id = ?", (attempt_id,)
+                ).fetchone()
+                self._deviation(study_id, run_id, "COST_BREACH", f"failed attempt {attempt_id}")
+            return breach
 
     def abandon_attempt(self, attempt_id: str) -> None:
         """An attempt that was in flight when the process died. It may have been billed."""

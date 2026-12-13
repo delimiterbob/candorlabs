@@ -187,7 +187,7 @@ class Runner:
             request = ModelRequest(
                 request_id=call.id,
                 profile_id=run.profile_id,
-                model=run.profile_id,
+                model=config.profile(run.profile_id).model,
                 system=self._systems[run.architecture],
                 messages=messages(view, state, public_events(events), self._study.prompts, problem),
                 response_schema_id=arch.schema_id,

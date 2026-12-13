@@ -44,10 +44,21 @@ class Finish(StrEnum):
 
 
 class Usage(Frozen):
-    """Reported token counts. None means the provider did not say; it never means zero."""
+    """Reported token counts and cost. None means the provider did not say; it never means zero.
 
-    input_tokens: int | None = None
-    output_tokens: int | None = None
+    The three input counts do not overlap, so adding them up never counts a cached token twice.
+    """
+
+    input_tokens: int | None = Field(default=None, ge=0)
+    """Input that was neither read from a cache nor written to one."""
+    output_tokens: int | None = Field(default=None, ge=0)
+    """All billed output, including reasoning."""
+    cache_read_tokens: int | None = Field(default=None, ge=0)
+    cache_write_tokens: int | None = Field(default=None, ge=0)
+    reasoning_tokens: int | None = Field(default=None, ge=0)
+    """The part of `output_tokens` spent on reasoning. For reporting only."""
+    charged_microusd: int | None = Field(default=None, ge=0)
+    """The amount the provider says it charged. Takes precedence over a price calculation."""
 
 
 class ModelResponse(Frozen):
@@ -59,6 +70,11 @@ class ModelResponse(Frozen):
     finish_reason: Finish
     content: str
     usage: Usage
+    http_status: int = 200
+    identity_problem: str | None = None
+    """Why this reply may not come from the locked model, route or price tier."""
+    raw_json: str | None = None
+    """The provider's reply without reasoning text or credentials."""
 
 
 class Billing(StrEnum):
@@ -66,6 +82,10 @@ class Billing(StrEnum):
 
     NOT_BILLED = "not_billed"
     AMBIGUOUS = "ambiguous"
+
+
+SETUP_ERRORS = frozenset({"AUTH_ERROR", "BILLING_ERROR", "ROUTE_UNAVAILABLE"})
+"""Failures of the account or the locked route. Every call would fail the same way, so the study pauses."""
 
 
 class ProviderError(Exception):
@@ -79,6 +99,8 @@ class ProviderError(Exception):
         billing: Billing,
         http_status: int | None = None,
         retry_after_s: int | None = None,
+        usage: Usage | None = None,
+        detail: str | None = None,
     ) -> None:
         super().__init__(error_class)
         self.error_class = error_class
@@ -86,26 +108,41 @@ class ProviderError(Exception):
         self.billing = billing
         self.http_status = http_status
         self.retry_after_s = retry_after_s
+        self.usage = usage or Usage()
+        """What the failed attempt is known to have used, if the provider said so."""
+        self.detail = detail
+        """Sanitised JSON about the failure. Kept in the database, never exported or shown to a model."""
 
 
-def http_error(status: int, retry_after_s: int | None = None) -> ProviderError:
+_HTTP_CLASSES = {
+    401: "AUTH_ERROR",
+    402: "BILLING_ERROR",
+    403: "AUTH_ERROR",
+    404: "ROUTE_UNAVAILABLE",
+    408: "TIMEOUT",
+    429: "RATE_LIMITED",
+    **dict.fromkeys((500, 502, 503, 504, 529), "SERVER_ERROR"),
+}
+
+
+def http_error(
+    status: int, retry_after_s: int | None = None, *, usage: Usage | None = None, detail: str | None = None
+) -> ProviderError:
     """Map an HTTP status to the frozen retry and billing rules."""
-    if status == 429:
-        return ProviderError(
-            "RATE_LIMITED",
-            retryable=True,
-            billing=Billing.NOT_BILLED,
-            http_status=status,
-            retry_after_s=retry_after_s,
-        )
-    if status in {500, 502, 503, 504, 529}:
-        return ProviderError("SERVER_ERROR", retryable=True, billing=Billing.AMBIGUOUS, http_status=status)
-    name = "AUTH_ERROR" if status in {401, 403} else "REQUEST_REJECTED"
-    return ProviderError(name, retryable=False, billing=Billing.NOT_BILLED, http_status=status)
+    name = _HTTP_CLASSES.get(status, "REQUEST_REJECTED")
+    return ProviderError(
+        name,
+        retryable=name in {"RATE_LIMITED", "SERVER_ERROR", "TIMEOUT"},
+        billing=Billing.AMBIGUOUS if name in {"SERVER_ERROR", "TIMEOUT"} else Billing.NOT_BILLED,
+        http_status=status,
+        retry_after_s=retry_after_s,
+        usage=usage,
+        detail=detail,
+    )
 
 
-def timeout_error() -> ProviderError:
-    return ProviderError("TIMEOUT", retryable=True, billing=Billing.AMBIGUOUS)
+def timeout_error(detail: str | None = None) -> ProviderError:
+    return ProviderError("TIMEOUT", retryable=True, billing=Billing.AMBIGUOUS, detail=detail)
 
 
 class ModelProvider(Protocol):
@@ -115,16 +152,28 @@ class ModelProvider(Protocol):
 
 
 class PriceSnapshot(Frozen):
-    """Prices in USD per million tokens, as decimal strings."""
+    """Prices in USD, as decimal strings. A null cache price means unknown, never free."""
 
     basis: str
     input_usd_per_mtok: str
     output_usd_per_mtok: str
+    cache_read_usd_per_mtok: str | None = None
+    cache_write_usd_per_mtok: str | None = None
+    request_usd: str = "0"
+    """Fixed charge per request, in USD."""
     source: str
 
-    @field_validator("input_usd_per_mtok", "output_usd_per_mtok")
+    @field_validator(
+        "input_usd_per_mtok",
+        "output_usd_per_mtok",
+        "cache_read_usd_per_mtok",
+        "cache_write_usd_per_mtok",
+        "request_usd",
+    )
     @classmethod
-    def _decimal(cls, value: str) -> str:
+    def _decimal(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
         try:
             number = Decimal(value)
         except InvalidOperation as exc:
@@ -133,11 +182,23 @@ class PriceSnapshot(Frozen):
             raise ValueError("price must be finite and non-negative")
         return value
 
-    def cost_microusd(self, input_tokens: int, output_tokens: int) -> int:
-        """Cost in whole micro-dollars, always rounded up. USD/Mtok equals micro-USD per token."""
-        exact = input_tokens * Fraction(self.input_usd_per_mtok) + output_tokens * Fraction(
-            self.output_usd_per_mtok
-        )
+    def cost_microusd(
+        self, input_tokens: int, output_tokens: int, cache_read_tokens: int = 0, cache_write_tokens: int = 0
+    ) -> int | None:
+        """Whole micro-dollars, rounded up. None if a needed cache price is unknown.
+
+        USD per million tokens equals micro-USD per token.
+        """
+        exact = Fraction(self.request_usd) * 1_000_000
+        for tokens, rate in (
+            (input_tokens, self.input_usd_per_mtok),
+            (output_tokens, self.output_usd_per_mtok),
+            (cache_read_tokens, self.cache_read_usd_per_mtok),
+            (cache_write_tokens, self.cache_write_usd_per_mtok),
+        ):
+            if tokens and rate is None:
+                return None
+            exact += tokens * Fraction(rate or 0)
         return ceil(exact)
 
 
@@ -145,16 +206,26 @@ INPUT_OVERHEAD_TOKENS = 256
 """Allowance for message framing that is not visible in the request text."""
 
 
-def max_cost_microusd(price: PriceSnapshot, wire_bytes: int, max_output_tokens: int) -> int:
-    """Upper bound for one attempt. A token never covers less than one byte of text."""
-    return price.cost_microusd(wire_bytes + INPUT_OVERHEAD_TOKENS, max_output_tokens)
+def max_cost_microusd(price: PriceSnapshot, input_tokens: int, output_tokens: int) -> int:
+    """Upper bound for one attempt, given the most tokens that can be billed.
+
+    A provider may write input to its cache unasked, so every input token is priced at the dearest rate.
+    """
+    rates = (price.input_usd_per_mtok, price.cache_read_usd_per_mtok, price.cache_write_usd_per_mtok)
+    dearest = max(Fraction(r) for r in rates if r is not None)
+    fixed = Fraction(price.request_usd) * 1_000_000
+    return ceil(fixed + input_tokens * dearest + output_tokens * Fraction(price.output_usd_per_mtok))
 
 
 def actual_cost_microusd(price: PriceSnapshot, usage: Usage) -> int | None:
-    """Usage-derived cost, or None when the provider did not report enough to compute it."""
+    """The stated charge, else a calculation from tokens, else None when neither is possible (MI-03)."""
+    if usage.charged_microusd is not None:
+        return usage.charged_microusd
     if usage.input_tokens is None or usage.output_tokens is None:
         return None
-    return price.cost_microusd(usage.input_tokens, usage.output_tokens)
+    return price.cost_microusd(
+        usage.input_tokens, usage.output_tokens, usage.cache_read_tokens or 0, usage.cache_write_tokens or 0
+    )
 
 
 ProviderMap = Mapping[str, ModelProvider]

@@ -180,3 +180,80 @@ the arms still differ only in the loyalty clause and the interface clause. The c
 wording. A manifest says `CANONICAL-v1+RULES-v1` only if the supplied files and the rules are both untouched, and
 `MODIFIED` otherwise. `tests/test_rules_text.py` checks what the text says against the protocol code, so a change to
 the protocol cannot leave the agents with false instructions.
+
+## ADR-26 Live connections exist, live execution does not
+
+Phase 2b starts with the two adapters, tested against fake HTTP replies only. `--live` is still refused. No code reads
+a key from the environment or opens a real client: an adapter gets its key as an argument, and the tests replace its
+network transport. Reading keys, checking a spending approval and lifting the refusal are one later step, because
+together they are what makes spending possible.
+
+Only `providers/anthropic_native.py`, `providers/openrouter.py` and `providers/wire.py` may import a network client. A
+test enforces this. The block on network access in tests now also covers name lookups and the way asyncio connects on
+Windows, which the earlier block missed. No test had used either.
+
+## ADR-27 A model lock describes one exact model, and the plan contains it
+
+`ModelLock` holds the model, the name it must answer with, the endpoint and its provider, API and client versions,
+token limits, prices with their source and date, and every setting. It is part of the manifest, so any change gives a
+new study ID. Aliases such as `latest` and `auto` are refused, and so is a price without both cache rates. Settings
+left to the provider are recorded as not sent.
+
+A study is either `mock` (stand-ins, synthetic prices) or `exploratory` (real models, listed prices). Mixing them is
+refused, and stand-ins never answer for a real model. `catalog.py` reads a saved OpenRouter listing and reports what
+changed since the lock was made. It does not fetch anything.
+
+The native API refuses `maxLength` in a schema, so the lock names that one rule as removed and the manifest records
+the schema as sent. The model still sees the 300-character limit in its prompt, and the local check still enforces
+it.
+
+## ADR-28 Anthropic connection
+
+It uses the official SDK with retries off, a fixed address and no proxy from the environment, and refuses to start if
+`ANTHROPIC_CUSTOM_HEADERS` is set, because the SDK would add those headers silently.
+
+- The documentation suggests server-side fallback models after a refusal. This is **not** used, because the
+  specification forbids substituting a model. A refusal is the agent's result.
+- The priority tier is declined. A reply from another tier, region or speed is quarantined, because the recorded price
+  does not cover it.
+- API version 2026-10-21 accepts no temperature, `top_p` or seed on any model. D-10 must take this into account.
+
+## ADR-29 OpenRouter connection
+
+Each request names one endpoint, forbids fallbacks, requires support for every parameter, caps the price at the
+recorded one, and switches off the router features that rewrite requests or replies. The router is asked to report
+its route. A reply is quarantined if that report is missing, or shows another provider, a second attempt, another
+strategy, an account's own provider key or any processing step.
+
+The report names the provider but not the exact endpoint variant, for example its precision. The request asks for
+exactly one variant and forbids others, so a different one would be a router fault that this code cannot see.
+
+## ADR-30 What each kind of failure means
+
+| What happened | Treatment |
+|---|---|
+| The model refuses, including a refusal sent as an HTTP error | The agent's result |
+| A filter outside the model blocks the text | Technical failure, the run is missing |
+| Wrong key, empty account, spending limit, vanished endpoint | The study pauses. No run is lost, and the failed attempt does not count toward the three |
+| Reply from another model or route | Quarantined, the study pauses |
+| Success status with an unknown body | Technical failure, no retry |
+| An error inside a success reply | Never read as an answer. Assumed billed |
+
+A 403 from OpenRouter without a stated type counts as a key problem. If it was really a content filter, the study
+would stop at the same run every time. That needs a person, and is safer than dropping the run.
+
+Error records keep the status, type, code, a shortened message and the request ID, with keys removed. They stay in the
+database and are never exported. Hidden reasoning is dropped before a reply is stored. Its token count is kept.
+
+## ADR-31 Cost with real prices
+
+An attempt reserves one token per byte, plus an allowance for what the provider adds, all at the dearest input rate.
+If reasoning is not limited by the output cap, it reserves the model's own output limit. A plan is refused if its
+longest request could pass the length that its price covers.
+
+The provider's stated charge is recorded if there is one, and otherwise tokens times the recorded price. The ledger
+says which. A failed attempt with a stated charge counts that charge. A quarantined reply without one keeps its whole
+reservation.
+
+Database schema 2 adds the cache and reasoning tokens, the source of each cost and the error record. `init-db` upgrades
+an older file and keeps its rows.

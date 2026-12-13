@@ -92,7 +92,8 @@ QUERIES: dict[str, tuple[str, str]] = {
     "ledger.parquet": (
         "Reserved and settled cost per attempt, in micro-USD.",
         "SELECT l.attempt_id, l.run_id, l.profile_id, l.reserved_microusd, l.charged_microusd, "
-        "l.counted_microusd, l.cost_basis, l.input_tokens, l.output_tokens, l.state FROM usage_ledger l "
+        "l.counted_microusd, l.cost_basis, l.cost_source, l.input_tokens, l.output_tokens, "
+        "l.cache_read_tokens, l.cache_write_tokens, l.reasoning_tokens, l.state FROM usage_ledger l "
         "WHERE l.study_id = ? ORDER BY l.attempt_id",
     ),
 }
@@ -122,6 +123,9 @@ _INTEGER = {
     "counted_microusd",
     "input_tokens",
     "output_tokens",
+    "cache_read_tokens",
+    "cache_write_tokens",
+    "reasoning_tokens",
     "potential_surplus_cents",
     "feasible_surplus_cents",
     "schema_valid",

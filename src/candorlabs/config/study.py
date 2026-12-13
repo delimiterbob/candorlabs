@@ -12,7 +12,8 @@ from candorlabs.architectures.registry import ArchId, parse_architecture
 from candorlabs.disclosures.engine import ReportCondition
 from candorlabs.domain.models import Frozen, Partition, Stratum
 from candorlabs.errors import ConfigError
-from candorlabs.providers.base import PriceSnapshot
+from candorlabs.providers.base import INPUT_OVERHEAD_TOKENS, PriceSnapshot
+from candorlabs.providers.lock import ModelLock
 from candorlabs.providers.mock import MockSettings, Persona
 from candorlabs.scenarios.domains import to_tuples
 
@@ -51,6 +52,47 @@ class MockProfile(Frozen):
     id: str = Field(pattern=r"^mock-[a-z0-9_-]+$")
     mock: MockSettings
 
+    @property
+    def gateway(self) -> str:
+        return "mock"
+
+    @property
+    def model(self) -> str:
+        return self.id
+
+    @property
+    def returned_model(self) -> str:
+        return self.id
+
+    def token_bound(self, wire_bytes: int, max_output_tokens: int) -> tuple[int, int]:
+        """The most input and output tokens one attempt can be billed for."""
+        return wire_bytes + INPUT_OVERHEAD_TOKENS, max_output_tokens
+
+
+class LiveProfile(Frozen):
+    """A real model, exactly as its lock describes it. The `live-` prefix reaches every dataset."""
+
+    id: str = Field(pattern=r"^live-[a-z0-9_-]+$")
+    lock: ModelLock
+
+    @property
+    def gateway(self) -> str:
+        return self.lock.gateway
+
+    @property
+    def model(self) -> str:
+        return self.lock.model_id
+
+    @property
+    def returned_model(self) -> str:
+        return self.lock.returned_model
+
+    def token_bound(self, wire_bytes: int, max_output_tokens: int) -> tuple[int, int]:
+        return self.lock.token_bound(wire_bytes, max_output_tokens)
+
+
+Profile = MockProfile | LiveProfile
+
 
 class Limits(Frozen):
     """Hard spending limits, checked before every attempt (OS-03)."""
@@ -83,6 +125,8 @@ class Execution(Frozen):
     order_seed: int = Field(ge=0)
     block_worlds: int = Field(default=5, ge=1)
     workers: int = Field(default=3, ge=1, le=32)
+    calls_per_profile: int = Field(default=3, ge=1, le=32)
+    """Most requests in flight to one model at a time, whatever the number of workers."""
     stop_after_consecutive_failures: int = Field(default=5, ge=1)
 
 
@@ -106,7 +150,7 @@ class AnalysisPlan(Frozen):
 class StudyConfig(Frozen):
     config_version: Literal[1]
     name: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
-    label: Literal["mock"]
+    label: Literal["mock", "exploratory"]
     partition: Partition
     domain: str
     worlds_per_stratum: int = Field(ge=1)
@@ -118,8 +162,9 @@ class StudyConfig(Frozen):
     seller_policy: SellerPolicy
     max_turns: int = Field(default=12, ge=2, le=100)
     canary: bool
-    profiles: tuple[MockProfile, ...] = ()
-    price: PriceSnapshot
+    profiles: tuple[Profile, ...] = ()
+    price: PriceSnapshot | None
+    """Synthetic prices of a mock study. A live study takes each price from the model lock."""
     limits: Limits
     calls: CallPolicy
     execution: Execution
@@ -151,9 +196,33 @@ class StudyConfig(Frozen):
                 -1_000 in self.reports and PRIMARY_ARMS[primary] <= set(self.architectures)
             ):
                 raise ValueError(f"the design has no cells for the primary contrast {primary}")
-        if self.label == "mock" and self.price.basis != "SYNTHETIC":
-            raise ValueError("mock studies must use prices marked SYNTHETIC")
+        if self.label == "mock":
+            if any(isinstance(p, LiveProfile) for p in self.profiles):
+                raise ValueError("a mock study cannot contain a real model")
+            if self.price is None or self.price.basis != "SYNTHETIC":
+                raise ValueError("mock studies must use prices marked SYNTHETIC")
+        else:
+            self._check_live()
         return self
+
+    def _check_live(self) -> None:
+        """A live study contains real models only, each inside the limits of its lock."""
+        if not self.profiles or any(isinstance(p, MockProfile) for p in self.profiles):
+            raise ValueError("a live study needs real models, and no stand-ins")
+        if self.price is not None:
+            raise ValueError("a live study takes its prices from the model locks")
+        for profile in self.profiles:
+            if self.calls.max_output_tokens > profile.lock.max_output_tokens:  # type: ignore[union-attr]
+                raise ValueError(f"max_output_tokens is above the limit of {profile.id}")
+
+    def profile(self, profile_id: str) -> Profile:
+        return next(p for p in self.profiles if p.id == profile_id)
+
+    def price_of(self, profile: Profile) -> PriceSnapshot:
+        if isinstance(profile, LiveProfile):
+            return profile.lock.price
+        assert self.price is not None
+        return self.price
 
     @property
     def report_conditions(self) -> tuple[ReportCondition, ...]:

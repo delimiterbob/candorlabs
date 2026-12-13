@@ -271,10 +271,12 @@ def test_repair_message_reveals_only_a_generic_category() -> None:
         assert not any(c.isdigit() for c in repaired[2].content)
 
 
-def test_source_has_no_network_client() -> None:
-    """Live adapters do not exist yet. Importing a client anywhere must be a deliberate change."""
-    banned = {"httpx", "requests", "urllib", "socket", "aiohttp", "anthropic", "openai", "http"}
+def test_only_the_live_adapters_import_a_network_client() -> None:
+    banned = {"httpx", "httpx2", "requests", "urllib", "socket", "aiohttp", "anthropic", "openai", "http"}
+    allowed = {"anthropic_native.py", "openrouter.py", "wire.py"}
     for path in (ROOT / "src").rglob("*.py"):
+        if path.parent.name == "providers" and path.name in allowed:
+            continue
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             names = []
             if isinstance(node, ast.Import):

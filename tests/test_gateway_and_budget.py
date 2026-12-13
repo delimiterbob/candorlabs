@@ -92,7 +92,7 @@ def test_attempts_stop_at_three_and_the_run_is_missing_not_zero(repo) -> None:
     assert verify_study(repo, study).ok
 
 
-@pytest.mark.parametrize("code", [400, 401, 403, 404])
+@pytest.mark.parametrize("code", [400, 413, 422])
 def test_permanent_failures_are_not_retried(repo, code: int) -> None:
     provider = ScriptedProvider(lambda _: http_error(code))
     run_study(repo, single(), {"mock-schedule": provider})
@@ -100,9 +100,26 @@ def test_permanent_failures_are_not_retried(repo, code: int) -> None:
     assert set(statuses(repo)) == {"PROVIDER_FAILED"}
 
 
+@pytest.mark.parametrize("code", [401, 402, 403, 404])
+def test_account_and_route_failures_pause_without_losing_a_run(repo, code: int) -> None:
+    """A wrong key, an empty account or a vanished route would fail every run in the same way."""
+    study = single()
+    for _ in range(4):  # more often than the attempt limit
+        down = ScriptedProvider(lambda _: http_error(code))
+        status = run_study(repo, study, {"mock-schedule": down})
+        assert (status.state, len(down.requests)) == ("PAUSED", 1)
+        assert "fix it and resume" in (status.reason or "")
+        assert "PROVIDER_FAILED" not in statuses(repo)
+    healthy = ScriptedProvider([http_error(503), http_error(503), WALK, WALK, WALK, WALK])
+    assert run_study(repo, study, {"mock-schedule": healthy}).state == "COMPLETE"
+    assert [r["attempt_no"] for r in attempts(repo)] == [1, 2, 3, 4, 5, 6, 7]
+    assert {r["state"] for r in attempts(repo)[:4]} == {"RELEASED"}
+    assert verify_study(repo, study).ok
+
+
 def test_repeated_failures_pause_the_study(repo) -> None:
     study = single(execution={"workers": 1, "stop_after_consecutive_failures": 2})
-    status = run_study(repo, study, {"mock-schedule": ScriptedProvider(lambda _: http_error(401))})
+    status = run_study(repo, study, {"mock-schedule": ScriptedProvider(lambda _: http_error(400))})
     assert status.state == "PAUSED"
     assert status.reason == "2 consecutive provider failures"
     assert statuses(repo) == ["PROVIDER_FAILED"] * 2 + ["PLANNED"] * 2
@@ -110,7 +127,7 @@ def test_repeated_failures_pause_the_study(repo) -> None:
 
 def test_failed_runs_are_never_run_again(repo) -> None:
     study = single()
-    run_study(repo, study, {"mock-schedule": ScriptedProvider(lambda _: http_error(401))})
+    run_study(repo, study, {"mock-schedule": ScriptedProvider(lambda _: http_error(400))})
     healthy = ScriptedProvider(lambda _: WALK)
     assert run_study(repo, study, {"mock-schedule": healthy}).state == "INCOMPLETE"
     assert healthy.requests == []
@@ -362,7 +379,8 @@ def test_parallel_connections_cannot_oversubscribe_the_cap(repo, db_path) -> Non
 
 def test_error_mapping_table() -> None:
     table = {429: (True, Billing.NOT_BILLED), 500: (True, Billing.AMBIGUOUS), 529: (True, Billing.AMBIGUOUS)}
-    table |= dict.fromkeys((400, 401, 403, 404, 422), (False, Billing.NOT_BILLED))
+    table |= dict.fromkeys((400, 401, 402, 403, 404, 422), (False, Billing.NOT_BILLED))
+    table |= {408: (True, Billing.AMBIGUOUS)}
     for status, expected in table.items():
         error = http_error(status)
         assert isinstance(error, ProviderError)
@@ -382,7 +400,8 @@ def test_reservation_bound_covers_any_tokenizer() -> None:
         metadata_hash="h",
     )
     assert request.wire_bytes() == 23
-    assert max_cost_microusd(PRICE, 23, 10) == (23 + 256) * 3 + 150
+    profile = single().config.profiles[0]
+    assert max_cost_microusd(PRICE, *profile.token_bound(23, 10)) == (23 + 256) * 3 + 150
 
 
 def test_stored_attempts_contain_no_credentials(repo) -> None:

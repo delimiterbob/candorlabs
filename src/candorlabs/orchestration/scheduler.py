@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import IO
 
 from candorlabs.config.manifest import FrozenStudy
+from candorlabs.config.study import MockProfile
 from candorlabs.domain.models import Frozen
 from candorlabs.errors import ConfigError, IntegrityError
 from candorlabs.orchestration.gateway import Gateway, Sleep, StudyPause
@@ -33,7 +34,11 @@ async def no_sleep(_: float) -> None:
 
 
 def mock_providers(study: FrozenStudy) -> dict[str, ModelProvider]:
-    return {p.id: MockProvider(p.mock) for p in study.config.profiles}
+    """Stand-ins for a mock study. A plan with real models is never run with stand-ins."""
+    mocks = [p for p in study.config.profiles if isinstance(p, MockProfile)]
+    if len(mocks) != len(study.config.profiles):
+        raise ConfigError("this plan names real models, so stand-ins must not answer for them")
+    return {p.id: MockProvider(p.mock) for p in mocks}
 
 
 async def execute(

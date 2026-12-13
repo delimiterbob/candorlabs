@@ -13,7 +13,9 @@ from candorlabs.config.study import CallPolicy
 from candorlabs.domain.models import Frozen
 from candorlabs.orchestration.ledger import BudgetDeniedError, Reservation
 from candorlabs.providers.base import (
+    SETUP_ERRORS,
     Billing,
+    Finish,
     ModelProvider,
     ModelRequest,
     ModelResponse,
@@ -75,6 +77,7 @@ class Gateway:
         self._repo = repo
         self._providers = providers
         self._sleep = sleep
+        self._slots: dict[str, asyncio.Semaphore] = {}
 
     async def call(
         self, call: LogicalCall, request: ModelRequest, study: FrozenStudy
@@ -90,28 +93,43 @@ class Gateway:
             if row["status"] == "IN_FLIGHT":
                 self._repo.abandon_attempt(row["attempt_id"])
         error_class, retry_after = "INTERRUPTED", None
-        if history and history[-1]["status"] == "FAILED":
-            error_class = history[-1]["error_class"]
-            if not history[-1]["retryable"]:
+        # A setup error says nothing about this call, so it does not use up one of the allowed attempts.
+        counted = [r for r in history if r["error_class"] not in SETUP_ERRORS]
+        if counted and counted[-1]["status"] == "FAILED":
+            error_class = counted[-1]["error_class"]
+            if not counted[-1]["retryable"]:
                 raise CallFailedError(error_class)
-        for number in range(len(history) + 1, policy.max_attempts + 1):
+        number = len(history)
+        for tried in range(len(counted), policy.max_attempts):
+            number += 1
             attempt_id = call.attempt_id(number)
-            if number > 1:
-                await self._sleep(backoff_seconds(policy, attempt_id, number, retry_after))
+            if tried:
+                await self._sleep(backoff_seconds(policy, attempt_id, tried + 1, retry_after))
             try:
-                return attempt_id, await self._attempt(call, request, study, attempt_id, number)
+                async with self._slot(request.profile_id, study):
+                    return attempt_id, await self._attempt(call, request, study, attempt_id, number)
             except ProviderError as error:
                 error_class, retry_after = error.error_class, error.retry_after_s
+                if error_class in SETUP_ERRORS:
+                    raise StudyPause(f"{request.profile_id}: {error_class}; fix it and resume") from error
                 if not error.retryable or (retry_after or 0) > policy.max_retry_after_s:
                     break
         raise CallFailedError(error_class)
+
+    def _slot(self, profile_id: str, study: FrozenStudy) -> asyncio.Semaphore:
+        """Limits requests in flight per model. Waiting here costs no reservation and no timeout."""
+        limit = study.config.execution.calls_per_profile
+        return self._slots.setdefault(profile_id, asyncio.Semaphore(limit))
 
     async def _attempt(
         self, call: LogicalCall, request: ModelRequest, study: FrozenStudy, attempt_id: str, number: int
     ) -> ModelResponse:
         request = request.model_copy(update={"request_id": attempt_id})
-        price = study.config.price
-        bound = max_cost_microusd(price, request.wire_bytes(), request.max_output_tokens)
+        profile = study.config.profile(request.profile_id)
+        price = study.config.price_of(profile)
+        bound = max_cost_microusd(
+            price, *profile.token_bound(request.wire_bytes(), request.max_output_tokens)
+        )
         reservation = Reservation(
             attempt_id=attempt_id,
             study_id=call.study_id,
@@ -146,7 +164,8 @@ class Gateway:
             self._repo.fail_attempt(attempt_id, error, elapsed())
             raise error from None
         except ProviderError as error:
-            self._repo.fail_attempt(attempt_id, error, elapsed())
+            if self._repo.fail_attempt(attempt_id, error, elapsed()):
+                raise StudyPause("actual cost exceeded the reservation", budget=True) from error
             raise
         except Exception as unexpected:
             # An adapter defect. Cost is unknown, so keep the reservation and stop.
@@ -154,16 +173,28 @@ class Gateway:
             self._repo.fail_attempt(attempt_id, broken, elapsed())
             raise StudyPause(f"adapter error: {type(unexpected).__name__}") from unexpected
 
-        mismatch = response.returned_model != request.model or response.request_id != attempt_id
-        response = response.model_copy(update={"request_id": attempt_id})
+        problem = _identity_problem(response, profile.returned_model, attempt_id)
+        response = response.model_copy(update={"request_id": attempt_id, "identity_problem": problem})
+        usage = response.usage
         breach = self._repo.finish_attempt(
             response,
             latency_ms=elapsed(),
-            charged=actual_cost_microusd(price, response.usage),
-            quarantined=mismatch,
+            # The recorded price may not apply to a model or route that was not asked for.
+            charged=usage.charged_microusd if problem else actual_cost_microusd(price, usage),
+            quarantined=problem is not None,
         )
-        if mismatch:
-            raise StudyPause("the provider answered with an unexpected model")
+        if problem is not None:
+            raise StudyPause(f"a reply was quarantined: {problem}")
         if breach:
             raise StudyPause("actual cost exceeded the reservation", budget=True)
         return response
+
+
+def _identity_problem(response: ModelResponse, expected_model: str, attempt_id: str) -> str | None:
+    """Why this reply cannot be trusted to answer this request from the planned model, if so."""
+    if response.request_id != attempt_id:
+        return "it answers a different request"
+    unnamed_refusal = response.finish_reason is Finish.REFUSAL and response.returned_model is None
+    if response.returned_model != expected_model and not unnamed_refusal:
+        return f"the provider answered as {response.returned_model}"
+    return response.identity_problem

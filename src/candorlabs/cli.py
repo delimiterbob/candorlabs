@@ -50,8 +50,8 @@ MockFlag = Annotated[bool, typer.Option("--mock", help="Use offline stand-ins.")
 LiveFlag = Annotated[bool, typer.Option("--live", help="Not implemented. Always refused.")]
 
 LIVE_REFUSAL = (
-    "live execution is not implemented in this version. It needs provider adapters (Phase 2b), a frozen "
-    "model lock, an approved manifest and an approved budget"
+    "live execution is switched off in this version. It needs models, limits and a budget chosen by the "
+    "research owner (decisions D-10 and D-11), and an approval record for the exact plan"
 )
 
 
@@ -194,7 +194,7 @@ def status(study: StudyOption, db: DbOption = None) -> None:
                 "state": repo.study_state(frozen.study_id),
                 "runs": repo.status_counts(frozen.study_id),
                 "counted_microusd": {r["state"]: r["n"] for r in counted},
-                "cost_basis": frozen.config.price.basis,
+                "cost_basis": frozen.config.price.basis if frozen.config.price else "LISTED",
             }
         )
 

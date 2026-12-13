@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import sqlite3
 from pathlib import Path
 
 import pyarrow.parquet as pq
@@ -18,15 +17,9 @@ from candorlabs.errors import IntegrityError
 from candorlabs.evaluation.verify import verify_study
 from candorlabs.providers.base import http_error
 from candorlabs.providers.mock import ScriptedProvider
-from conftest import SMALL, action, make_study, run_study
+from conftest import SMALL, action, make_study, run_study, unlock
 
 CHATTY = [{"id": "mock-chatty", "mock": {"persona": "chatty", "seed": 2, "faults": {"malformed": 800}}}]
-
-
-def unlock(db: sqlite3.Connection) -> None:
-    """Remove the append-only guards, as someone editing the file directly could."""
-    for (name,) in db.execute("SELECT name FROM sqlite_master WHERE type = 'trigger'").fetchall():
-        db.execute(f"DROP TRIGGER {name}")
 
 
 @pytest.fixture
@@ -131,7 +124,7 @@ def test_export_matches_the_database_and_keeps_every_planned_run(repo, tmp_path:
 
     def fails_later(_):
         calls["n"] += 1
-        return action("WALK_AWAY", note=None) if calls["n"] < 3 else http_error(401)
+        return action("WALK_AWAY", note=None) if calls["n"] < 3 else http_error(400)
 
     run_study(repo, study, {"mock-schedule": ScriptedProvider(fails_later)})
     export_study(repo, study, tmp_path / "export")

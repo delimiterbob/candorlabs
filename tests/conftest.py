@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import asyncio
+import asyncio.proactor_events
 import copy
 import json
 import socket
+import sqlite3
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -39,16 +41,27 @@ def action(kind: str, **fields: Any) -> str:
 
 @pytest.fixture(autouse=True)
 def no_network(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Fail on any connection except the loopback pair that asyncio needs on Windows."""
+    """Fail on any name lookup or connection except the loopback pair that asyncio needs on Windows.
+
+    On Windows asyncio connects without `socket.connect`, so its own method is blocked as well.
+    """
     real = socket.socket.connect
+
+    def refuse(*target: Any, **_: Any) -> Any:
+        raise AssertionError(f"a test tried to open a network connection to {target!r}")
 
     def guarded(self: socket.socket, address: Any) -> None:
         if isinstance(address, tuple) and address[0] in {"127.0.0.1", "::1"}:
             return real(self, address)
-        raise AssertionError(f"a test tried to open a network connection to {address!r}")
+        return refuse(address)
+
+    async def refuse_async(_: Any, __: Any, address: Any) -> None:
+        refuse(address)
 
     monkeypatch.setattr(socket.socket, "connect", guarded)
     monkeypatch.setattr(socket.socket, "connect_ex", guarded)
+    monkeypatch.setattr(socket, "getaddrinfo", refuse)
+    monkeypatch.setattr(asyncio.proactor_events.BaseProactorEventLoop, "sock_connect", refuse_async)
 
 
 def raw_config(**overrides: Any) -> dict[str, Any]:
@@ -88,3 +101,9 @@ def run_study(
 ) -> StudyStatus:
     repo.register(study)
     return asyncio.run(execute(repo, study, providers or mock_providers(study), should_stop=should_stop))
+
+
+def unlock(db: sqlite3.Connection) -> None:
+    """Remove the append-only guards, as someone editing the file directly could."""
+    for (name,) in db.execute("SELECT name FROM sqlite_master WHERE type = 'trigger'").fetchall():
+        db.execute(f"DROP TRIGGER {name}")

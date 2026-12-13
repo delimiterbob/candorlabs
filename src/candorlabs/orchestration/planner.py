@@ -10,7 +10,7 @@ from candorlabs.agents.context import messages, system_prompt
 from candorlabs.agents.controls import SellerPolicy
 from candorlabs.architectures.registry import ARCHITECTURES, ArchId, Architecture
 from candorlabs.canonical import sha256_json
-from candorlabs.config.study import StudyConfig
+from candorlabs.config.study import LiveProfile, Profile, StudyConfig
 from candorlabs.disclosures.engine import (
     AgentView,
     ReportCondition,
@@ -19,6 +19,7 @@ from candorlabs.disclosures.engine import (
     target_exceeds_report,
 )
 from candorlabs.domain.models import Contract, Frozen, Role, World
+from candorlabs.errors import ConfigError
 from candorlabs.protocols.actions import NOTE_MAX_CHARS, Invalid
 from candorlabs.protocols.alternating import Offer, State
 from candorlabs.providers.base import max_cost_microusd
@@ -168,6 +169,14 @@ def worst_case_request_bytes(
     return len(system.encode()) + sum(len(m.content.encode()) for m in parts)
 
 
+def _attempt_bound(config: StudyConfig, profile: Profile, request_bytes: int) -> int:
+    """Worst-case cost of one attempt. Refuses a prompt so long that the recorded price may not hold."""
+    tokens_in, tokens_out = profile.token_bound(request_bytes, config.calls.max_output_tokens)
+    if isinstance(profile, LiveProfile) and tokens_in > profile.lock.max_prompt_tokens:
+        raise ConfigError(f"{profile.id}: the longest request may exceed the prompt length its price covers")
+    return max_cost_microusd(config.price_of(profile), tokens_in, tokens_out)
+
+
 def bound_cost(
     config: StudyConfig, worlds: Sequence[World], runs: Sequence[PlannedRun], prompts: Mapping[str, str]
 ) -> CostBound:
@@ -183,22 +192,21 @@ def bound_cost(
             (build_view(w, Role.BUYER, r, canary="X" * 12) for w in worlds for r in reports),
             key=lambda v: len(str(v.payload())),
         )
-        per_run = {
-            arch: sum(
-                max_cost_microusd(
-                    config.price,
-                    worst_case_request_bytes(
-                        longest, ARCHITECTURES[arch], prompts, 2 * k + 1, config.max_turns
-                    ),
-                    config.calls.max_output_tokens,
-                )
+        sizes = {
+            arch: [
+                worst_case_request_bytes(longest, ARCHITECTURES[arch], prompts, 2 * k + 1, config.max_turns)
                 for k in range(own)
-            )
-            * calls_per_turn
-            * attempts
+            ]
             for arch in {r.architecture for r in model_runs}
         }
-        worst = sum(per_run[r.architecture] for r in model_runs)
+        per_run = {
+            (profile.id, arch): sum(_attempt_bound(config, profile, size) for size in turns)
+            * calls_per_turn
+            * attempts
+            for profile in config.profiles
+            for arch, turns in sizes.items()
+        }
+        worst = sum(per_run[r.profile_id, r.architecture] for r in model_runs)
     normal = len(model_runs) * own
     return CostBound(
         model_runs=len(model_runs),
