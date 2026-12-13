@@ -82,7 +82,7 @@ answered in 23 seconds. All 12 replies fit the format, and every model answered 
   the same effort, so differences between models may come from this.
 - The calls are synthetic and too few to say anything about how the models negotiate.
 
-The replies are in `CandorLabsData/connection-test-01` in the owner's user folder, outside the repository. SHA-256 of
+The replies are in `CandorLabsData/connection-test-01` on the owner's computer, outside the repository. SHA-256 of
 `results.jsonl`: `a3598e04399b9aff4b877cef7280ee6e8feb4638db250fd59cc47e70dac2f70e`.
 
 ### Rehearsal of the pilot

@@ -4,4 +4,7 @@
 # `run --live` refuses a model whose hash is missing. Any change to a lock changes its hash.
 # Add an entry only after the owner has approved that exact lock. Never remove one.
 schema_version: 1
-approved: []
+approved:
+- {lock: 6aa7f66e99c6bc5e4638f1f0c60796d8dd22cae352624e3d7ff5de2b6ff2b7e7, model: claude-haiku-5-5, decision: D-16, approved_on: "2026-12-13"}
+- {lock: 2be2265c4bd955088b71552aa0a3f335d9242c1838c0606fc177420975eb44f8, model: openai/gpt-6-luna, decision: D-16, approved_on: "2026-12-13"}
+- {lock: 6b7f7e20047bc668f0071cfb9b11f151beeb47acfc84b109adf69791830d0a60, model: deepseek/deepseek-v4.1-flash-1017, decision: D-16, approved_on: "2026-12-13"}
