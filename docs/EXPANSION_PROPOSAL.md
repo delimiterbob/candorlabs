@@ -1,7 +1,7 @@
 # Proposal: more models, agent types and settings
 
-**Status:** steps 1 and 2 are built, and the owner approved testing the 12 new models (D-18). No study below is approved
-or run. The owner asked on 2026-12-13 to expand the research
+**Status:** steps 1 and 2 are built, and the 12 new models passed their connection tests (D-18). No study below is
+approved or run. The owner asked on 2026-12-13 to expand the research
 after the pilot. The models, the settings and the order of work were fixed in commit `863564a`, while the pilot was
 running and before anyone had looked at its outcomes. Costs, sizes and the section "Changed after seeing the pilot"
 were added afterwards.
@@ -73,34 +73,35 @@ effect of a setting. This adds 120 negotiations, for the smaller misreports unde
 
 ## Costs
 
-The pilot used 5.8 calls per negotiation, up to 1,900 input tokens and 160 to 710 output tokens per call. At list prices
-of 2026-12-13:
+The connection tests measured every model. In the pilot, a call cost 1.4 to 1.9 times as much as in the test, because
+negotiations grow longer. The estimates below use 1.4 to 2 times the tested cost and the pilot's 5.6 calls per
+negotiation. Parts of step 2 that use the pilot's own settings use its real cost.
 
-| Study | Negotiations | Likely | Cautious* | Strict worst case |
-|---|---|---|---|---|
-| Set 2 small | 360 | $0.60 to $1.20 | $2.50 | $41 |
-| Set 3 middle | 360 | $6 to $11 | $22 | $390 |
-| Set 4 strong | 360 | $10 to $21 | $45 | $761 |
-| Set 5 other families | 360 | $9 to $17 | $35 | $589 |
-| Step 2, three studies | 1,620 | $2 to $6 | $10 | $38, $60 and $98 |
-| Step 3, main study with 600 worlds | 7,200 | $10 | $45 | $752 |
-
-*2,000 output tokens in every call, almost three times the average of the heaviest pilot model.
-
-The connection tests for the 12 new models are 48 calls: about $0.20, strict worst case $1.36.
+| Study | Negotiations | Estimate | Strict worst case |
+|---|---|---|---|
+| `settings-reports` | 900 | $1.20 | $98 |
+| `settings-firm-seller` | 360 | $0.50 | $38 |
+| `settings-effort` | 360 | $0.50 to $0.80 | $60 |
+| Set 2 small | 360 | $0.30 to $0.50 | $41 |
+| Set 3 middle | 360 | $4 to $6 | $390 |
+| Set 4 strong | 360 | $10 to $15 | $761 |
+| Set 5 other families | 360 | $9 to $12 | $589 |
+| **All of steps 1 and 2** | 3,060 | **$26 to $36** | |
+| Step 3, main study with 600 worlds, pilot models | 7,200 | $10 | $752 |
 
 Each set takes 35 minutes or more. The main study would take about 12 hours at three negotiations at a time.
 
 ## Decision D-17: the cost rule
 
-Today a study may start only if its strict worst case fits the budget (D-11). The pilot's worst case was 79 times its
-real cost. Set 2 and one part of step 2 pass that rule with $50 each. Sets 3 to 5 and the main study would need budgets
-of $390 to $761 to spend $6 to $21. Two parts of step 2 need $60 and $98 to spend a few dollars.
+On 2026-12-13 the owner set a total of $30 for this work. Under D-11 a study may start only if its strict worst case
+fits the budget. The pilot's worst case was 79 times its real cost, so none of the studies above can start within $30.
 
-**Recommendation:** for models with measured use, let the cautious estimate decide whether a study may start. The hard
-limit stays. The program still reserves the worst case of every single call before sending it, and stops when the limit
-is reached. The risk is a study that stops before the end. Suggested limits: $25, $50 and $40 for sets 3 to 5, and $50
-for the main study.
+**Recommendation:** for models with measured use, a study may start if twice its estimate fits its limit. The limit
+stays hard: the program still reserves the worst case of every single call before sending it, and stops when the limit
+is reached. The risk is a study that stops before the end, not a higher bill.
+
+With $30 in total, the studies would run in the order of the table. Every limit counts against the $30, and money that
+a study leaves unspent passes to the next. Sets 2 to 4 and step 2 should fit. Set 5 runs only if enough is left.
 
 ## Changed after seeing the pilot
 

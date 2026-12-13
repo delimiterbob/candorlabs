@@ -1,7 +1,7 @@
 # Added by the build. Not part of the specification package.
 # Three more small models, chosen in docs/EXPANSION_PROPOSAL.md before any pilot outcome was read.
-# The owner approved testing these models on 2026-12-13 (D-18). No study can run with these locks until the
-# owner has approved them in their final form (configs/approved-locks.yaml).
+# The connection test of 2026-12-13 (D-18) confirmed the names and added routed_version. No study can run with
+# these locks until the owner has approved them in this final form (configs/approved-locks.yaml).
 schema_version: 1
 id: set-02-small
 # These three limits only leave room for the strict worst case. They are not a budget: that is the study limit.
@@ -23,6 +23,7 @@ locks:
     returned_model: qwen/qwen4-35b-a3b
     endpoint_slug: deepinfra/fp4
     endpoint_provider: DeepInfra
+    routed_version: qwen/qwen4-35b-a3b-20261203
     api_version: v1
     client_version: httpx2 2.18.1
     context_tokens: 1048576
@@ -48,6 +49,7 @@ locks:
     returned_model: z-ai/glm-5.3-flash
     endpoint_slug: z-ai/fp8
     endpoint_provider: Z.AI
+    routed_version: z-ai/glm-5.3-flash-20260826
     api_version: v1
     client_version: httpx2 2.18.1
     context_tokens: 1048576
@@ -73,6 +75,7 @@ locks:
     returned_model: minimax/minimax-m3.1-flash
     endpoint_slug: parasail/fp8
     endpoint_provider: Parasail
+    routed_version: minimax/minimax-m3.1-flash-20261019
     api_version: v1
     client_version: httpx2 2.18.1
     context_tokens: 1048576

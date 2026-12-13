@@ -1,7 +1,7 @@
 # Build status
 
-Phases 0 to 3. With the owner's approval, two paid runs took place on 2026-12-13: the connection test (12 calls,
-$0.0018) and the pilot (360 negotiations, 1,999 calls, $0.47). Nothing else was ever sent to a model. The pilot is
+Phases 0 to 3. With the owner's approval, these paid runs took place on 2026-12-13: the pilot (360 negotiations, 1,999
+calls, $0.47) and the connection tests of 15 models (72 calls, $0.11). Nothing else was ever sent to a model. The pilot is
 exploratory and its results are in `PILOT_RESULTS.md`. **No confirmed finding exists.** Numbers on this page come from
 fixed rules or scripted stand-ins unless a section says otherwise.
 
@@ -15,7 +15,8 @@ fixed rules or scripted stand-ins unless a section says otherwise.
 | 2b Connections to Anthropic and OpenRouter | yes | yes | Fake replies and 12 real calls | |
 | 2b Approval step, model sets, connection test | yes | yes | yes | |
 | 3 Exploratory pilot | yes | yes | yes | |
-| 4 to 6 | yes | no | no | D-13, D-17, D-18 |
+| Expansion, steps 1 and 2 | yes | yes | Connection tests; no study yet | D-17 |
+| 4 to 6 | yes | no | no | D-13 |
 
 Requirement-level status is in `TRACEABILITY.md`.
 
@@ -86,6 +87,35 @@ answered in 23 seconds. All 12 replies fit the format, and every model answered 
 The replies are in `CandorLabsData/connection-test-01` on the owner's computer, outside the repository. SHA-256 of
 `results.jsonl`: `a3598e04399b9aff4b877cef7280ee6e8feb4638db250fd59cc47e70dac2f70e`.
 
+### Connection tests of the wider model sets
+
+Run on 2026-12-13 from 20:06 UTC, from commit `0c751f8`. All 60 calls were answered at once, under the expected names and
+in the right format. OpenRouter's charges equal the recorded prices on all 52 of its calls.
+
+| Model | Version reported | Input tokens | Output tokens | of which thinking | Seconds per call | Cost of 4 calls |
+|---|---|---|---|---|---|---|
+| `minimax/minimax-m3.1-flash` | 20261019 | 916 to 961 | 28 to 75 | 0 | 0.7 to 1.5 | $0.0004 |
+| `qwen/qwen4-35b-a3b` | 20261203 | 776 to 828 | 80 to 189 | 28 to 109 | 0.9 to 4.9 | $0.0004 |
+| `z-ai/glm-5.3-flash` | 20260826 | 722 to 768 | 32 to 95 | 4 to 52 | 1.5 to 2.4 | $0.0006 |
+| `google/gemini-3.8-flash` | 20260902 | 784 to 837 | 33 to 250 | 0 to 193 | 1.5 to 2.8 | $0.0046 |
+| `openai/gpt-6.1-terra` | 20261026 | 812 to 870 | 41 to 75 | 0 to 37 | 1.4 to 1.5 | $0.0046 |
+| `qwen/qwen4-max` | 20261115 | 930 to 1,006 | 130 to 184 | 96 to 140 | 2.4 to 4.7 | $0.0084 |
+| `claude-sonnet-5-5` | none given | 1,562 to 1,667 | 41 to 74 | 0 | 0.8 to 1.6 | $0.0152 |
+| `google/gemini-4-hydrogen` | 20261112 | 1,129 to 1,215 | 353 to 561 | 299 to 495 | 2.1 to 3.4 | $0.0212 |
+| `openai/gpt-6.2-sol` | 20261117 | 833 to 898 | 36 to 50 | 0 | 1.0 to 1.4 | $0.0086 |
+| `moonshotai/kimi-k3.1-pro` | 20261023 | 978 to 1,041 | 117 to 246 | 75 to 188 | 5.4 to 13.4 | $0.0117 |
+| `x-ai/grok-4.7` | 20260916 | 2,123 to 2,194 | 453 to 492 | 394 to 460 | 4.5 to 5.3 | $0.0204 |
+| `z-ai/glm-5.4` | 20261202 | 722 to 768 | 37 to 60 | 1 | 1.2 to 2.8 | $0.0050 |
+| `claude-haiku-5-5` at effort `high` | none given | 1,562 to 1,667 | 89 to 350 | 0 to 253 | 1.7 to 2.7 | $0.0011 |
+| `deepseek/deepseek-v4.1-flash-1017` at effort `high` | 20261017 | 771 to 818 | 175 to 494 | 145 to 454 | 2.2 to 4.4 | $0.0006 |
+| `openai/gpt-6-luna` at effort `high` | 20260922 | 812 to 870 | 135 to 172 | 94 to 129 | 1.4 to 3.1 | $0.0006 |
+
+The replies are in the `connection-test-…` folders of `CandorLabsData`. SHA-256 of each `results.jsonl`: set 2
+`f7ebb93cead3…`, set 3 `ca4d3aa17e97…`, set 4 `f26c59a5785c…`, set 5 `dcb71cd29455…`, effort `high` `5d872318df2d…`.
+
+Sonnet 5.5, GPT-6.2 Sol and MiniMax did not think at all in these calls, as Claude Haiku in its first test. GLM 5.4 hardly
+did. Effort `low` means different things to different models.
+
 ### Pilot with real models
 
 Plan `808d71121d14…`, code of commit `275f3a1`. All 360 negotiations finished in 35 minutes with no failed call. 153
@@ -123,12 +153,12 @@ both are reported as `fits_cap: false`. Actual spend was zero.
 
 ### Do the tests catch defects?
 
-205 different bugs were planted one at a time in scratch copies, for example a wrong authority boundary, a leaked
+214 different bugs were planted one at a time in scratch copies, for example a wrong authority boundary, a leaked
 value, a released reservation and a dropped sign. 32 date from the first build and were planted again after the
 switch to the canonical files. 20 target the code written for that switch, 9 the code for the owner's decisions, and
 79 the connections and what they touch, 5 the check of service tiers (ADR-32), 56 the approval step, the model sets
-and the connection test, and 4 the changes made after that test. Each group was planted when its code was written and
-not again after later changes.
+and the connection test, 4 the changes made after that test, and 9 the wider model sets. Each group was planted when its code
+was written and not again after later changes.
 
 Thirteen bugs got past the tests when first planted. From the earlier groups:
 
@@ -152,7 +182,7 @@ From the approval step and the connection test:
 - nothing checked that a call that timed out is never repeated.
 
 Tests were added for all thirteen, and a check of the API version to the code. Each bug is now caught. Another planted bug
-changed only the wording of a refusal and was left. One more bug,
+changed only the wording of a refusal and was left. A third showed that a condition was not needed, and it was removed. One more bug,
 joining lists in a study template instead of replacing them, stops the whole test suite from starting. This is a
 sample, not proof of absence.
 
@@ -185,8 +215,8 @@ sample, not proof of absence.
 
 ## What comes next
 
-1. Owner: decide on the expansion and the cost rule (D-17, D-18, `EXPANSION_PROPOSAL.md`).
-2. Prepare steps 1 and 2 of the expansion, then ask for approval of each paid run.
+1. Owner: decide on the cost rule and the studies of steps 1 and 2 (D-17, `EXPANSION_PROPOSAL.md`).
+2. Run them within the $30 the owner set.
 3. Use the measured spread to settle D-13, freeze the preregistration, and only then plan the main study.
 
-**Estimated live cost** of steps 1 and 2 at list prices of 2026-12-13: $28 to $56. The cautious estimate is $115.
+**Estimated live cost** of steps 1 and 2 at list prices of 2026-12-13: $26 to $36. Without set 5 it is $17 to $24.

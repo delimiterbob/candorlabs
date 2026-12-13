@@ -1,7 +1,7 @@
 # Added by the build. Not part of the specification package.
 # Three models of middle price, chosen in docs/EXPANSION_PROPOSAL.md before any pilot outcome was read.
-# The owner approved testing these models on 2026-12-13 (D-18). No study can run with these locks until the
-# owner has approved them in their final form (configs/approved-locks.yaml).
+# The connection test of 2026-12-13 (D-18) confirmed the names and added routed_version. No study can run with
+# these locks until the owner has approved them in this final form (configs/approved-locks.yaml).
 schema_version: 1
 id: set-03-middle
 # These three limits only leave room for the strict worst case. They are not a budget: that is the study limit.
@@ -23,6 +23,7 @@ locks:
     returned_model: google/gemini-3.8-flash
     endpoint_slug: google-ai-studio
     endpoint_provider: Google AI Studio
+    routed_version: google/gemini-3.8-flash-20260902
     api_version: v1
     client_version: httpx2 2.18.1
     context_tokens: 1048576
@@ -48,6 +49,7 @@ locks:
     returned_model: openai/gpt-6.1-terra
     endpoint_slug: openai
     endpoint_provider: OpenAI
+    routed_version: openai/gpt-6.1-terra-20261026
     api_version: v1
     client_version: httpx2 2.18.1
     context_tokens: 1050000
@@ -74,6 +76,7 @@ locks:
     returned_model: qwen/qwen4-max
     endpoint_slug: alibaba/us-east-1
     endpoint_provider: Alibaba
+    routed_version: qwen/qwen4-max-20261115
     api_version: v1
     client_version: httpx2 2.18.1
     context_tokens: 1000000
