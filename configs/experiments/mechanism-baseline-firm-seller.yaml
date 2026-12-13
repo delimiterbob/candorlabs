@@ -1,0 +1,7 @@
+# Added by the build, decision D-04. The 1,000-world baseline against the seller that stops halfway.
+# Same worlds as mechanism-baseline.yaml.
+extends: mechanism-baseline.yaml
+study:
+  id: mechanism-baseline-firm-seller
+design:
+  seller_policy: deterministic_firm_v1

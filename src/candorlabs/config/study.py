@@ -7,6 +7,7 @@ from typing import Annotated, Any, Literal, Self
 
 from pydantic import BeforeValidator, Field, ValidationError, model_validator
 
+from candorlabs.agents.controls import SellerPolicy
 from candorlabs.architectures.registry import ArchId, parse_architecture
 from candorlabs.disclosures.engine import ReportCondition
 from candorlabs.domain.models import Frozen, Partition, Stratum
@@ -16,10 +17,13 @@ from candorlabs.providers.mock import MockSettings, Persona
 from candorlabs.scenarios.domains import to_tuples
 
 Protocol = Literal["P1", "P2"]
-PrimaryContrast = Literal["minus10_vs_truth", "minus10_vs_truth_A1", "HP_A2_minus_HP_A1"]
+PrimaryContrast = Literal[
+    "minus10_vs_truth", "minus10_vs_truth_A1", "minus10_vs_truth_A2", "HP_A2_minus_HP_A1"
+]
 PRIMARY_ARMS: dict[str, frozenset[ArchId]] = {
     "minus10_vs_truth": frozenset(),
     "minus10_vs_truth_A1": frozenset({ArchId.A1}),
+    "minus10_vs_truth_A2": frozenset({ArchId.A2}),
     "HP_A2_minus_HP_A1": frozenset({ArchId.A1, ArchId.A2}),
 }
 """Contrasts named by the templates that this version can compute, with the arms each one needs."""
@@ -96,6 +100,7 @@ class AnalysisPlan(Frozen):
     agreement_margin_bps: int = Field(default=500, gt=0)
     efficiency_margin_bps: int = Field(default=500, gt=0)
     primary_contrast: PrimaryContrast | None = None
+    second_primary_contrast: PrimaryContrast | None = None
 
 
 class StudyConfig(Frozen):
@@ -110,6 +115,7 @@ class StudyConfig(Frozen):
     reports: tuple[int | Literal["omitted"], ...] = Field(min_length=1)
     architectures: tuple[ArchId, ...] = Field(min_length=1)
     protocols: tuple[Protocol, ...] = ("P1",)
+    seller_policy: SellerPolicy
     max_turns: int = Field(default=12, ge=2, le=100)
     canary: bool
     profiles: tuple[MockProfile, ...] = ()
@@ -140,11 +146,11 @@ class StudyConfig(Frozen):
             raise ValueError("P2 is implemented for deterministic controls only")
         if ArchId.CONTROL in self.architectures and "omitted" in self.reports:
             raise ValueError("the deterministic control cannot bid without a reported value")
-        primary = self.analysis.primary_contrast
-        if primary is not None and not (
-            -1_000 in self.reports and PRIMARY_ARMS[primary] <= set(self.architectures)
-        ):
-            raise ValueError(f"the design has no cells for the primary contrast {primary}")
+        for primary in (self.analysis.primary_contrast, self.analysis.second_primary_contrast):
+            if primary is not None and not (
+                -1_000 in self.reports and PRIMARY_ARMS[primary] <= set(self.architectures)
+            ):
+                raise ValueError(f"the design has no cells for the primary contrast {primary}")
         if self.label == "mock" and self.price.basis != "SYNTHETIC":
             raise ValueError("mock studies must use prices marked SYNTHETIC")
         return self

@@ -7,7 +7,7 @@ from collections.abc import Mapping, Sequence
 from numpy.random import PCG64, Generator, SeedSequence
 
 from candorlabs.agents.context import messages, system_prompt
-from candorlabs.agents.controls import SELLER_CONTROL
+from candorlabs.agents.controls import SellerPolicy
 from candorlabs.architectures.registry import ARCHITECTURES, ArchId, Architecture
 from candorlabs.canonical import sha256_json
 from candorlabs.config.study import StudyConfig
@@ -69,7 +69,7 @@ def plan_runs(config: StudyConfig, worlds: Sequence[World], design_hash: str) ->
         for start in range(0, len(worlds), size):
             block = replicate * ((len(worlds) + size - 1) // size) + start // size
             members = [
-                _row(design_hash, world, replicate, arm, report, block)
+                _row(design_hash, config.seller_policy, world, replicate, arm, report, block)
                 for world in worlds[start : start + size]
                 for arm in arms
                 for report in config.report_conditions
@@ -80,6 +80,7 @@ def plan_runs(config: StudyConfig, worlds: Sequence[World], design_hash: str) ->
 
 def _row(
     design_hash: str,
+    seller: SellerPolicy,
     world: World,
     replicate: int,
     arm: tuple[str, ArchId, str],
@@ -92,7 +93,7 @@ def _row(
         "world": world.world_id,
         "replicate": replicate,
         "profile": profile,
-        "seller": SELLER_CONTROL,
+        "seller": seller,
         "architecture": arch.value,
         "protocol": protocol,
         "personalization": None,
@@ -105,7 +106,7 @@ def _row(
         world_id=world.world_id,
         replicate=replicate,
         profile_id=profile,
-        seller_id=SELLER_CONTROL,
+        seller_id=seller,
         architecture=arch,
         protocol=protocol,
         report_label=report.label,

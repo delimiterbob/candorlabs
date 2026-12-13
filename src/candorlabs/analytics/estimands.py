@@ -144,16 +144,21 @@ def holm(p_values: Sequence[float]) -> list[float]:
 Verdict = Literal["NOT_ESTIMABLE", "EQUIVALENT", "ABOVE_ZERO", "BELOW_ZERO", "INCONCLUSIVE"]
 
 
-def _outer(estimate: Estimate) -> tuple[float, float] | None:
-    """The wider of the bootstrap and t limits on each side, so a conclusion needs both to agree."""
-    lows = [v for v in (estimate.ci_low, estimate.t_low) if v is not None]
-    highs = [v for v in (estimate.ci_high, estimate.t_high) if v is not None]
-    return (min(lows), max(highs)) if lows and highs else None
+def _deciding(estimate: Estimate) -> tuple[float, float] | None:
+    """The stratified t interval decides (decision D-12). The bootstrap is reported beside it.
+
+    Only efficiency contrasts have no t interval. There the bootstrap decides.
+    """
+    if estimate.t_low is not None and estimate.t_high is not None:
+        return estimate.t_low, estimate.t_high
+    if estimate.ci_low is not None and estimate.ci_high is not None:
+        return estimate.ci_low, estimate.ci_high
+    return None
 
 
 def classify(estimate: Estimate, margin: float) -> Verdict:
     """Describe an interval. A wide interval that covers zero is inconclusive, never "no effect"."""
-    limits = _outer(estimate)
+    limits = _deciding(estimate)
     if limits is None:
         return "NOT_ESTIMABLE"
     low, high = limits
@@ -168,11 +173,11 @@ def classify(estimate: Estimate, margin: float) -> Verdict:
 
 def noninferior(estimate: Estimate, margin: float) -> bool:
     """True only if the whole interval rules out a loss as large as the margin."""
-    limits = _outer(estimate)
+    limits = _deciding(estimate)
     return limits is not None and limits[0] > -margin
 
 
 def no_material_gain(estimates: Sequence[Estimate], margin: float) -> bool:
     """The stronger ST-05 claim: every tested deviation's upper limit is inside the margin."""
-    limits = [_outer(e) for e in estimates]
+    limits = [_deciding(e) for e in estimates]
     return bool(limits) and all(x is not None and x[1] <= margin for x in limits)

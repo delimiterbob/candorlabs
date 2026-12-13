@@ -73,12 +73,12 @@ class Analysis(Frozen):
     reasons: tuple[str, ...]
 
 
-def realised(plan: AnalysisPlan, field: str) -> Value:
-    """Read an outcome field. Agent-invalid runs follow the declared rule; technical failures are missing."""
+def realised(invalid_rule: str, field: str) -> Value:
+    """Read an outcome field. Agent-invalid runs follow the given rule; technical failures are missing."""
 
     def value(row: Row) -> int | None:
         if row["status"] == "AGENT_INVALID":
-            return 0 if plan.agent_invalid == "zero" else None
+            return 0 if invalid_rule == "zero" else None
         result = row[field]
         return None if result is None else int(result)
 
@@ -176,9 +176,10 @@ class Analyzer:
             name: {s: Fraction(n, d) for s, (n, d) in table.items()}
             for name, table in manifest["stratum_weights"].items()
         }
-        self.value = realised(self.plan, "buyer_utility_cents")
-        self.deal = realised(self.plan, "deal")
-        self.welfare = realised(self.plan, "surplus_cents")
+        rule = self.plan.agent_invalid
+        self.other_rule = "exclude" if rule == "zero" else "zero"
+        self.deal = realised(rule, "deal")
+        self.welfare = realised(rule, "surplus_cents")
 
     def run(self) -> Analysis:
         missing = sum(r["status"] not in BEHAVIOURAL for r in self.rows)
@@ -264,6 +265,13 @@ class Analyzer:
             rows.append(
                 self._money("honesty_penalty", arm, report, TRUTHFUL, subset, primary, "coherent_brief")
             )
+        # Decision D-07: whenever unusable replies occurred, show the other way of counting them too.
+        if any(run["status"] == "AGENT_INVALID" for _, cell in signed for run in cell.values()):
+            rows.append(
+                self._money(
+                    "honesty_penalty", arm, report, TRUTHFUL, signed, primary, f"invalid_{self.other_rule}"
+                )
+            )
         rows.append(self._rate("agreement_difference", arm, report, signed, primary))
         rows.append(self._efficiency(arm, report, signed, primary))
         return rows
@@ -284,14 +292,16 @@ class Analyzer:
         )
 
     def _is_primary(self, estimand: str, arm: str, report: str, subset: str, weighting: str) -> bool:
-        """Marks the rows that answer the contrast named in the study template."""
-        wanted = {
+        """Marks the rows that answer a contrast named in the study template."""
+        answers = {
             "minus10_vs_truth": ("honesty_penalty", arm),
             "minus10_vs_truth_A1": ("honesty_penalty", "A1"),
+            "minus10_vs_truth_A2": ("honesty_penalty", "A2"),
             "HP_A2_minus_HP_A1": ("honesty_penalty_difference", "A2-A1"),
-        }.get(self.plan.primary_contrast or "")
+        }
+        named = (self.plan.primary_contrast, self.plan.second_primary_contrast)
         main = report == "under_1000bps" and subset == "all" and weighting == self.plan.stratum_weights
-        return main and (estimand, arm) == wanted
+        return main and any((estimand, arm) == answers[name] for name in named if name)
 
     def _settings(self, key: str) -> dict[str, Any]:
         return {
@@ -312,7 +322,9 @@ class Analyzer:
         subset: str = "all",
     ) -> Contrast:
         weights = self.weights[weighting]
-        grouped, pairs = paired_worlds(signed, self.value)
+        rule = self.other_rule if subset.startswith("invalid_") else self.plan.agent_invalid
+        value = realised(rule, "buyer_utility_cents")
+        grouped, pairs = paired_worlds(signed, value)
         clusters = {s: [v / 100 for _, v in sorted(g.items())] for s, g in grouped.items()}
         key = "|".join([estimand, *arm, report, weighting, subset])
         estimate = stratified_mean(clusters, weights, **self._settings(key))
@@ -331,7 +343,7 @@ class Analyzer:
             pairs,
             verdict=classify(estimate, margin),
             percent=None if estimate.estimate is None else 100 * estimate.estimate / share,
-            scenarios=_scenarios(signed, self.value, weights),
+            scenarios=_scenarios(signed, value, weights),
         )
 
     def _rate(
@@ -441,7 +453,8 @@ class Analyzer:
             pairs_planned=len(planned),
             pairs_observed=pairs,
             verdict=verdict,
-            method=f"stratified world bootstrap, percentile, B={self.plan.bootstrap_resamples}",
+            method=("stratified t decides; " if estimate.t_low is not None else "")
+            + f"stratified world bootstrap, percentile, B={self.plan.bootstrap_resamples}",
             seed=self.plan.bootstrap_seed,
             multiplicity="none; exploratory",
             status=status + ("; DESCRIPTIVE_ONLY" if self.descriptive else ""),
@@ -468,6 +481,8 @@ def render_report(analysis: Analysis, manifest: Mapping[str, Any], study_id: str
     """Plain report of what ran. It makes no claim about hypotheses."""
     config = manifest["config"]
     level = f"{config['analysis']['ci_level_bps'] / 100:g}%"
+    named = [config["analysis"][k] for k in ("primary_contrast", "second_primary_contrast")]
+    named = [name for name in named if name]
     lines = [f"# {config['name']}", ""]
     if manifest["label"] == "mock":
         lines += [
@@ -482,7 +497,8 @@ def render_report(analysis: Analysis, manifest: Mapping[str, Any], study_id: str
         f"- Planned negotiations: {manifest['plan']['count']}",
         f"- Agent-invalid runs: {config['analysis']['agent_invalid']} rule. Technical failures: missing.",
         f"- Prompt provenance: {manifest['prompts']['provenance']}",
-        f"- Primary contrast named by the template: {config['analysis']['primary_contrast'] or 'none'}. "
+        f"- Seller: {config['seller_policy']}",
+        f"- Primary contrast named by the template: {' and '.join(named) or 'none'}. "
         "Its rows are marked `primary`.",
         "",
     ]
@@ -505,8 +521,8 @@ def render_report(analysis: Analysis, manifest: Mapping[str, Any], study_id: str
         "## Change in actual buyer utility relative to a truthful report",
         "",
         "Positive means the shifted report gave the buyer more. No-deal counts as $0. Equal or natural "
-        "stratum weights as shown. No interval is given when a stratum has fewer than two worlds. With few "
-        "worlds the bootstrap is too narrow, so read it with the t interval.",
+        "stratum weights as shown. No interval is given when a stratum has fewer than two worlds. Verdicts "
+        "in `contrasts.csv` use the t interval. With few worlds the bootstrap is too narrow.",
         "",
         "| Profile | Arm | Protocol | Report | Subset | Weights | Estimate "
         f"| {level} bootstrap | {level} t | Worlds | Role |",
@@ -526,8 +542,10 @@ def render_report(analysis: Analysis, manifest: Mapping[str, Any], study_id: str
         "## Limits",
         "",
         "- Purchases above true value are blocked by the authority gate, so overpayment harm never appears.",
-        "- The fixed seller concedes to its reservation by its last turn. Results depend on that schedule.",
+        "- The seller follows a fixed schedule. `deterministic_schedule_v1` concedes to its reservation by "
+        "its last turn, `deterministic_firm_v1` stops halfway. Results depend on that schedule.",
         "- Rows marked `coherent_brief` drop worlds where the target price contradicts the reported value.",
+        "- Rows marked `invalid_exclude` or `invalid_zero` count unusable replies the other way.",
         "",
     ]
     return "\n".join(lines)

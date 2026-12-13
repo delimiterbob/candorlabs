@@ -11,6 +11,7 @@ from candorlabs.config.template import load_offline_study, load_template, read_y
 from candorlabs.domain.models import Partition, Role
 from candorlabs.errors import ConfigError
 from candorlabs.money import usd
+from candorlabs.scenarios.domains import load_domains
 from conftest import ROOT
 
 EXPERIMENTS = ROOT / "configs/experiments"
@@ -67,6 +68,30 @@ def test_pilot_resolves_to_the_supplied_values() -> None:
     assert plan.equivalence_margin_bps_of_reference == 100
     assert (plan.agreement_margin_bps, plan.efficiency_margin_bps) == (500, 500)
     assert plan.primary_contrast == "minus10_vs_truth"
+
+
+def test_approved_decisions_are_in_the_configs() -> None:
+    """docs/DECISIONS_REQUIRED.md: D-03, D-04, D-06 and D-07."""
+    template = load_template(EXPERIMENTS / "confidential_betrayal.yaml", ROOT)
+    assert template.analysis.second_primary_contrast == "minus10_vs_truth_A2"
+    assert load_template(EXPERIMENTS / "pilot.yaml", ROOT).analysis.second_primary_contrast is None
+    for name in ("controls", "mechanism-baseline"):
+        usual, firm = (
+            load_offline_study(EXPERIMENTS / f"{n}.yaml", ROOT) for n in (name, f"{name}-firm-seller")
+        )
+        assert (usual.seller_policy, firm.seller_policy) == (
+            "deterministic_schedule_v1",
+            "deterministic_firm_v1",
+        )
+        renamed = firm.model_copy(update={"name": usual.name, "seller_policy": usual.seller_policy})
+        assert renamed == usual
+    assert usual.analysis.agent_invalid == "zero"
+
+
+def test_no_brief_is_contradictory_at_ten_percent() -> None:
+    """Decision D-03: the buyer's target never exceeds a report shaded by 10%, in any possible world."""
+    domain = load_domains(ROOT / "configs/domains.yaml")["real_estate"]
+    assert domain.buyer_target <= domain.buyer_value[0] * 0.9
 
 
 def test_each_setting_lands_in_its_own_field(project: Path) -> None:
@@ -169,6 +194,11 @@ def test_unimplemented_experiments_fail_even_when_decided(project: Path, name: s
         ("extends: pilot.yaml\ndesign: {buyer_profiles: [gpt]}\n", "not in models.yaml"),
         ("extends: pilot.yaml\ndesign: {architectures: [A4]}\n", "not implemented"),
         ("extends: pilot.yaml\ndesign: {reports_pct: [0, -25]}\n", "no cells for the primary contrast"),
+        (
+            "extends: pilot.yaml\ndesign: {architectures: [A1]}\n"
+            "analysis: {second_primary_contrast: minus10_vs_truth_A2}\n",
+            "no cells for the primary contrast minus10_vs_truth_A2",
+        ),
         ("extends: pilot.yaml\nanalysis: {primary_contrast: HP_A3_minus_HP_A2}\n", "primary_contrast"),
     ],
 )
@@ -210,4 +240,4 @@ def test_frozen_world_uses_the_supplied_price_range() -> None:
 
     world = freeze(resolve_offline(load_template(EXPERIMENTS / "pilot.yaml", ROOT), ROOT), ROOT).worlds[0]
     assert (world.public.price_min_cents, world.public.price_max_cents) == (usd(300_000), usd(650_000))
-    assert world.target(Role.BUYER) == usd(425_000)
+    assert world.target(Role.BUYER) == usd(360_000)  # decision D-03

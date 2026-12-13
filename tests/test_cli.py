@@ -126,7 +126,7 @@ def test_shipped_configs_plan_cleanly(name: str, runs: int, tmp_path: Path) -> N
     assert result.returncode == 0, result.stderr
     shown = json.loads(result.stdout)
     assert shown["runs"] == runs
-    assert shown["prompt_provenance"] == "CANONICAL-v1"
+    assert shown["prompt_provenance"] == "CANONICAL-v1+RULES-v1"
     assert all(profile.startswith("mock-") for profile in shown["profiles"])
 
 

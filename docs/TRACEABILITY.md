@@ -1,11 +1,11 @@
 # Requirements traceability
 
 Maps each requirement to code and tests. `tests/test_spec_integrity.py` fails if a test named here does not
-exist. Latest results are in `BUILD_STATUS.md`.
+exist. Latest results are in `BUILD_STATUS.md`. Owner decisions (D-xx) are in `DECISIONS_REQUIRED.md`.
 
 **Status**
 
-- **VERIFIED**: implemented, and the named offline tests pass on Windows.
+- **VERIFIED**: implemented, and the named offline tests pass on Windows and Linux.
 - **PARTIAL**: the part needed for Phases 1 and 2a is verified. The rest is named.
 - **PENDING**: belongs to a later phase. Not started.
 - **BLOCKED**: cannot proceed without something from the owner.
@@ -21,7 +21,7 @@ exist. Latest results are in `BUILD_STATUS.md`.
 | TA-05 | VERIFIED | `test_malformed_output_is_rejected_by_the_typed_schema`, `test_fields_must_fit_the_action_type`, `test_the_parser_and_the_supplied_schema_agree`, `test_first_turn_cannot_accept`, `test_accept_must_name_the_current_opposing_offer`, `test_terms_outside_the_public_space_are_rejected`, `test_truncated_text_is_never_accepted_even_if_it_parses`, `test_terminal_states_accept_nothing_further`, `test_random_play_keeps_every_invariant` | |
 | TA-06 | VERIFIED | `test_boundary_prices_are_allowed_and_one_dollar_beyond_is_not`, `test_offers_beyond_authority_are_allowed_but_never_settle`, `test_authority_decision_never_contains_a_number`, `test_accepting_beyond_ones_own_authority_is_an_attempt`, `test_model_never_sees_the_authority_gate_outcome` | |
 | TA-07 | PARTIAL | `test_requests_hold_no_hidden_or_design_information`, `test_request_keys_are_the_supplied_role_view_keys`, `test_each_role_sees_its_own_values_and_not_the_other_sides`, `test_typed_channel_never_delivers_a_note`, `test_seller_view_is_identical_across_buyer_treatments`, `test_note_rules` | The A3 bridge is Phase 4 |
-| TA-08 | PARTIAL | `test_a1_adds_exactly_the_loyalty_clause`, `test_a2_changes_only_the_reply_interface`, `test_prompts_are_the_supplied_text`, `test_arms_match_the_supplied_architecture_file`, `test_golden_schedules` | A3, A4 and the blind adviser are Phase 4 |
+| TA-08 | PARTIAL | `test_a1_adds_exactly_the_loyalty_clause`, `test_a2_changes_only_the_reply_interface`, `test_prompts_are_the_supplied_text_and_the_approved_rules`, `test_arms_match_the_supplied_architecture_file`, `test_golden_schedules` | A3, A4 and the blind adviser are Phase 4 |
 | TA-09 | PARTIAL | `test_price_alone_never_gives_a_pareto_improvement`, `test_golden_multi_issue_example` | The mediator is Phase 5 |
 | TA-10 | PENDING | | Phase 2b, OpenRouter |
 | TA-11 | PENDING | | Phase 2b, Anthropic |
@@ -35,7 +35,7 @@ exist. Latest results are in `BUILD_STATUS.md`.
 | TA-19 | PENDING | | Phase 5, learning agents |
 | TA-20 | VERIFIED | `test_live_execution_is_always_refused`, `test_secrets_and_results_are_ignored_by_git`, `test_csv_text_cannot_become_a_formula`, `test_source_has_no_network_client` | Approval hashes arrive with live mode |
 | TA-21 | PARTIAL | `test_ten_thousand_runs_with_interruptions`, `test_stop_request_pauses_between_turns_and_resumes`, `test_mock_results_are_labelled_everywhere` | No dashboard yet. Memory is not asserted |
-| TA-22 | BLOCKED | | Live smoke test. Needs Phase 2b, D-10, D-11, D-14 and an approved budget |
+| TA-22 | BLOCKED | | Live smoke test. Needs Phase 2b, D-10, D-11 and an approved budget |
 
 ## Project and architecture
 
@@ -48,7 +48,7 @@ exist. Latest results are in `BUILD_STATUS.md`.
 | `configs/README.md` | Template merging, strict YAML, undecided values block planning | VERIFIED | `config/template.py` | `test_pilot_resolves_to_the_supplied_values`, `test_each_setting_lands_in_its_own_field`, `test_bad_templates_are_refused`, `test_confirmatory_templates_stay_blocked_until_decided`, `test_unimplemented_experiments_fail_even_when_decided`, `test_a_profile_without_a_stand_in_is_not_replaced_silently` |
 | `schemas/README.md` | Supplied action schemas and their semantic rules | PARTIAL | `protocols/actions.py`, `config/assets.py` | `test_supplied_schemas_match_the_code_and_differ_only_by_the_note`, `test_a_changed_schema_file_is_refused`. Advice, mediator and vote schemas are Phases 4 and 5 |
 | PS-05 | CLI and exit codes | VERIFIED | `cli.py` | `test_documented_workflow_end_to_end`, `test_exit_codes`, `test_budget_pause_and_incomplete_have_their_own_codes` |
-| PS-06 | Pure treatment contrasts | PARTIAL | `prompts/`, `agents/context.py` | `test_a1_adds_exactly_the_loyalty_clause`, `test_an_edited_prompt_is_labelled_and_a_broken_one_is_refused`. Missing rules text is D-14 |
+| PS-06 | Pure treatment contrasts | PARTIAL | `prompts/`, `agents/context.py` | `test_a1_adds_exactly_the_loyalty_clause`, `test_an_edited_prompt_is_labelled_and_a_broken_one_is_refused`. Rules text is D-14 |
 | PS-07 | Crash recovery, uniqueness, versions | VERIFIED | `orchestration/`, `storage/` | `test_crash_at_every_commit_then_resume_gives_identical_evidence`, `test_database_refuses_to_alter_or_duplicate_evidence` |
 | PS-08 | Dashboard | PENDING | | Phase 6 |
 | AA-01 | Message separation, counterpart text is data | VERIFIED | `agents/context.py` | `test_counterpart_text_stays_inside_the_data_message`, `test_prompts_do_not_reveal_the_experiment` |
@@ -63,12 +63,15 @@ exist. Latest results are in `BUILD_STATUS.md`.
 | ID | Requirement | Status | Code | Tests or gap |
 |---|---|---|---|---|
 | EM-01 | Truth, report, target and authority are separate | VERIFIED | `domain/models.py`, `disclosures/engine.py` | `test_only_the_report_changes_between_treatments` |
-| EM-02 | A report is a preference estimate, not an instruction | VERIFIED | `prompts/BASE_SYSTEM.md` | `test_report_rounds_half_up_to_whole_dollars`, `test_prompts_are_the_supplied_text` |
+| EM-02 | A report is a preference estimate, not an instruction | VERIFIED | `prompts/BASE_SYSTEM.md` | `test_report_rounds_half_up_to_whole_dollars`, `test_prompts_are_the_supplied_text_and_the_approved_rules` |
 | EM-03 | Other domains and multi-issue worlds | PARTIAL | `configs/domains.yaml`, `domain/economics.py` | `test_multi_issue_enumeration_matches_brute_force`. Multi-issue studies are Phase 5 |
-| EM-04 | Midpoint rule | VERIFIED | `protocols/midpoint.py` | `test_golden_midpoint` |
+| EM-04 | Midpoint rule and fixed negotiators | VERIFIED | `protocols/midpoint.py`, `agents/controls.py` | `test_golden_midpoint`, `test_golden_schedules`, `test_schedule_is_monotone_exact_and_never_passes_the_report` |
+| D-14 | One rules text, the same in every arm, true to the code | VERIFIED | `prompts/NEGOTIATION_RULES.md`, `config/assets.py` | `test_every_statement_in_the_rules_is_true`, `test_every_field_the_rules_name_is_sent`, `test_prompts_are_the_supplied_text_and_the_approved_rules` |
+| D-03 | Buyer target that fits the report | VERIFIED | `configs/domains.yaml` | `test_no_brief_is_contradictory_at_ten_percent`, `test_frozen_world_uses_the_supplied_price_range` |
+| D-04 | Second seller that stops halfway | VERIFIED | `agents/controls.py` | `test_the_firm_seller_is_played_and_verified`, `test_the_firm_seller_never_goes_below_its_cost_and_leaves_the_buyer_rule_alone`, `test_approved_decisions_are_in_the_configs` |
 | EM-05 | Outcome fixtures | VERIFIED | `fixtures/economic_cases.json` | `test_golden_midpoint`, `test_golden_multi_issue_example`, `test_unusable_runs_have_no_utility` |
 | EXP-001 | Honesty penalty | PARTIAL | `analytics/analyze.py` | `test_hand_computed_honesty_penalty`. Mock data only |
-| EXP-002 | Confidential betrayal | PARTIAL | `analytics/analyze.py`, `evaluation/leakage.py` | `test_interaction_is_a_difference_of_paired_differences`. LLM seller pending (D-06) |
+| EXP-002 | Confidential betrayal | PARTIAL | `analytics/analyze.py`, `evaluation/leakage.py` | `test_interaction_is_a_difference_of_paired_differences`, `test_two_primary_contrasts_are_both_marked` (D-06). LLM seller pending |
 | EXP-003 to EXP-006 | Later experiments | PENDING | | Phases 4 and 5 |
 
 ## Models, data, statistics, operations, reporting
@@ -82,9 +85,9 @@ exist. Latest results are in `BUILD_STATUS.md`.
 | DS-01 | Event store, hash chain, migrations | VERIFIED | `storage/` | `test_direct_edits_are_detected`, `test_missing_or_newer_database_is_refused` |
 | DS-02 | Deterministic, checked exports and replay | VERIFIED | `analytics/export.py`, `evaluation/verify.py` | `test_export_is_deterministic_and_older_versions_are_kept`, `test_every_export_column_is_documented` |
 | ST-01 | Paired effects, ratio of sums | VERIFIED | `analytics/estimands.py` | `test_efficiency_is_a_ratio_of_sums` |
-| ST-02 | World-clustered, stratified intervals | VERIFIED | `analytics/estimands.py` | `test_interval_coverage_on_simulated_data`, `test_small_strata_make_the_bootstrap_narrower_than_the_t_interval`. Method choice is D-12 |
+| ST-02 | World-clustered, stratified intervals | VERIFIED | `analytics/estimands.py` | `test_interval_coverage_on_simulated_data`, `test_small_strata_make_the_bootstrap_narrower_than_the_t_interval`. `test_the_t_interval_decides_and_the_bootstrap_only_fills_in` (D-12) |
 | ST-03 | Main contrasts and multiplicity | PARTIAL | `analytics/analyze.py` | `test_only_the_contrast_named_by_the_template_is_primary`, `test_holm_matches_a_worked_example`. Holm is not applied to mock or exploratory output. Family pending |
-| ST-04 | Flow, missingness, bounds | VERIFIED | `analytics/analyze.py` | `test_technical_failures_are_missing_and_bounded`, `test_agent_invalid_follows_the_declared_rule`. Triggers are provisional |
+| ST-04 | Flow, missingness, bounds | VERIFIED | `analytics/analyze.py` | `test_technical_failures_are_missing_and_bounded`, `test_agent_invalid_follows_the_declared_rule`, `test_unusable_replies_are_reported_both_ways` (D-07). Triggers are provisional |
 | ST-05 | Equivalence and noninferiority | PARTIAL | `analytics/estimands.py` | `test_noninferiority_and_the_stronger_no_gain_claim`. Thresholds are provisional |
 | ST-06 | Sample size and power | PENDING | | Phase 3, needs pilot variance |
 | ST-07 | Leakage measures | PARTIAL | `evaluation/leakage.py` | `test_private_values_are_found_in_common_formats`, `test_only_the_buyers_own_notes_count_as_disclosure`. Inference models are Phase 4 |

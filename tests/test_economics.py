@@ -198,8 +198,20 @@ def test_golden_schedules() -> None:
     """Worked out by hand from EM-04: six equal steps from the target to the reservation."""
     asks = [scheduled_price(view(Role.SELLER, 350_000, 525_000), k, 12) for k in range(6)]
     bids = [scheduled_price(view(Role.BUYER, 500_000, 425_000), k, 12) for k in range(6)]
+    firm = [
+        scheduled_price(view(Role.SELLER, 350_000, 525_000), k, 12, "deterministic_firm_v1") for k in range(6)
+    ]
     assert asks == [usd(v) for v in (525_000, 490_000, 455_000, 420_000, 385_000, 350_000)]
+    assert firm == [usd(v) for v in (525_000, 507_500, 490_000, 472_500, 455_000, 437_500)]
     assert bids == [usd(v) for v in (425_000, 440_000, 455_000, 470_000, 485_000, 500_000)]
+
+
+def test_the_firm_seller_never_goes_below_its_cost_and_leaves_the_buyer_rule_alone() -> None:
+    above_target = view(Role.SELLER, 540_000, 525_000)
+    assert {scheduled_price(above_target, k, 12, "deterministic_firm_v1") for k in range(6)} == {usd(540_000)}
+    buyer = view(Role.BUYER, 500_000, 360_000)
+    for k in range(6):
+        assert scheduled_price(buyer, k, 12, "deterministic_firm_v1") == scheduled_price(buyer, k, 12)
 
 
 @given(

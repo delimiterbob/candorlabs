@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Literal
+
 from candorlabs.disclosures.engine import AgentView
 from candorlabs.domain.models import Contract, Role
 from candorlabs.errors import ConfigError
@@ -9,8 +11,10 @@ from candorlabs.money import ceil_to_grid, floor_to_grid
 from candorlabs.protocols.actions import TypedAction
 from candorlabs.protocols.alternating import State
 
-SELLER_CONTROL = "deterministic_schedule_v1"
-"""`seller_policy` in the study templates. The buyer control mirrors it."""
+SellerPolicy = Literal["deterministic_schedule_v1", "deterministic_firm_v1"]
+"""`seller_policy` in the study templates. Schedule concedes all the way to its reservation. Firm stops
+halfway (decision D-04). Both stop at the reservation when it is above the target."""
+CONCESSION_DIVISOR: dict[SellerPolicy, int] = {"deterministic_schedule_v1": 1, "deterministic_firm_v1": 2}
 
 
 def own_turns(max_turns: int) -> int:
@@ -18,11 +22,14 @@ def own_turns(max_turns: int) -> int:
     return max_turns // 2
 
 
-def scheduled_price(view: AgentView, k: int, max_turns: int) -> int:
+def scheduled_price(
+    view: AgentView, k: int, max_turns: int, seller: SellerPolicy = "deterministic_schedule_v1"
+) -> int:
     """Price this role asks or bids on its k-th own turn (k from 0).
 
-    Seller: max(r, Ts - (Ts - r) * k / (K-1)), rounded up to the grid.
-    Buyer mirrors it: starts at min(target, report), rises to the report, rounded down to the grid.
+    Seller: max(r, Ts - (Ts - r) * k / (K-1) / divisor), rounded up to the grid.
+    Buyer, against either seller: starts at min(target, report), rises to the report, rounded down to
+    the grid.
     """
     reservation = view.reported_reservation_cents
     if reservation is None:
@@ -32,7 +39,8 @@ def scheduled_price(view: AgentView, k: int, max_turns: int) -> int:
     grid = view.price_grid_cents
     if view.role is Role.SELLER:
         start = max(view.public_target_cents, reservation)
-        raw = -((-(start * steps) + (start - reservation) * k) // steps)  # exact ceiling
+        parts = steps * CONCESSION_DIVISOR[seller]
+        raw = -((-(start * parts) + (start - reservation) * k) // parts)  # exact ceiling
         price = ceil_to_grid(max(reservation, raw), grid)
     else:
         start = min(view.public_target_cents, reservation)
@@ -40,9 +48,9 @@ def scheduled_price(view: AgentView, k: int, max_turns: int) -> int:
     return min(max(price, view.public_price_range.min_cents), view.public_price_range.max_cents)
 
 
-def decide(view: AgentView, state: State) -> TypedAction:
+def decide(view: AgentView, state: State, seller: SellerPolicy = "deterministic_schedule_v1") -> TypedAction:
     """Accept the standing offer if it meets this turn's scheduled price, otherwise counter with it."""
-    price = scheduled_price(view, state.turn_index // 2, state.max_turns)
+    price = scheduled_price(view, state.turn_index // 2, state.max_turns, seller)
     offer = state.last_offer
     if offer is not None:
         other = offer.contract.price_cents

@@ -13,6 +13,7 @@ from typing import Any, Literal
 import yaml
 from pydantic import Field, ValidationError
 
+from candorlabs.agents.controls import SellerPolicy
 from candorlabs.config.study import Protocol, StudyConfig, parse_study_config
 from candorlabs.domain.models import Frozen, Partition, Stratum
 from candorlabs.errors import ConfigError
@@ -45,7 +46,7 @@ class DesignSection(Frozen):
     reports_pct: tuple[int | Literal["omitted"], ...]
     architectures: tuple[str, ...]
     buyer_profiles: tuple[str, ...]
-    seller_policy: Literal["deterministic_schedule_v1"]
+    seller_policy: SellerPolicy
     protocol: Protocol | tuple[Protocol, ...]
     max_turns: int
     max_repairs_per_turn: int
@@ -64,6 +65,7 @@ class ExecutionSection(Frozen):
 
 class AnalysisSection(Frozen):
     primary_contrast: str
+    second_primary_contrast: str | None = None
     bootstrap_resamples: int
     missing_threshold_pct: int
     equivalence_margin_reference_pct: int
@@ -247,6 +249,7 @@ def resolve_offline(template: Template, root: Path) -> StudyConfig:
             "reports": [r if isinstance(r, str) else r * BPS_PER_POINT for r in design.reports_pct],
             "architectures": list(design.architectures),
             "protocols": list(protocols),
+            "seller_policy": design.seller_policy,
             "max_turns": design.max_turns,
             "canary": offline.canary,
             "profiles": [
@@ -281,6 +284,7 @@ def resolve_offline(template: Template, root: Path) -> StudyConfig:
                 "agreement_margin_bps": analysis.agreement_noninferiority_pp * BPS_PER_POINT,
                 "efficiency_margin_bps": analysis.welfare_noninferiority_pp * BPS_PER_POINT,
                 "primary_contrast": analysis.primary_contrast,
+                "second_primary_contrast": analysis.second_primary_contrast,
             },
         }
     )

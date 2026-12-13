@@ -9,7 +9,7 @@ scripted stand-ins. The code has no live model provider, and live runs are refus
 |---|---|
 | [Specification README](../README.md) | What the project is and how the specification is organised |
 | [Build status](../docs/BUILD_STATUS.md) | What works, actual test results, how to run it, what is next |
-| [Decisions required](../docs/DECISIONS_REQUIRED.md) | Choices the research owner must make before any live model call |
+| [Decisions](../docs/DECISIONS_REQUIRED.md) | What the research owner has decided, and what is still open |
 | [Specification review](../docs/SPEC_REVIEW.md) | Contradictions, gaps and scientific risks found in the specification |
 | [Traceability](../docs/TRACEABILITY.md) | Which requirement is covered by which code and test |
 

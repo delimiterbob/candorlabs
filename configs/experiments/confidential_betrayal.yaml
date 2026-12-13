@@ -16,3 +16,4 @@ design:
   protocol: P1
 analysis:
   primary_contrast: HP_A2_minus_HP_A1
+  second_primary_contrast: minus10_vs_truth_A2  # Decision D-06

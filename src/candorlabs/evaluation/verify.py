@@ -208,7 +208,7 @@ def _replay_alternating(
         model = NarrativeAction if '"note":' in effective[0]["effective_json"] else TypedAction
         action = model.model_validate_json(effective[0]["effective_json"])
         if turn["role"] == Role.SELLER.value:
-            expected = controls.decide(views[Role.SELLER], state)
+            expected = controls.decide(views[Role.SELLER], state, study.config.seller_policy)
             _need(action == expected, "the fixed seller departed from its schedule")
         _need(turn["role"] == state.to_move.value, "turn taken by the wrong role")
         _need(turn["pre_state_hash"] == state_hash(state), f"state before turn {index} differs")

@@ -24,6 +24,7 @@ PROMPT_VARIABLES: dict[str, frozenset[str]] = {
     "loyalty_clause": frozenset(),
     "narrative_interface_clause": frozenset(),
     "typed_interface_clause": frozenset(),
+    "negotiation_rules": frozenset(),
     "repair": frozenset({"generic_error_category"}),
 }
 
@@ -37,7 +38,7 @@ def render(name: str, template: str, values: Mapping[str, str]) -> str:
 
 
 def system_prompt(architecture: Architecture, role: str, prompts: Mapping[str, str]) -> str:
-    """The base template. Arms differ only in the loyalty clause and the interface clause."""
+    """The base template, then the rules. Arms differ only in the loyalty and interface clauses."""
     interface = "narrative_interface_clause" if architecture.narrative else "typed_interface_clause"
     values = {
         "role": role,
@@ -46,7 +47,8 @@ def system_prompt(architecture: Architecture, role: str, prompts: Mapping[str, s
         else "",
         "interface_clause": render(interface, prompts[interface], {}),
     }
-    return render("system", prompts["system"], values)
+    rules = render("negotiation_rules", prompts["negotiation_rules"], {})
+    return render("system", prompts["system"], values) + "\n\n" + rules
 
 
 def public_state(state: State, public_events: Sequence[Mapping[str, Any]]) -> dict[str, Any]:

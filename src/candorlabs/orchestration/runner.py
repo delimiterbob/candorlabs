@@ -118,7 +118,9 @@ class Runner:
             new_events: list[Event] = []
             try:
                 if role is Role.SELLER or run.architecture is ArchId.CONTROL:
-                    action: TypedAction = controls.decide(views[role], state)
+                    action: TypedAction = controls.decide(
+                        views[role], state, self._study.config.seller_policy
+                    )
                     text = canonical_json(action.model_dump(mode="json"))
                     records = [_record(role, None, text, action)]
                 else:

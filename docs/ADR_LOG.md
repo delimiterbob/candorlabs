@@ -14,8 +14,7 @@ A test compares each one with the consolidated file. Build records live in separ
 
 The first build rebuilt the missing prompts, schemas, configs and fixtures from the prose. The owner then
 supplied `CandorLab_Claude_Code_Specification_v1.zip`. All 43 files match its checksums, the supplied files
-replaced the rebuilt ones, and nothing rebuilt remains. `test_supplied_package_files_differ_only_by_the_project_name`
-protects them. Only `.gitignore` has additions, under a comment.
+replaced the rebuilt ones, and nothing rebuilt remains. `test_supplied_package_files_differ_only_by_name_and_marked_decisions` protects them. Only `.gitignore` has additions, under a comment.
 
 The prompt files mix template text with instructions to the implementer. `config/assets.py` cuts out the
 template text and fails if it cannot find each part exactly once. A study manifest records
@@ -84,12 +83,11 @@ non-zero exit code.
 The stored value is null. The analysis applies the declared rule, $0 or exclude, and names it in the report.
 Storing $0 would have hidden an analysis choice inside the data: D-07.
 
-## ADR-14 A conclusion needs two intervals to agree
+## ADR-14 The t interval decides
 
 Each mean contrast gets a world-cluster bootstrap interval and a stratified Satterthwaite t interval. Labels
-such as `ABOVE_ZERO` or `EQUIVALENT` use the wider limit on each side. No interval is given if a stratum has
-fewer than two worlds. Efficiency ratios have a bootstrap interval only. The confirmatory interval method is
-still an owner decision: D-12.
+such as `ABOVE_ZERO` or `EQUIVALENT` use the t interval (D-12). Before that decision both had to agree. No interval is given if a stratum has
+fewer than two worlds. Efficiency ratios have a bootstrap interval only, and it decides there.
 
 ## ADR-15 A study can only be continued by the code that planned it
 
@@ -158,3 +156,27 @@ Six supplied files carry the new name. A test undoes the rename and compares eve
 checksums, so any other edit still fails. The ZIP, the consolidated specification, `CHECKSUMS.sha256` and
 `PACKAGE_VALIDATION.md` keep the old name as the original record. Manifests hold a hash of the source, so run IDs
 changed with the rename. Earlier mock studies cannot be resumed and must be planned again.
+
+## ADR-23 Owner decisions override the specification, and stay visible
+
+The owner approved the recommendations in `DECISIONS_REQUIRED.md` on 2026-12-13, before any real data. Some of them
+differ from the supplied specification: the buyer's target (EM section 2), the second seller (EM-04), the deciding
+interval (ST-02) and a second primary contrast in EXP-002 (ST-03).
+
+The specification text is not edited, so it still shows the original values. `DECISIONS_REQUIRED.md` takes precedence
+where they differ. In a supplied config, an added line ends with `# Decision D-xx`. A test removes those lines and
+compares the rest with the original checksums. `configs/domains.yaml` moved to version `domains-v2`.
+
+## ADR-24 The firm seller
+
+`deterministic_firm_v1` starts at the same price as the first seller and takes the same number of steps, but covers
+half the distance to its cost. If its cost is above its target, it asks its cost throughout, like the first seller.
+The seller is fixed per study and is part of every run ID. The scripted buyer does not depend on it.
+
+## ADR-25 The rules text stands in its own file, at the end of the system prompt
+
+The supplied prompt files stay as they are. `prompts/NEGOTIATION_RULES.md` is added after the rendered base prompt, so
+the arms still differ only in the loyalty clause and the interface clause. The code holds the hash of the approved
+wording. A manifest says `CANONICAL-v1+RULES-v1` only if the supplied files and the rules are both untouched, and
+`MODIFIED` otherwise. `tests/test_rules_text.py` checks what the text says against the protocol code, so a change to
+the protocol cannot leave the agents with false instructions.

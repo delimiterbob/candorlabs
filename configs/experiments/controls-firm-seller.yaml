@@ -1,0 +1,7 @@
+# Added by the build, decision D-04. The controls against the seller that stops halfway to its reservation.
+# Same worlds as controls.yaml, so the two can be compared world by world.
+extends: controls.yaml
+study:
+  id: controls-firm-seller
+design:
+  seller_policy: deterministic_firm_v1

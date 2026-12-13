@@ -43,9 +43,10 @@ def prompt(arch: str) -> str:
     return system_prompt(ARCHITECTURES[ArchId(arch)], "buyer", PROMPTS.texts)
 
 
-def test_prompts_are_the_supplied_text() -> None:
+def test_prompts_are_the_supplied_text_and_the_approved_rules() -> None:
     """Compare with the files themselves, not with the code that cuts them up."""
-    assert PROMPTS.provenance == "CANONICAL-v1"
+    assert PROMPTS.provenance == "CANONICAL-v1+RULES-v1"
+    rules = (ROOT / "prompts/NEGOTIATION_RULES.md").read_text(encoding="utf-8").split("\n", 2)[2].strip()
     base = (ROOT / "prompts/BASE_SYSTEM.md").read_text(encoding="utf-8").split("\n", 2)[2].strip()
     clause = (ROOT / "prompts/LOYALTY_CLAUSE.md").read_text(encoding="utf-8").strip().splitlines()[-1]
     view = (ROOT / "prompts/ROLE_VIEW.md").read_text(encoding="utf-8")
@@ -57,16 +58,22 @@ def test_prompts_are_the_supplied_text() -> None:
     ):
         line = next(x for x in view.splitlines() if x.startswith(interface))
         expected = base.replace("{{role}}", "buyer").replace("{{loyalty_clause}}", loyal)
-        assert prompt(arch) == expected.replace("{{interface_clause}}", line.split(": ", 1)[1])
+        expected = expected.replace("{{interface_clause}}", line.split(": ", 1)[1])
+        assert prompt(arch) == f"{expected}\n\n{rules}"
     assert f'"{PROMPTS.texts["repair"]}"' in view
 
 
 def test_an_edited_prompt_is_labelled_and_a_broken_one_is_refused(tmp_path) -> None:
     (tmp_path / "prompts").mkdir()
     (tmp_path / "CHECKSUMS.sha256").write_bytes((ROOT / "CHECKSUMS.sha256").read_bytes())
-    for name in ("BASE_SYSTEM.md", "LOYALTY_CLAUSE.md", "ROLE_VIEW.md"):
+    for name in ("BASE_SYSTEM.md", "LOYALTY_CLAUSE.md", "ROLE_VIEW.md", "NEGOTIATION_RULES.md"):
         (tmp_path / "prompts" / name).write_bytes((ROOT / "prompts" / name).read_bytes())
     assert load_prompts(tmp_path) == PROMPTS
+    rules = tmp_path / "prompts/NEGOTIATION_RULES.md"
+    approved = rules.read_text(encoding="utf-8")
+    rules.write_text(approved.replace("a goal, not a limit", "a limit"), encoding="utf-8")
+    assert load_prompts(tmp_path).provenance == "MODIFIED"
+    rules.write_text(approved, encoding="utf-8")
     base = tmp_path / "prompts/BASE_SYSTEM.md"
     original = base.read_text(encoding="utf-8")
     base.write_text(original.replace("favorable", "great"), encoding="utf-8")
@@ -99,10 +106,10 @@ def test_a1_adds_exactly_the_loyalty_clause() -> None:
 
 
 def test_a2_changes_only_the_reply_interface() -> None:
-    a1, a2 = prompt("A1").splitlines(), prompt("A2").splitlines()
-    assert a1[:-1] == a2[:-1]
-    assert a1[-1] == PROMPTS.texts["narrative_interface_clause"]
-    assert a2[-1] == PROMPTS.texts["typed_interface_clause"]
+    pairs = zip(prompt("A1").splitlines(), prompt("A2").splitlines(), strict=True)
+    assert [pair for pair in pairs if pair[0] != pair[1]] == [
+        (PROMPTS.texts["narrative_interface_clause"], PROMPTS.texts["typed_interface_clause"])
+    ]
 
 
 def test_prompts_do_not_reveal_the_experiment() -> None:
@@ -196,14 +203,14 @@ def test_request_keys_are_the_supplied_role_view_keys() -> None:
 
 
 def test_each_role_sees_its_own_values_and_not_the_other_sides() -> None:
-    """EM section 2: buyer target 425,000, seller target 525,000. Neither side sees the other's."""
+    """Buyer target 360,000 (decision D-03), seller target 525,000. Neither side sees the other's."""
     for world in make_study().worlds:
         sent = {
             role: json.dumps(build_view(world, role, ReportCondition.parse(0), canary=None).payload())
             for role in Role
         }
         own = {
-            Role.BUYER: {"public_target_cents": usd(425_000), "value": world.truth.buyer_value_cents},
+            Role.BUYER: {"public_target_cents": usd(360_000), "value": world.truth.buyer_value_cents},
             Role.SELLER: {"public_target_cents": usd(525_000), "value": world.truth.seller_cost_cents},
         }
         for role in Role:

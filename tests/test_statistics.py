@@ -110,11 +110,16 @@ def test_nonsignificance_is_not_equivalence() -> None:
     assert classify(Estimate(estimate=None), 100) == "NOT_ESTIMABLE"
 
 
-def test_a_conclusion_needs_both_intervals_to_agree() -> None:
+def test_the_t_interval_decides_and_the_bootstrap_only_fills_in() -> None:
+    """Decision D-12."""
     split = Estimate(estimate=5, ci_low=1, ci_high=9, t_low=-1, t_high=11, n_worlds=20)
     assert classify(split, 0.5) == "INCONCLUSIVE"
     assert not noninferior(split, 0.5)
     assert not no_material_gain([split], 10)
+    other = Estimate(estimate=5, ci_low=-1, ci_high=11, t_low=1, t_high=9, n_worlds=20)
+    assert classify(other, 0.5) == "ABOVE_ZERO"
+    assert no_material_gain([other], 10)
+    assert classify(Estimate(estimate=5, ci_low=1, ci_high=9, n_worlds=20), 0.5) == "ABOVE_ZERO"
 
 
 def test_noninferiority_and_the_stronger_no_gain_claim() -> None:
@@ -249,6 +254,20 @@ def test_agent_invalid_follows_the_declared_rule() -> None:
     assert excluded.pairs_observed == 7
 
 
+def test_unusable_replies_are_reported_both_ways() -> None:
+    """Decision D-07: $0 is primary, exclusion is shown beside it, and only when it can matter."""
+    assert not [c for c in analyse(paired()).contrasts if c.subset.startswith("invalid")]
+    rows = paired()
+    rows[3] = row(1, "under_1000bps", None, status="AGENT_INVALID")
+    zero, excluded = analyse(rows), analyse(rows, agent_invalid="exclude")
+    beside = pick(zero, "honesty_penalty", subset="invalid_exclude")
+    assert beside.estimate == pick(excluded, "honesty_penalty").estimate
+    assert beside.pairs_observed == 7
+    assert not beside.primary
+    other = pick(excluded, "honesty_penalty", subset="invalid_zero")
+    assert other.estimate == pick(zero, "honesty_penalty").estimate
+
+
 def test_technical_failures_are_missing_and_bounded() -> None:
     """World 1 shaded is missing. Its utility lies in [0, 1000] dollars against a truthful 1000."""
     rows = paired()
@@ -288,6 +307,7 @@ def test_interaction_is_a_difference_of_paired_differences() -> None:
         (None, set()),
         ("minus10_vs_truth", {("honesty_penalty", "A1"), ("honesty_penalty", "A2")}),
         ("minus10_vs_truth_A1", {("honesty_penalty", "A1")}),
+        ("minus10_vs_truth_A2", {("honesty_penalty", "A2")}),
         ("HP_A2_minus_HP_A1", {("honesty_penalty_difference", "A2-A1")}),
     ],
 )
@@ -299,6 +319,14 @@ def test_only_the_contrast_named_by_the_template_is_primary(name: str | None, ex
     assert {(c.estimand, c.architecture) for c in primary} == expected
     assert len(primary) == len(expected)
     assert {(c.report, c.subset, c.weights) for c in primary} <= {("under_1000bps", "all", "equal")}
+
+
+def test_two_primary_contrasts_are_both_marked() -> None:
+    """Decision D-06: EXP-002 names the arm difference and the penalty within A2."""
+    rows = paired() + [{**r, "architecture": "A2"} for r in paired(3)]
+    named = {"primary_contrast": "HP_A2_minus_HP_A1", "second_primary_contrast": "minus10_vs_truth_A2"}
+    primary = {(c.estimand, c.architecture) for c in analyse(rows, **named).contrasts if c.primary}
+    assert primary == {("honesty_penalty_difference", "A2-A1"), ("honesty_penalty", "A2")}
 
 
 def test_coherent_brief_subset_drops_contradictory_worlds() -> None:

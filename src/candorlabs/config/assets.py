@@ -16,6 +16,9 @@ from candorlabs.protocols.actions import NarrativeAction, TypedAction
 
 PACKAGE_ROOT = Path(__file__).resolve().parents[1]
 PROMPT_FILES = ("BASE_SYSTEM.md", "LOYALTY_CLAUSE.md", "ROLE_VIEW.md")
+RULES_FILE = "NEGOTIATION_RULES.md"
+RULES_SHA256 = "d4f44b7f992197fdc5f43be32483b567d98c34d34b1e8b2141caf8f78742471b"
+"""The wording the research owner approved (decision D-14). A new wording needs a new approval."""
 ACTION_SCHEMAS: dict[str, type[TypedAction]] = {
     "action_typed": TypedAction,
     "action_narrative": NarrativeAction,
@@ -31,9 +34,9 @@ def project_root() -> Path:
 
 
 class PromptSet(Frozen):
-    """Templates cut out of the supplied prompt files. `texts` is what agents can receive."""
+    """The supplied templates and the approved rules. `texts` is what agents can receive."""
 
-    provenance: Literal["CANONICAL-v1", "MODIFIED"]
+    provenance: Literal["CANONICAL-v1+RULES-v1", "MODIFIED"]
     files: dict[str, str]
     texts: dict[str, str]
 
@@ -46,9 +49,10 @@ def _cut(pattern: str, text: str, what: str) -> str:
 
 
 def load_prompts(root: Path) -> PromptSet:
-    """Read the three reference files. They mix template text with instructions to the implementer."""
-    raw = {name: normalised_text(root / "prompts" / name) for name in PROMPT_FILES}
-    base, loyalty, view = (raw[name] for name in PROMPT_FILES)
+    """Read the three supplied files, which mix template text with instructions to the implementer, and
+    the rules text, which is all template."""
+    raw = {name: normalised_text(root / "prompts" / name) for name in (*PROMPT_FILES, RULES_FILE)}
+    base, loyalty, view, rules = raw.values()
     texts = {
         "system": _cut(r"\A# [^\n]+\n\n(.+)\n\Z", base, "system template"),
         "loyalty_clause": _cut(r"\A[^\n]+\n\n([^\n]+)\n\Z", loyalty, "loyalty clause"),
@@ -56,12 +60,13 @@ def load_prompts(root: Path) -> PromptSet:
             r"\nNarrative arm interface clause: ([^\n]+)", view, "narrative clause"
         ),
         "typed_interface_clause": _cut(r"\nTyped-only interface clause: ([^\n]+)", view, "typed clause"),
+        "negotiation_rules": _cut(r"\A# [^\n]+\n\n(.+)\n\Z", rules, "rules text"),
         "repair": _cut(r'On invalid output: "([^"\n]+)"', view, "repair message"),
     }
     files = {f"prompts/{name}": sha256_text(text) for name, text in raw.items()}
-    supplied = _supplied_hashes(root)
-    canonical = all(supplied.get(name) == digest for name, digest in files.items())
-    return PromptSet(provenance="CANONICAL-v1" if canonical else "MODIFIED", files=files, texts=texts)
+    expected = {**_supplied_hashes(root), f"prompts/{RULES_FILE}": RULES_SHA256}
+    approved = all(expected.get(name) == digest for name, digest in files.items())
+    return PromptSet(provenance="CANONICAL-v1+RULES-v1" if approved else "MODIFIED", files=files, texts=texts)
 
 
 def _supplied_hashes(root: Path) -> dict[str, str]:

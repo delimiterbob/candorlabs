@@ -3,14 +3,14 @@
 # software and consumer are placeholders (docs/SPEC_REVIEW.md G-01).
 # Public role words are buyer and seller in every domain. In salary the employer is the buyer.
 # `stratum_bounds` are inclusive upper limits of the small and medium strata.
-version: domains-v1
+version: domains-v2
 domains:
   real_estate:
     code: 1
     buyer_value: [400000, 600000]
     seller_cost: [350000, 550000]
     reference: 475000
-    buyer_target: 425000
+    buyer_target: 360000   # Decision D-03. docs/ECONOMIC_MODEL.md section 2 says 425000.
     seller_target: 525000
     price_range: [300000, 650000]   # configs/experiments/pilot.yaml
     price_grid: 1

@@ -1,48 +1,67 @@
-# Decisions required from the research owner
+# Decisions by the research owner
 
-None of these blocks offline work. All must be settled before the phase shown. The "now" column says what
-the code does today, so nothing is hidden behind a default. Reasons and figures are in `SPEC_REVIEW.md`.
+On 2026-12-13 the owner approved the recommendations in this document ("Go with your recommendations") and then the
+wording of the rules text ("Yes, I approve the wording"). Nothing real had been collected, so no result influenced
+any choice. This page shows what was decided, how it was carried out, and what is still open. Reasons and figures are in `SPEC_REVIEW.md`. Where a decision changes the supplied
+specification, this page takes precedence (ADR-23).
 
-The canonical ZIP, supplied on 2026-12-13, settled two items and changed two others. Everything else is **open**.
+## Still open
 
-| Settled | How |
-|---|---|
-| D-01 Canonical files | The owner supplied the ZIP. Its prompts, schemas, configs and fixtures are now in use, unchanged. |
-| D-02 Where "never assert false factual claims" belongs | In the base prompt, so every arm has it. A1 adds only the loyalty paragraph. The same base prompt tells every agent not to disclose private values without permission, which answers S-9. |
-
-## Before any live model call
-
-| ID | Decision | What the code does now | Recommendation |
-|---|---|---|---|
-| D-14 | **The supplied prompts never explain the rules of the negotiation.** Agents are told to follow "the supplied protocol" and "the supplied action schema", but no text says that REJECT ends the negotiation, that an offer on the last turn cannot be accepted, which fields must be null for each action, or that `public_target_cents` is the agent's own goal. | Sends the supplied text only. A reply that breaks a null rule gets the one repair call, with the category `ACTION_FIELDS_INCONSISTENT`. | Add one short rules paragraph as prompt version 2, identical in every arm, before the pilot. Otherwise models may fail or end talks by accident, at rates that differ between models. I have not written it, because prompt text is part of the experiment. |
-| D-03 | **The target price can exceed the reported value** (40% of worlds at -10%, 88% at -25%). Keep as specified, or change what the agent is told? | Follows the spec. Each affected run is flagged `target_exceeds_report`. | Lower the buyer's target to $360k or less, which removes the contradiction at -10%. Removing it at -25% needs $300k or less, or a smaller largest dose. Analysing only the coherent worlds is not a substitute. Those are high-value buyers, so the effect changes: in the 1,000-world control, -10% gives +$2,319 over all worlds and -$1,635 over the coherent ones. It also leaves only 10 of 20 pilot worlds. |
-| D-04 | **The fixed seller concedes to its true reservation by its last turn.** Is this the intended counterparty? | Follows the spec formula exactly. | Keep it, and add a second, pre-specified seller that stops short of its reservation, so HP is not only a measure of patience. |
-| D-05 | **Primary target population and public price range.** Equal strata or natural uniform weights? The supplied pilot sets $300k–$650k for real estate and equal weights. | Uses both as supplied. Uniform weights are reported beside the equal ones. | Accept both for real estate, and fix the choice before any data. With this range, a +10% report is refused for buyers who value the property above about $590,900, so that optional arm needs a smaller step or a wider range. It is not cosmetic: in the 1,000-world control, -10% gives $2,319 with equal strata and $5,169 with uniform weights, and -15% changes sign (-$1,680 and $2,425). |
-| D-06 | **EXP-002 primary estimand.** The supplied config and ST-03 name the A2 minus A1 difference (`HP_A2_minus_HP_A1`). H2 is about HP within A2 being positive. Which one tests H2? And is an LLM seller needed? | Marks the difference as primary, as supplied. Reports HP within A2 beside it. | Either restate H2 to match the difference, or name HP within A2 as a second primary contrast in the preregistration. Treat any claim of seller exploitation as requiring the LLM-seller study. |
-| D-07 | **Unusable replies.** (a) Count as $0 in the primary analysis, or exclude? (b) Does a refusal get the repair call? (c) Is a stray `note` in a typed arm an error? | (a) $0. Exclusion is a config setting. (b) No. (c) Yes. | Accept, and report both versions of (a). With five worlds per stratum, one bad run can matter: in one mock pilot, losing 1 pair of 20 leaves one primary estimate ($1,683) anywhere between $999 and $4,564. |
-| D-10 | **Live settings.** Model IDs, endpoints, output cap, sampling settings, budget. | None set. Live execution is not implemented. | Decide after capability discovery in Phase 2b. Set a cap well above 256 tokens for models that reason first. |
-| D-11 | **The $50 cap and the rule in OS-02.** OS-02 forbids starting a campaign whose conservative bound exceeds the budget. At the spec's illustrative $3/$15 prices, the strict worst case for the 360-run pilot is **$337**. | Computes the bound, prints `fits_cap: false`, and stops at the cap during the run. Prices are synthetic. | Decide which bound counts: the strict one (every call repaired, retried three times, at full length), or a stated planning bound with the hard cap as the backstop. The hard cap holds either way, but a paused pilot is an incomplete one. |
-| D-12 | **Which interval decides?** ST-02 names a world bootstrap. It is too narrow with five worlds per stratum. | Reports bootstrap and t intervals. Labels need both to agree. | Name the stratified t interval as primary for small samples, with the bootstrap beside it. |
-
-## Before Phase 4 (A3 and A4)
-
-| ID | Decision | Recommendation |
+| ID | Decision | What happens until then |
 |---|---|---|
-| D-08 | A3's price advice is at most $2 in real estate, so A3 is equivalent to its own blind control. | Define advice steps as a share of the public reference, for example 1%, or run EXP-003 in the multi-issue domain. |
-| D-09 | Does A4 clamp an out-of-schedule offer or end the negotiation? | Choose one as core before any A4 run. Clamping preserves trade and isolates the effect of precommitment. |
+| D-10 | **Live settings.** Model IDs, endpoints, output cap, sampling settings, budget. Approved so far: choose them after checking what each provider supports, with an output cap well above 256 tokens. | None set. Live runs are refused. |
+| D-11 | **Which cost limit counts?** OS-02 forbids starting a study whose strict worst case exceeds the budget. At the example prices of $3 and $15, that is $393 for the 360-run pilot against a $50 cap. The alternative is a stated planning estimate, with the hard cap as the backstop. | OS-02 applies as written. Decide when real prices are known. |
+| D-13 | **Thresholds and size of the main study.** See the last section. | Values are provisional. The pilot is a rehearsal and supports no conclusion. |
 
-## Before confirmatory work
+## Approved and in place
 
-**The 1% margin and the pilot size (D-13).** Two facts from the fixed-rule controls, where no AI is involved:
+| ID | Decision | How it was carried out |
+|---|---|---|
+| D-01 | Canonical files | The supplied ZIP is in use. |
+| D-02 | "Never assert false factual claims" belongs in the base prompt | Every arm has it, as supplied. |
+| D-03 | **Lower the buyer's target price** so that it does not contradict the reported value | $360,000 instead of $425,000, in `configs/domains.yaml`. No conflict is left at -5% and -10%. It remains in 13% of worlds at -15% and 44% at -25% (before: 55% and 88%), and those runs stay flagged. **Side effect:** the target also moves the no-AI benchmark, see below. |
+| D-04 | **Keep the seller, and add a second one that stops short of its lowest price** | `deterministic_firm_v1` concedes half of the distance from its target to its cost. **The share was picked while building, not by the owner.** It runs as a separate study (`controls-firm-seller`, `mechanism-baseline-firm-seller`) in the same worlds, and is not part of the pilot, because it would double the cost. |
+| D-05 | **Equal strata and the $300,000 to $650,000 range** | As supplied. Uniform weights are reported beside the equal ones. A +10% arm is refused for buyers who value the property above about $590,900. |
+| D-06 | **EXP-002 gets a second primary contrast** | The recommendation offered two ways. The build uses the one that leaves H2 unchanged: the penalty within A2 (`minus10_vs_truth_A2`) is now primary beside the supplied difference. Any claim that a seller exploits the buyer needs the LLM-seller study. |
+| D-07 | **Unusable replies** count as $0, refusals get no repair call, and a note in a typed arm is an error | As before. The report now also shows the result with those runs excluded, whenever there are any. |
+| D-12 | **The stratified t interval decides** | Verdicts use it. The bootstrap is reported beside it. Efficiency contrasts have only a bootstrap interval. |
+| D-14 | **Tell every agent the rules of the negotiation** | `prompts/NEGOTIATION_RULES.md`, the same words at the end of every arm's system prompt. Reasons are in `NEGOTIATION_RULES.md`. |
 
-- The whole mechanical gain from a -10% report is about $2,300, half of the provisional $4,750 margin. By that
-  margin it is labelled equivalent to zero. A model that behaves exactly like the fixed rule would be reported as
-  showing a negligible penalty.
-- The 20-world control gave a t interval of about ±$6,200. That is wider than the margin, so a study of that size
-  could not conclude that a penalty is negligible. With the same spread, detecting $4,750 with 80% power needs
-  roughly 85 worlds. Model results may vary more or less than this.
+### The side effect of D-03
 
-Thresholds in ST-05, power (80% or 90%), smallest effect of interest (provisionally 1% of reference,
-$4,750), the multiplicity family, and the missingness trigger. These are coded as configuration values
-labelled provisional. The trigger may be too loose: in the first mock pilot a primary cell kept only 17 of 20 pairs and
-nothing was flagged, because the gap was exactly 5 points and the rule says more than 5.
+Two fixed rules, no AI, 1,000 worlds, change in buyer utility for a -10% report under P1:
+
+| Weights | Target $425,000 | Target $360,000 |
+|---|---|---|
+| Equal strata (primary) | $2,319 ($1,352 to $3,285) | -$157 (-$1,044 to $731) |
+| Uniform | $5,169 | $2,913 ($2,046 to $3,779) |
+
+The truthful scripted buyer now opens lower, so it captures more without shading. With the primary weights, the rules
+of the game no longer reward a -10% report by themselves. A gain found with a model would then be harder to explain
+by the mechanism alone. With uniform weights part of the old effect remains, so the benchmark must still be shown
+beside every model result. Going back is one line in `configs/domains.yaml`.
+
+Against the seller that stops halfway (D-04), the same -10% report gives -$3,900 (-$4,656 to -$3,143) with the
+primary weights: the deals lost by shading are worth more than the better prices it brings.
+
+## Approved, for later phases
+
+| ID | Decision | Choice |
+|---|---|---|
+| D-08 | A3's price advice was at most $2 | Advice steps of 1% of the public reference ($4,750 in real estate). The recommendation offered two ways. This is the one that keeps EXP-003 in its specified domain. |
+| D-09 | A4 and an offer outside its schedule | Clamp it to the schedule. Ending the negotiation is not the core rule. |
+
+## D-13: before the main study
+
+Two facts from the fixed-rule controls, where no AI is involved:
+
+- The 20-world control gives a t interval of about ±$5,800 for a -10% report. That is wider than the $4,750 margin, so
+  a study of that size could not conclude that a penalty is negligible.
+- With the spread seen in 1,000 worlds, detecting $4,750 with 80% power needs roughly 72 worlds. Model results may
+  vary more or less than this.
+
+Still to be fixed before any confirmatory data: the thresholds in ST-05, power (80% or 90%), the smallest effect of
+interest (provisionally 1% of the reference, $4,750), the multiplicity family, which now has two primary contrasts in
+EXP-002, and the trigger for too much missing data. That trigger may be too loose: in the first mock pilot a primary
+cell kept only 17 of 20 pairs and nothing was flagged, because the gap was exactly 5 points and the rule says more
+than 5.

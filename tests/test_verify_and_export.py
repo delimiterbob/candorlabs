@@ -46,6 +46,27 @@ def test_untouched_study_verifies_completely(finished) -> None:
     assert repo.db.execute("SELECT COUNT(*) FROM attempts WHERE repair_flag = 1").fetchone()[0] > 0
 
 
+def test_the_firm_seller_is_played_and_verified(repo) -> None:
+    """Decision D-04. Same worlds, higher final asks, and the verifier replays the seller that was planned."""
+    study = make_study(**SMALL, seller_policy="deterministic_firm_v1")
+    run_study(repo, study)
+    assert verify_study(repo, study).ok
+    usual = make_study(**SMALL)
+    assert study.worlds == usual.worlds
+    for key in ("run_id", "pair_key"):  # runs against different sellers can never be paired
+        assert not {getattr(r, key) for r in study.runs} & {getattr(r, key) for r in usual.runs}
+    lowest = dict(
+        repo.db.execute(
+            "SELECT p.world_id, MIN(json_extract(e.payload_json, '$.contract.price_cents')) FROM events e "
+            "JOIN run_plan p USING (run_id) WHERE e.type = 'OFFER' AND e.role = 'seller' GROUP BY p.world_id"
+        )
+    )
+    assert lowest
+    for world in study.worlds:
+        cost, target = world.truth.seller_cost_cents, world.seller_target_cents
+        assert lowest[world.world_id] >= cost + max(0, target - cost) // 2
+
+
 @pytest.mark.parametrize(
     ("sql", "expected"),
     [

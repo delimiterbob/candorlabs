@@ -32,8 +32,12 @@ def test_embedded_documents_match_the_specification(name: str, body: str) -> Non
     assert with_original_name((ROOT / name).read_text(encoding="utf-8")).strip() == expected
 
 
-def test_supplied_package_files_differ_only_by_the_project_name() -> None:
-    """Every file in CandorLab_Claude_Code_Specification_v1.zip. Only .gitignore has additions."""
+def test_supplied_package_files_differ_only_by_name_and_marked_decisions() -> None:
+    """Every file in CandorLab_Claude_Code_Specification_v1.zip.
+
+    .gitignore has additions. A line ending in `# Decision D-xx` was added to a template on the owner's
+    approval. Without those lines the file must be the supplied one.
+    """
     listing = (ROOT / "CHECKSUMS.sha256").read_bytes()
     assert hashlib.sha256(listing).hexdigest() == CHECKSUMS_SHA256
     supplied = dict(reversed(line.split("  ", 1)) for line in listing.decode("utf-8").splitlines())
@@ -42,6 +46,8 @@ def test_supplied_package_files_differ_only_by_the_project_name() -> None:
         content = with_original_name((ROOT / name).read_text(encoding="utf-8")).encode("utf-8")
         if name == ".gitignore":
             content = content.split(b"\n# Added by the build.\n")[0]
+        if name.startswith("configs/"):
+            content = re.sub(rb"[^\n]+  # Decision D-\d\d\n", b"", content)
         assert hashlib.sha256(content).hexdigest() == digest, name
 
 
