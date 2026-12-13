@@ -40,6 +40,8 @@ API_VERSION = "v1"
 CLIENT_VERSION = f"httpx2 {httpx2.__version__}"
 PLUGINS_OFF = ("context-compression", "response-healing", "web")
 """Router features that rewrite a request or a reply. An account default can switch them on."""
+STANDARD_TIER = "default"
+"""Without this, a faster or cheaper service of the same provider may answer. It may run differently."""
 
 _FINISH = {"stop": Finish.STOP, "length": Finish.LENGTH, "content_filter": Finish.REFUSAL}
 _HIDDEN_FIELDS = ("reasoning", "reasoning_content", "reasoning_details")
@@ -107,6 +109,7 @@ class _Reply(_Open):
     object: Literal["chat.completion"]
     choices: list[_Choice] = Field(min_length=1, max_length=1)
     usage: _Usage | None = None
+    service_tier: str | None = None
     openrouter_metadata: _Route | None = None
 
 
@@ -153,6 +156,7 @@ class OpenRouterProvider:
             ],
             "max_tokens": request.max_output_tokens,
             "stream": False,
+            "service_tier": STANDARD_TIER,
             "provider": {
                 "only": [lock.endpoint_slug],
                 "allow_fallbacks": False,
@@ -304,6 +308,8 @@ class OpenRouterProvider:
             return f"served on router attempt {route.attempt}"
         if chosen != [self._lock.endpoint_provider]:
             return f"served by {', '.join(chosen) or 'an unnamed provider'}"
+        if reply.service_tier not in {None, STANDARD_TIER}:
+            return f"served by the {reply.service_tier} service tier"
         if route.is_byok or (reply.usage is not None and reply.usage.is_byok):
             return "served with a provider key of the account, which the recorded price does not cover"
         if route.pipeline:

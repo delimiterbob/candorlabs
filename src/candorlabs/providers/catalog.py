@@ -43,6 +43,7 @@ class _Endpoint(_Open):
     max_prompt_tokens: int | None = None
     quantization: str | None = None
     status: int = 0
+    service_tier: str | None = None
     supported_parameters: list[str]
     supports_implicit_caching: bool
     pricing: _Pricing
@@ -68,9 +69,15 @@ def _per_mtok(usd_per_token: str) -> str:
 
 
 def endpoint_facts(listing: dict[str, Any], tag: str, source: str) -> EndpointFacts:
-    """Pick exactly one endpoint. Refuse one whose cost cannot be bounded from the listing."""
+    """Pick exactly one endpoint. Refuse one that cannot be pinned, or whose cost cannot be bounded.
+
+    A slug also matches every longer slug that starts with it, for example another region or precision.
+    Service tiers are the exception, because each request asks for the standard one.
+    """
     try:
-        found = [_Endpoint.model_validate(e) for e in listing["data"]["endpoints"] if e.get("tag") == tag]
+        everything = listing["data"]["endpoints"]
+        found = [_Endpoint.model_validate(e) for e in everything if e.get("tag") == tag]
+        also = [e["tag"] for e in everything if e["tag"].startswith(f"{tag}/") and not e.get("service_tier")]
     except (KeyError, TypeError, AttributeError, ValidationError) as error:
         raise CapabilityError(
             f"the endpoint listing has an unexpected form: {type(error).__name__}"
@@ -78,6 +85,10 @@ def endpoint_facts(listing: dict[str, Any], tag: str, source: str) -> EndpointFa
     if len(found) != 1:
         raise CapabilityError(f"{len(found)} endpoints are called {tag}; exactly one is needed")
     endpoint = found[0]
+    if also:
+        raise CapabilityError(f"{tag} would also match {', '.join(sorted(also))}; choose an exact endpoint")
+    if endpoint.service_tier is not None:
+        raise CapabilityError(f"endpoint {tag} is the {endpoint.service_tier} service tier, not the standard")
     if endpoint.status != 0:
         raise CapabilityError(f"endpoint {tag} is listed with status {endpoint.status}")
     prices, prompt_limit = endpoint.pricing, endpoint.max_prompt_tokens or endpoint.context_length

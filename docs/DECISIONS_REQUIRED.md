@@ -9,8 +9,8 @@ specification, this page takes precedence (ADR-23).
 
 | ID | Decision | What happens until then |
 |---|---|---|
-| D-10 | **Live settings.** Model IDs, endpoints, output cap, sampling settings, budget. Approved so far: choose them after checking what each provider supports, with an output cap well above 256 tokens. Found while building the connections (ADR-28): Anthropic's current API accepts no temperature on any model, thinking counts against the output cap, and some models cannot switch it off. So temperature cannot be held equal across providers, and the cap must leave room for thinking. | None set. Live runs are refused. |
-| D-11 | **Which cost limit counts?** OS-02 forbids starting a study whose strict worst case exceeds the budget. At the example prices of $3 and $15, that is $393 for the 360-run pilot against a $50 cap. The alternative is a stated planning estimate, with the hard cap as the backstop. | OS-02 applies as written. Decide when real prices are known. |
+| D-10 | **Live settings.** Model IDs, endpoints, output cap, sampling settings, budget. Approved so far: choose them after checking what each provider supports, with an output cap well above 256 tokens. Found while building the connections (ADR-28): Anthropic's current API accepts no temperature on any model, thinking counts against the output cap, and some models cannot switch it off. So temperature cannot be held equal across providers, and the cap must leave room for thinking. **Proposal ready: `MODEL_PROPOSAL.md`.** | None set. Live runs are refused. |
+| D-11 | **Which cost limit counts?** OS-02 forbids starting a study whose strict worst case exceeds the budget. At the example prices of $3 and $15, that is $393 for the 360-run pilot against a $50 cap. The alternative is a stated planning estimate, with the hard cap as the backstop. With the models proposed in `MODEL_PROPOSAL.md` the strict worst case is $38, so the rule can stay as written. | OS-02 applies as written. |
 | D-13 | **Thresholds and size of the main study.** See the last section. | Values are provisional. The pilot is a rehearsal and supports no conclusion. |
 
 ## Approved and in place

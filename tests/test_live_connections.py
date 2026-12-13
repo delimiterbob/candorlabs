@@ -111,6 +111,7 @@ def test_openrouter_request_is_exactly_the_locked_one() -> None:
         ],
         "max_tokens": 500,
         "stream": False,
+        "service_tier": "default",
         "provider": {
             "only": ["examplehost/fp8"],
             "allow_fallbacks": False,
@@ -329,6 +330,8 @@ def endpoints(*names: str) -> dict:
         ({"route": {"requested": "example/model-2"}}, "different requested model"),
         ({"route": {"strategy": "fallback"}}, "strategy fallback"),
         ({"route": {"attempt": 2}}, "router attempt 2"),
+        ({"service_tier": "flex"}, "flex service tier"),
+        ({"service_tier": "priority"}, "priority service tier"),
         ({"route": {"is_byok": True}}, "provider key"),
         ({"usage": {"is_byok": True}}, "provider key"),
         ({"route": {"pipeline": [{"type": "context_compression", "name": "x"}]}}, "ran context_compression"),
@@ -594,9 +597,16 @@ ENDPOINT = {
 }
 
 
-def listing(**changes) -> dict:
-    other = {**ENDPOINT, "tag": "examplehost"}
-    return {"data": {"id": "example/model-1", "endpoints": [other, {**ENDPOINT, **changes}]}}
+def listing(*others: dict, **changes) -> dict:
+    base = {**ENDPOINT, "tag": "examplehost"}
+    tier = {**ENDPOINT, "tag": "examplehost/fp8/fast", "service_tier": "priority"}
+    similar = {**ENDPOINT, "tag": "examplehost/fp80"}
+    return {
+        "data": {
+            "id": "example/model-1",
+            "endpoints": [base, {**ENDPOINT, **changes}, tier, similar, *others],
+        }
+    }
 
 
 def test_endpoint_listing_gives_the_facts_a_lock_needs() -> None:
@@ -629,6 +639,11 @@ def test_drift_names_what_changed(change: dict, found: str) -> None:
     assert drift(lock(ROUTER_LOCK), facts) == (found,)
 
 
+def test_a_reply_without_a_stated_tier_is_accepted() -> None:
+    """The documentation allows null when the provider does not report one."""
+    assert ask(router_provider(FakeServer(router_reply(service_tier=None)))).identity_problem is None
+
+
 @pytest.mark.parametrize(
     ("body", "message"),
     [
@@ -637,6 +652,8 @@ def test_drift_names_what_changed(change: dict, found: str) -> None:
         ({"data": {"endpoints": []}}, "0 endpoints"),
         ({"data": {"endpoints": [ENDPOINT, ENDPOINT]}}, "2 endpoints"),
         (listing(status=-2), "status -2"),
+        (listing(service_tier="flex"), "flex service tier"),
+        (listing({**ENDPOINT, "tag": "examplehost/fp8/us"}), "also match examplehost/fp8/us;"),
         (listing(pricing={"prompt": "0.1", "completion": "0.1"}), "no price for it"),
         (
             listing(pricing={**ENDPOINT["pricing"], "overrides": [{"utc_start": "01:00", "prompt": "0"}]}),

@@ -144,6 +144,7 @@ def router_reply(text: str | None = "{}", finish: str = "stop", **changes: Any) 
         "model": "example/model-1",
         "choices": [{"index": 0, "finish_reason": finish, "message": message}],
         "usage": usage,
+        "service_tier": "default",
         "openrouter_metadata": route,
         **changes,
     }

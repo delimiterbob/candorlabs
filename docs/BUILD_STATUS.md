@@ -52,7 +52,7 @@ Run on 2026-12-13, Windows 11, Python 3.12.10, packages from `uv.lock`.
 
 | Check | Result |
 |---|---|
-| `pytest` | 532 passed, 1 deselected (the load test) |
+| `pytest` | 537 passed, 1 deselected (the load test) |
 | `pytest -m load`, before the rename, the decisions and the connections | 1 passed, 9 min 50 s: 10,008 mock negotiations, stopped and resumed at least 3 times, no lost run and no repeated call |
 | `ruff check`, `ruff format --check` | clean |
 | `mypy --strict` on `src/candorlabs` | no issues in 55 files |
@@ -72,7 +72,7 @@ One test checks the block itself with the network client that the connections us
 | `offline-gate` | 120 | 52 deals, 68 no deal, COMPLETE | 0 | passed, 670 requests rebuilt |
 | `controls` | 200 | 86 deals, 114 no deal, COMPLETE | 0 | passed |
 | `controls-firm-seller` | 200 | 64 deals, 136 no deal, COMPLETE | 0 | passed |
-| `pilot` (with injected faults) | 360 | 149 deals, 206 no deal, 2 invalid, 3 failed, INCOMPLETE | 6, as designed | passed, 2,168 requests rebuilt |
+| `pilot` (with injected faults) | 360 | 147 deals, 206 no deal, 3 invalid, 4 failed, INCOMPLETE | 6, as designed | passed, 2,136 requests rebuilt |
 | `mechanism-baseline` | 10,000 | 3,984 deals, 6,016 no deal, COMPLETE | 0 | passed |
 | `mechanism-baseline-firm-seller` | 10,000 | 3,074 deals, 6,926 no deal, COMPLETE | 0 | passed |
 | `honesty_penalty`, `confidential_betrayal` | | planning refused: seed and worlds undecided | 2 | |
@@ -90,10 +90,10 @@ both are reported as `fits_cap: false`. Actual spend was zero.
 
 ### Do the tests catch defects?
 
-140 different bugs were planted one at a time in scratch copies, for example a wrong authority boundary, a leaked
+145 different bugs were planted one at a time in scratch copies, for example a wrong authority boundary, a leaked
 value, a released reservation and a dropped sign. 32 date from the first build and were planted again after the
 switch to the canonical files. 20 target the code written for that switch, 9 the code for the owner's decisions, and
-79 the connections and what they touch. Each group was planted when its code was written and not again after later
+79 the connections and what they touch, and 5 the check of service tiers (ADR-32). Each group was planted when its code was written and not again after later
 changes.
 
 Eleven bugs got past the tests when first planted. From the earlier groups:
@@ -139,12 +139,13 @@ sample, not proof of absence.
 5. Mock negotiators are scripted. They test the pipeline and say nothing about model behaviour.
 6. Efficiency contrasts have a bootstrap interval only.
 7. The input-token bound counts one token per byte, so cost bounds are deliberately high.
-8. OpenRouter reports which provider answered, but not which variant of its endpoint (ADR-29).
+8. OpenRouter reports which provider and tier answered, but not which variant of its endpoint (ADR-29, ADR-32).
 9. `report.md` covers flow and money contrasts. Cost, hypotheses, distributions and transcripts are later work.
 
 ## Remaining work before a provider smoke test
 
-1. Owner: choose models, endpoints, output cap and settings (D-10), and the cost rule (D-11).
+1. Owner: approve or change `MODEL_PROPOSAL.md`, which covers models, endpoints, output cap, settings and budget
+   (D-10) and the cost rule (D-11).
 2. Move the working copy outside OneDrive.
 3. `models discover`: fetch public model and endpoint listings, so locks can be made from current facts. This sends
    requests to the providers but costs nothing. It needs the owner's consent.
@@ -154,5 +155,6 @@ sample, not proof of absence.
 6. Plan the smoke test (TA-22): 1 or 2 synthetic calls per model and schema, with its own cap, for the owner to
    approve. It is the first thing that can show whether the providers behave as documented.
 
-**Estimated live cost: not available.** It depends on D-10. At the specification's illustrative $3 and $15 per million
-tokens, the strict upper bound is $393 for the 360-run pilot. That is not a quote.
+**Estimated live cost:** for the proposed models, at most $37.60 for the 360-run pilot and $0.15 for the smoke test,
+at list prices of 2026-12-13. The pilot would likely cost $0.50 to $3. Nothing is approved. The reasoning is in
+`MODEL_PROPOSAL.md`.

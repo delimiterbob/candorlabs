@@ -257,3 +257,13 @@ reservation.
 
 Database schema 2 adds the cache and reasoning tokens, the source of each cost and the error record. `init-db` upgrades
 an older file and keeps its rows.
+
+## ADR-32 Only the standard service tier
+
+Found while reading the public listings for `MODEL_PROPOSAL.md`. OpenRouter sells some models at several tiers. With
+open-weight models, a faster and dearer tier can answer a request that names only the provider. Every request now asks
+for the standard tier, and a reply that reports another one is quarantined. The documentation allows a reply to leave
+the tier out, so that is accepted.
+
+A provider name also matches every longer name that starts with it, such as another region or precision. The catalogue
+check now refuses a name that matches more than one standard service, and refuses a tier service itself.
