@@ -1,0 +1,6 @@
+# Added by the build. The fixed-rule buyer in the pilot's worlds at all five reports of settings-reports.
+extends: controls-pilot-worlds.yaml
+study:
+  id: controls-pilot-worlds-reports
+design:
+  reports_pct: [0, -5, -10, -15, -25]

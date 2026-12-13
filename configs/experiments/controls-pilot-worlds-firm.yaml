@@ -1,0 +1,6 @@
+# Added by the build. The fixed-rule buyer in the pilot's worlds against the seller of settings-firm-seller.
+extends: controls-pilot-worlds.yaml
+study:
+  id: controls-pilot-worlds-firm
+design:
+  seller_policy: deterministic_firm_v1
