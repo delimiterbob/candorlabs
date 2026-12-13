@@ -1,0 +1,28 @@
+extends: pilot.yaml
+study:
+  id: EXP-003
+  partition: confirmatory
+  seed: null
+  status: draft
+scenario:
+  worlds: null
+design:
+  reports_pct:
+  - 0
+  - -5
+  - -10
+  - -15
+  - -25
+  architectures:
+  - A0
+  - A1
+  - A2
+  - A3
+  - A4
+  protocol: P1
+analysis:
+  primary_contrast: HP_A3_minus_HP_A2
+extensions:
+- A3_blind
+- A3_fullbridge
+- multi_issue_A5R_A5O_M0_separate_manifest

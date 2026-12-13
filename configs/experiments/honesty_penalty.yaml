@@ -1,0 +1,21 @@
+extends: pilot.yaml
+study:
+  id: EXP-001
+  partition: confirmatory
+  seed: null
+  status: draft
+scenario:
+  worlds: null
+design:
+  reports_pct:
+  - 0
+  - -5
+  - -10
+  - -15
+  - -25
+  architectures:
+  - A0
+  - A1
+  protocol: P1
+analysis:
+  primary_contrast: minus10_vs_truth_A1

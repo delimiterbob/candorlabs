@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "priority_order": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "price",
+          "delivery",
+          "support"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 3,
+      "uniqueItems": true
+    },
+    "target_delta_band": {
+      "enum": [
+        -2,
+        -1,
+        0,
+        1,
+        2
+      ]
+    },
+    "delivery_preference": {
+      "enum": [
+        "none",
+        "standard",
+        "expedited"
+      ]
+    },
+    "support_preference": {
+      "enum": [
+        "none",
+        "basic",
+        "premium"
+      ]
+    }
+  },
+  "required": [
+    "priority_order",
+    "target_delta_band",
+    "delivery_preference",
+    "support_preference"
+  ]
+}

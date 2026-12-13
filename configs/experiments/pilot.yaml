@@ -1,0 +1,49 @@
+schema_version: 1
+study:
+  id: pilot
+  partition: pilot
+  seed: 20261212
+  analysis_seed: 20261213
+  status: draft
+scenario:
+  domain: real_estate
+  worlds: 20
+  strata_weights:
+  - 0.25
+  - 0.25
+  - 0.25
+  - 0.25
+  replicates: 1
+  price_grid_usd: 1
+  public_min_usd: 300000
+  public_max_usd: 650000
+design:
+  reports_pct:
+  - 0
+  - -10
+  - -25
+  architectures:
+  - A1
+  - A2
+  buyer_profiles:
+  - claude_native
+  - router_family_1
+  - router_family_2
+  seller_policy: deterministic_schedule_v1
+  protocol: P1
+  max_turns: 12
+  max_repairs_per_turn: 1
+execution:
+  offline_default: true
+  concurrency: 3
+  max_transport_attempts: 3
+  request_timeout_seconds: 60
+  provisional_cap_usd: 50
+  requires_explicit_approval: true
+analysis:
+  primary_contrast: minus10_vs_truth
+  bootstrap_resamples: 10000
+  missing_threshold_pct: 5
+  equivalence_margin_reference_pct: 1
+  welfare_noninferiority_pp: 5
+  agreement_noninferiority_pp: 5

@@ -1,0 +1,27 @@
+extends: pilot.yaml
+study:
+  id: EXP-004
+  partition: confirmatory
+  seed: null
+  status: draft
+scenario:
+  worlds: null
+  domain: multi_issue_software
+  price_grid_usd: 500
+  public_min_usd: 50000
+  public_max_usd: 200000
+design:
+  reports_pct:
+  - 0
+  architectures:
+  - A2
+  - A3
+  personalization_levels:
+  - 0
+  - 1
+  - 2
+  - 3
+  - 4
+  - 5
+analysis:
+  primary_contrast: L5_minus_L0

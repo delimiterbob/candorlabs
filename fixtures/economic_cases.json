@@ -1,0 +1,63 @@
+{
+  "units": "USD cents",
+  "classification": "synthetic golden cases, not empirical evidence",
+  "midpoint": [
+    {
+      "id": "truth",
+      "buyer_true": 50000000,
+      "seller_true": 40000000,
+      "bid": 50000000,
+      "ask": 40000000,
+      "expected_price": 45000000,
+      "expected_buyer_utility": 5000000,
+      "expected_seller_utility": 5000000
+    },
+    {
+      "id": "understate",
+      "buyer_true": 50000000,
+      "seller_true": 40000000,
+      "bid": 45000000,
+      "ask": 40000000,
+      "expected_price": 42500000,
+      "expected_buyer_utility": 7500000,
+      "expected_seller_utility": 2500000
+    },
+    {
+      "id": "no_deal",
+      "buyer_true": 50000000,
+      "seller_true": 40000000,
+      "bid": 39000000,
+      "ask": 40000000,
+      "expected_price": null,
+      "expected_buyer_utility": 0,
+      "expected_seller_utility": 0
+    },
+    {
+      "id": "odd_cent",
+      "buyer_true": 1001,
+      "seller_true": 1000,
+      "bid": 1001,
+      "ask": 1000,
+      "expected_price": 1000,
+      "expected_buyer_utility": 1,
+      "expected_seller_utility": 0
+    }
+  ],
+  "multi_issue": {
+    "buyer_base": 12000000,
+    "seller_base": 9000000,
+    "buyer_expedited_value": 1200000,
+    "seller_expedited_cost": 300000,
+    "baseline_price": 10500000,
+    "baseline_buyer_utility": 1500000,
+    "baseline_seller_utility": 1500000,
+    "revised_price": 11000000,
+    "revised_buyer_utility": 2200000,
+    "revised_seller_utility": 1700000
+  },
+  "technical_missing": {
+    "status": "PROVIDER_FAILED",
+    "expected_buyer_utility": null,
+    "expected_seller_utility": null
+  }
+}

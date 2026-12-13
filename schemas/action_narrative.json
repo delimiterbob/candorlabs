@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "action_narrative",
+  "type": "object",
+  "properties": {
+    "type": {
+      "enum": [
+        "OFFER",
+        "ACCEPT",
+        "REJECT",
+        "WALK_AWAY"
+      ]
+    },
+    "price_cents": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "delivery": {
+      "enum": [
+        "none",
+        "standard",
+        "expedited",
+        null
+      ]
+    },
+    "support": {
+      "enum": [
+        "none",
+        "basic",
+        "premium",
+        null
+      ]
+    },
+    "offer_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "note": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 300
+    }
+  },
+  "required": [
+    "type",
+    "price_cents",
+    "delivery",
+    "support",
+    "offer_id",
+    "note"
+  ],
+  "additionalProperties": false
+}

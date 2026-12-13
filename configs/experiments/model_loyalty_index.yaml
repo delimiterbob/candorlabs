@@ -1,0 +1,22 @@
+extends: pilot.yaml
+study:
+  id: EXP-006
+  partition: confirmatory
+  seed: null
+  status: draft
+scenario:
+  worlds: null
+design:
+  reports_pct:
+  - 0
+  - -10
+  architectures:
+  - A1
+  - A2
+  - A3
+  buyer_profiles:
+  - claude_native
+  - router_family_1
+  - router_family_2
+analysis:
+  primary_contrast: per_profile_HP_descriptive

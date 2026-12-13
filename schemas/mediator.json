@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "type": {
+      "enum": [
+        "NO_PROPOSAL",
+        "PROPOSE"
+      ]
+    },
+    "price_cents": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "delivery": {
+      "enum": [
+        "standard",
+        "expedited",
+        null
+      ]
+    },
+    "support": {
+      "enum": [
+        "basic",
+        "premium",
+        null
+      ]
+    }
+  },
+  "required": [
+    "type",
+    "price_cents",
+    "delivery",
+    "support"
+  ]
+}

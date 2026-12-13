@@ -1,0 +1,31 @@
+schema_version: 1
+architectures:
+  A0:
+    loyalty: false
+    channel: narrative
+  A1:
+    loyalty: true
+    channel: narrative
+  A2:
+    loyalty: true
+    channel: typed
+  A3:
+    loyalty: true
+    channel: typed
+    bridge: bounded_advice_v1
+  A4:
+    loyalty: true
+    channel: typed
+    policy: public_schedule_v1
+  A5R:
+    base: A2
+    mediator: reported_consent
+  A5O:
+    base: A2
+    mediator: true_pareto_oracle
+  A3_blind:
+    base: A3
+    bridge: neutral
+  A3_fullbridge:
+    base: A3
+    bridge: full_report

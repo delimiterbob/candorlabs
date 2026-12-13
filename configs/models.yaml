@@ -1,0 +1,23 @@
+schema_version: 1
+profiles:
+- id: claude_native
+  gateway: anthropic
+  model_id: null
+  endpoint_slug: null
+  price_snapshot: null
+  capabilities: null
+  status: unresolved
+- id: router_family_1
+  gateway: openrouter
+  model_id: null
+  endpoint_slug: null
+  price_snapshot: null
+  capabilities: null
+  status: unresolved
+- id: router_family_2
+  gateway: openrouter
+  model_id: null
+  endpoint_slug: null
+  price_snapshot: null
+  capabilities: null
+  status: unresolved

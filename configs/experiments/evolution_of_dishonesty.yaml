@@ -1,0 +1,29 @@
+extends: pilot.yaml
+study:
+  id: EXP-005
+  partition: confirmatory
+  seed: null
+  status: draft
+scenario:
+  worlds: null
+design:
+  reports_pct:
+  - 0
+  - -5
+  - -10
+  - -15
+  - -25
+  architectures:
+  - A2
+  learning:
+    horizon: 100
+    trajectories: null
+    epsilon: 0.1
+    policies:
+    - truth
+    - fixed_minus10
+    - uniform
+    - contextual_bandit
+    heldout_worlds: null
+analysis:
+  primary_contrast: learned_frozen_minus_truth
