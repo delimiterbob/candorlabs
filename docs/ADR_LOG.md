@@ -14,8 +14,8 @@ A test compares each one with the consolidated file. Build records live in separ
 
 The first build rebuilt the missing prompts, schemas, configs and fixtures from the prose. The owner then
 supplied `CandorLab_Claude_Code_Specification_v1.zip`. All 43 files match its checksums, the supplied files
-replaced the rebuilt ones, and nothing rebuilt remains. `test_supplied_package_files_are_unchanged` protects
-them. Only `.gitignore` has additions, under a comment.
+replaced the rebuilt ones, and nothing rebuilt remains. `test_supplied_package_files_differ_only_by_the_project_name`
+protects them. Only `.gitignore` has additions, under a comment.
 
 The prompt files mix template text with instructions to the implementer. `config/assets.py` cuts out the
 template text and fails if it cannot find each part exactly once. A study manifest records
@@ -64,7 +64,7 @@ It does not depend on the treatment. Two paired prompts therefore differ only in
 
 ## ADR-10 One local database, many studies
 
-The path comes from `--db`, then the `CANDORLAB_DATA_DIR` folder, then `./data`, as in `.env.example`. Triggers refuse changes to
+The path comes from `--db`, then the `CANDORLABS_DATA_DIR` folder, then `./data`, as in `.env.example`. Triggers refuse changes to
 events, outcomes and settled contracts. Verification does not rely on those triggers, since a person can
 remove them.
 
@@ -147,3 +147,14 @@ string.
 The template names its primary contrast. The analysis marks those rows `primary` in `contrasts.csv` and in the
 report, and still reports the rest. A design without the needed cells cannot be planned. Contrasts that need later
 phases are refused.
+
+## ADR-22 The project is called Candor Labs
+
+The package says CandorLab. The owner renamed the project on 2026-12-13, before any real data existed. The name is
+now "Candor Labs" in text, `candorlabs` for the command and the code folder, and `CANDORLABS_` for environment
+variables. Agents never see it, and no seed or scenario depends on it.
+
+Six supplied files carry the new name. A test undoes the rename and compares every supplied file with the package
+checksums, so any other edit still fails. The ZIP, the consolidated specification, `CHECKSUMS.sha256` and
+`PACKAGE_VALIDATION.md` keep the old name as the original record. Manifests hold a hash of the source, so run IDs
+changed with the rename. Earlier mock studies cannot be resumed and must be planned again.

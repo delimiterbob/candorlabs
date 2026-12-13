@@ -1,4 +1,4 @@
-# CandorLab — persistent project instructions
+# Candor Labs — persistent project instructions
 
 You are implementing a scientific measuring instrument, not optimizing a negotiator to win a demo. Read README and the applicable documents in `docs/` before modifying code. `research/PREREGISTRATION.md` is a template until explicitly frozen by the researcher.
 
@@ -19,4 +19,4 @@ You are implementing a scientific measuring instrument, not optimizing a negotia
 
 Read applicable spec IDs and maintain a requirement-to-test traceability table. Write a plan and ADRs for deviations. Build one vertical slice at a time, test offline, review data visibility, and update `docs/BUILD_STATUS.md`. For each phase report completed requirements, tests executed, blockers, open decisions and estimated live cost if relevant. Do not mark unexecuted tests as passing. Commit code only when requested or agreed. Do not launch the next paid phase automatically.
 
-Target commands after implementation: `uv sync --locked`, `uv run pytest`, `uv run ruff check .`, `uv run mypy src/candorlab`, `uv run candorlab --help`. These are intended interfaces, not yet-existing commands in this specification package.
+Target commands after implementation: `uv sync --locked`, `uv run pytest`, `uv run ruff check .`, `uv run mypy src/candorlabs`, `uv run candorlabs --help`. These are intended interfaces, not yet-existing commands in this specification package.

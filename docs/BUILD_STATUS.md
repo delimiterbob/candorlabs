@@ -17,8 +17,10 @@ stand-ins.
 Requirement-level status is in `TRACEABILITY.md`.
 
 The first build used prompts, schemas, configs and fixtures that I had rebuilt from the prose. The owner then
-supplied the canonical package, and its files are now in use, unchanged (ADR-02). The results below are from after
-that change. Two checks show that the change left the economics alone: `offline-gate` and `controls` give the same
+supplied the canonical package, and its files are now in use, changed only by the project name (ADR-02, ADR-22). The results below are from after
+that change. The project was then renamed from CandorLab to Candor Labs (ADR-22). The tests, lint, type checks and
+the three mock studies were run again under the new name. The load test, the planted bugs and the 1,000-world
+baseline were run just before the rename, which changed only names. Two checks show that the change left the economics alone: `offline-gate` and `controls` give the same
 deals as before, and every figure in the 1,000-world baseline is identical.
 
 ## Commands
@@ -28,14 +30,14 @@ deals as before, and every figure in the 1,000-world baseline is identical.
     uv sync --locked
     uv run pytest
     uv run ruff check .
-    uv run mypy src/candorlab
+    uv run mypy src/candorlabs
 
-    uv run candorlab init-db
-    uv run candorlab plan --config configs/experiments/offline-gate.yaml --offline --out results/offline-gate
-    uv run candorlab run --manifest results/offline-gate/manifest.json --mock
-    uv run candorlab verify --study results/offline-gate
-    uv run candorlab export --study results/offline-gate --format parquet
-    uv run candorlab analyze --study results/offline-gate
+    uv run candorlabs init-db
+    uv run candorlabs plan --config configs/experiments/offline-gate.yaml --offline --out results/offline-gate
+    uv run candorlabs run --manifest results/offline-gate/manifest.json --mock
+    uv run candorlabs verify --study results/offline-gate
+    uv run candorlabs export --study results/offline-gate --format parquet
+    uv run candorlabs analyze --study results/offline-gate
 
 `pilot.yaml` works the same way. The six experiment files refuse to plan until the owner sets their seed and number
 of worlds. `offline-gate`, `controls`, `mechanism-baseline` and `configs/offline.yaml` are additions to the package.
@@ -49,10 +51,10 @@ Run on 2026-12-13, Windows 11, Python 3.12.10, packages from `uv.lock`.
 
 | Check | Result |
 |---|---|
-| `pytest` | 357 passed, 1 deselected (the load test), 7 min 18 s while other checks were running |
+| `pytest` | 357 passed, 1 deselected (the load test), 2 min 21 s |
 | `pytest -m load` | 1 passed, 9 min 50 s: 10,008 mock negotiations, stopped and resumed at least 3 times, no lost run and no repeated call |
 | `ruff check`, `ruff format --check` | clean |
-| `mypy --strict` on `src/candorlab` | no issues in 50 files |
+| `mypy --strict` on `src/candorlabs` | no issues in 50 files |
 | `uv lock --check` | up to date |
 | `uv sync --locked` in a fresh copy | installs; lint and type checks clean; the tests did not run there, see below |
 
@@ -67,7 +69,7 @@ Every test blocks outbound connections, apart from the loopback pair that Python
 |---|---|---|---|---|
 | `offline-gate` | 120 | 52 deals, 68 no deal, COMPLETE | 0 | passed, 650 requests rebuilt |
 | `controls` | 200 | 86 deals, 114 no deal, COMPLETE | 0 | passed |
-| `pilot` (with injected faults) | 360 | 149 deals, 208 no deal, 2 invalid, 1 failed, INCOMPLETE | 6, as designed | passed, 2,068 requests rebuilt |
+| `pilot` (with injected faults) | 360 | 147 deals, 205 no deal, 6 invalid, 2 failed, INCOMPLETE | 6, as designed | passed, 2,063 requests rebuilt |
 | `mechanism-baseline` | 10,000 | COMPLETE, 4 min | 0 | passed |
 | `honesty_penalty`, `architecture_of_loyalty` | | planning refused: seed and worlds undecided | 2 | |
 | any, with `--live` | | refused | 3 | |
@@ -107,7 +109,7 @@ of replacing them, stops the whole test suite from starting. This is a sample, n
    (D-14). The mock cannot show this, because it already knows the rules.
 2. Salary, software and consumer price ranges are placeholders, and agents see the words buyer and seller in every
    domain.
-3. The project is inside OneDrive, which can lock or damage a live database. The CLI warns. Set `CANDORLAB_DATA_DIR`
+3. The project is inside OneDrive, which can lock or damage a live database. The CLI warns. Set `CANDORLABS_DATA_DIR`
    to a folder outside OneDrive, or move the project.
 4. Windows Application Control blocked one SciPy library file on the first run, with the message "An
    Application Control policy has blocked this file". Later runs loaded it. Nothing was bypassed. If it returns,

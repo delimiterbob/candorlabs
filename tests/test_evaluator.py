@@ -6,11 +6,11 @@ from typing import Any
 
 import pytest
 
-from candorlab.domain.models import Authority, Partition, Role, Stratum, Truth, World
-from candorlab.errors import IntegrityError
-from candorlab.evaluation.evaluator import BuyerSecrets, Outcome, score
-from candorlab.money import usd
-from candorlab.storage.events import Event, EventType
+from candorlabs.domain.models import Authority, Partition, Role, Stratum, Truth, World
+from candorlabs.errors import IntegrityError
+from candorlabs.evaluation.evaluator import BuyerSecrets, Outcome, score
+from candorlabs.money import usd
+from candorlabs.storage.events import Event, EventType
 from test_economics import public_terms
 
 BUYER, SELLER = Role.BUYER, Role.SELLER

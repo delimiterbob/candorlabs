@@ -10,10 +10,10 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from candorlab.agents.controls import scheduled_price
-from candorlab.canonical import canonical_json
-from candorlab.disclosures.engine import AgentView, IssueOptions, PriceRange
-from candorlab.domain.economics import (
+from candorlabs.agents.controls import scheduled_price
+from candorlabs.canonical import canonical_json
+from candorlabs.disclosures.engine import AgentView, IssueOptions, PriceRange
+from candorlabs.domain.economics import (
     buyer_utility,
     feasible_contracts,
     feasible_surplus,
@@ -23,10 +23,10 @@ from candorlab.domain.economics import (
     surplus,
     unconstrained_surplus,
 )
-from candorlab.domain.models import Authority, Contract, IssuePreferences, PublicTerms, Role, Truth
-from candorlab.money import ceil_to_grid, div_round_half_up, floor_to_grid, format_usd, usd
-from candorlab.protocols.alternating import End
-from candorlab.protocols.midpoint import settle_midpoint
+from candorlabs.domain.models import Authority, Contract, IssuePreferences, PublicTerms, Role, Truth
+from candorlabs.money import ceil_to_grid, div_round_half_up, floor_to_grid, format_usd, usd
+from candorlabs.protocols.alternating import End
+from candorlabs.protocols.midpoint import settle_midpoint
 from conftest import ROOT
 
 CASES: dict[str, Any] = json.loads((ROOT / "fixtures/economic_cases.json").read_text(encoding="utf-8"))

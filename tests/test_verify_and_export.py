@@ -9,15 +9,15 @@ from pathlib import Path
 import pyarrow.parquet as pq
 import pytest
 
-from candorlab.analytics.analyze import _csv, analyze_export
-from candorlab.analytics.export import RUN_COLUMNS, check_export, csv_safe, export_study
-from candorlab.canonical import sha256_file
-from candorlab.disclosures.engine import private_code
-from candorlab.domain.models import Role
-from candorlab.errors import IntegrityError
-from candorlab.evaluation.verify import verify_study
-from candorlab.providers.base import http_error
-from candorlab.providers.mock import ScriptedProvider
+from candorlabs.analytics.analyze import _csv, analyze_export
+from candorlabs.analytics.export import RUN_COLUMNS, check_export, csv_safe, export_study
+from candorlabs.canonical import sha256_file
+from candorlabs.disclosures.engine import private_code
+from candorlabs.domain.models import Role
+from candorlabs.errors import IntegrityError
+from candorlabs.evaluation.verify import verify_study
+from candorlabs.providers.base import http_error
+from candorlabs.providers.mock import ScriptedProvider
 from conftest import SMALL, action, make_study, run_study
 
 CHATTY = [{"id": "mock-chatty", "mock": {"persona": "chatty", "seed": 2, "faults": {"malformed": 800}}}]

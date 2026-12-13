@@ -11,17 +11,17 @@ from pathlib import Path
 import pytest
 import yaml
 
-from candorlab.config import manifest
-from candorlab.config.template import load_template
-from candorlab.errors import IntegrityError
-from candorlab.storage.db import synced_folder_warning
+from candorlabs.config import manifest
+from candorlabs.config.template import load_template
+from candorlabs.errors import IntegrityError
+from candorlabs.storage.db import synced_folder_warning
 from conftest import ROOT, SMALL, make_study
 
-CODE = "from candorlab.cli import main; main()"
+CODE = "from candorlabs.cli import main; main()"
 
 
 def cli(*args: str, db: Path) -> subprocess.CompletedProcess[str]:
-    env = {**os.environ, "CANDORLAB_DATA_DIR": str(db), "PYTHONUTF8": "1"}
+    env = {**os.environ, "CANDORLABS_DATA_DIR": str(db), "PYTHONUTF8": "1"}
     return subprocess.run(
         [sys.executable, "-c", CODE, *args],
         capture_output=True, text=True, encoding="utf-8", env=env, cwd=ROOT, timeout=120, check=False,

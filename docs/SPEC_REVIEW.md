@@ -12,7 +12,7 @@ Each finding has a disposition:
 - **NOTE**: a limitation or interpretation risk that needs no decision now.
 - **SETTLED**: answered by the canonical package.
 
-Nothing in the supplied files was changed, apart from two additions to `.gitignore`. `tests/test_spec_integrity.py` fails if they are edited.
+The supplied files were changed only by the project's new name (ADR-22) and two additions to `.gitignore`. `tests/test_spec_integrity.py` fails if they are edited.
 
 ## 1. Package completeness
 
@@ -137,7 +137,7 @@ every arm not to disclose private values without permission. See F-19 for what t
 
 | Risk | Mitigation |
 |---|---|
-| The repository is inside OneDrive. Sync can lock or corrupt a live SQLite WAL database, and will upload a virtual environment. | The CLI warns when the database path is in OneDrive. Recommended: move the repository, or set `CANDORLAB_DATA_DIR` to a folder outside it. `uv` is set to copy rather than hard-link. |
+| The repository is inside OneDrive. Sync can lock or corrupt a live SQLite WAL database, and will upload a virtual environment. | The CLI warns when the database path is in OneDrive. Recommended: move the repository, or set `CANDORLABS_DATA_DIR` to a folder outside it. `uv` is set to copy rather than hard-link. |
 | Evidence must be traceable to exact code. | The project is now a Git repository. Manifests record the commit, whether files were modified, and a hash of the source tree. |
 | NumPy does not guarantee identical draws across versions. | Version locked, and a golden test detects drift. |
 | Linux is not verified. No WSL or Docker on this machine. | A CI workflow covers Windows and Linux but has not been executed. |

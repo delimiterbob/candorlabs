@@ -11,14 +11,14 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from candorlab.canonical import sha256_json
-from candorlab.config.manifest import load_study, write_study
-from candorlab.config.study import parse_study_config
-from candorlab.disclosures.engine import ReportCondition, build_view, check_report_in_domain
-from candorlab.domain.models import Partition, Role, Stratum
-from candorlab.errors import ConfigError, IntegrityError
-from candorlab.scenarios.domains import load_domains
-from candorlab.scenarios.generator import WorldSpec, generate_worlds, truth_hash
+from candorlabs.canonical import sha256_json
+from candorlabs.config.manifest import load_study, write_study
+from candorlabs.config.study import parse_study_config
+from candorlabs.disclosures.engine import ReportCondition, build_view, check_report_in_domain
+from candorlabs.domain.models import Partition, Role, Stratum
+from candorlabs.errors import ConfigError, IntegrityError
+from candorlabs.scenarios.domains import load_domains
+from candorlabs.scenarios.generator import WorldSpec, generate_worlds, truth_hash
 from conftest import ROOT, make_study, raw_config
 
 DOMAINS = load_domains(ROOT / "configs/domains.yaml")
@@ -147,7 +147,7 @@ def test_blocks_are_balanced_and_shuffled() -> None:
 
 
 def test_execution_order_does_not_change_run_ids() -> None:
-    from candorlab.orchestration.planner import plan_runs
+    from candorlabs.orchestration.planner import plan_runs
 
     study = make_study()
     other = parse_study_config(raw_config(execution={"order_seed": 999}))
@@ -160,7 +160,7 @@ def test_plan_is_byte_stable_across_processes(tmp_path) -> None:
     """Different hash randomisation must not matter."""
     code = (
         "import sys,pathlib;sys.path.insert(0,'tests');from conftest import make_study;"
-        "from candorlab.config.manifest import write_study;"
+        "from candorlabs.config.manifest import write_study;"
         "write_study(make_study(),pathlib.Path(sys.argv[1]))"
     )
     folders = [tmp_path / "a", tmp_path / "b"]

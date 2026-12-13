@@ -7,10 +7,10 @@ from pathlib import Path
 
 import pytest
 
-from candorlab.config.template import load_offline_study, load_template, read_yaml, resolve_offline
-from candorlab.domain.models import Partition, Role
-from candorlab.errors import ConfigError
-from candorlab.money import usd
+from candorlabs.config.template import load_offline_study, load_template, read_yaml, resolve_offline
+from candorlabs.domain.models import Partition, Role
+from candorlabs.errors import ConfigError
+from candorlabs.money import usd
 from conftest import ROOT
 
 EXPERIMENTS = ROOT / "configs/experiments"
@@ -206,7 +206,7 @@ def test_every_supplied_yaml_file_reads_strictly() -> None:
 
 
 def test_frozen_world_uses_the_supplied_price_range() -> None:
-    from candorlab.config.manifest import freeze
+    from candorlabs.config.manifest import freeze
 
     world = freeze(resolve_offline(load_template(EXPERIMENTS / "pilot.yaml", ROOT), ROOT), ROOT).worlds[0]
     assert (world.public.price_min_cents, world.public.price_max_cents) == (usd(300_000), usd(650_000))

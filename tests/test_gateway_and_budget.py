@@ -9,14 +9,14 @@ import threading
 
 import pytest
 
-from candorlab.config.study import CallPolicy
-from candorlab.errors import IntegrityError
-from candorlab.evaluation.verify import verify_study
-from candorlab.orchestration import ledger
-from candorlab.orchestration.gateway import backoff_seconds
-from candorlab.orchestration.ledger import BudgetDeniedError, Reservation, reserve
-from candorlab.orchestration.scheduler import execute
-from candorlab.providers.base import (
+from candorlabs.config.study import CallPolicy
+from candorlabs.errors import IntegrityError
+from candorlabs.evaluation.verify import verify_study
+from candorlabs.orchestration import ledger
+from candorlabs.orchestration.gateway import backoff_seconds
+from candorlabs.orchestration.ledger import BudgetDeniedError, Reservation, reserve
+from candorlabs.orchestration.scheduler import execute
+from candorlabs.providers.base import (
     Billing,
     Finish,
     Message,
@@ -29,9 +29,9 @@ from candorlab.providers.base import (
     max_cost_microusd,
     timeout_error,
 )
-from candorlab.providers.mock import MockProvider, MockSettings, Persona, ScriptedProvider, mock_response
-from candorlab.storage.db import connect, transaction
-from candorlab.storage.repository import Repository
+from candorlabs.providers.mock import MockProvider, MockSettings, Persona, ScriptedProvider, mock_response
+from candorlabs.storage.db import connect, transaction
+from candorlabs.storage.repository import Repository
 from conftest import SMALL, action, make_study, run_study
 
 WALK = action("WALK_AWAY", note=None)

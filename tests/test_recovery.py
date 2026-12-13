@@ -8,13 +8,13 @@ from pathlib import Path
 
 import pytest
 
-from candorlab.errors import ConfigError, IntegrityError
-from candorlab.evaluation.verify import verify_study
-from candorlab.orchestration.scheduler import single_runner
-from candorlab.storage import db as db_module
-from candorlab.storage import repository as repository_module
-from candorlab.storage.db import backup, connect
-from candorlab.storage.repository import Repository
+from candorlabs.errors import ConfigError, IntegrityError
+from candorlabs.evaluation.verify import verify_study
+from candorlabs.orchestration.scheduler import single_runner
+from candorlabs.storage import db as db_module
+from candorlabs.storage import repository as repository_module
+from candorlabs.storage.db import backup, connect
+from candorlabs.storage.repository import Repository
 from conftest import SMALL, make_study, run_study
 
 STUDY = {**SMALL, "execution": {"workers": 2}, "max_turns": 6}

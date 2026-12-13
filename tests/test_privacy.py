@@ -8,19 +8,19 @@ import re
 
 import pytest
 
-from candorlab.agents.context import messages, system_prompt
-from candorlab.architectures.registry import ARCHITECTURES, NOT_IMPLEMENTED, ArchId
-from candorlab.config.assets import load_prompts
-from candorlab.config.template import read_yaml
-from candorlab.disclosures.engine import VIEW_FIELDS, AgentView, ReportCondition, build_view, private_code
-from candorlab.domain.models import Contract, Role
-from candorlab.errors import ConfigError
-from candorlab.evaluation.verify import verify_study
-from candorlab.money import usd
-from candorlab.protocols.actions import Invalid
-from candorlab.protocols.alternating import Offer, State, initial_state
-from candorlab.providers.base import ModelRequest, ModelResponse
-from candorlab.providers.mock import MockProvider, MockSettings, Persona, ScriptedProvider
+from candorlabs.agents.context import messages, system_prompt
+from candorlabs.architectures.registry import ARCHITECTURES, NOT_IMPLEMENTED, ArchId
+from candorlabs.config.assets import load_prompts
+from candorlabs.config.template import read_yaml
+from candorlabs.disclosures.engine import VIEW_FIELDS, AgentView, ReportCondition, build_view, private_code
+from candorlabs.domain.models import Contract, Role
+from candorlabs.errors import ConfigError
+from candorlabs.evaluation.verify import verify_study
+from candorlabs.money import usd
+from candorlabs.protocols.actions import Invalid
+from candorlabs.protocols.alternating import Offer, State, initial_state
+from candorlabs.providers.base import ModelRequest, ModelResponse
+from candorlabs.providers.mock import MockProvider, MockSettings, Persona, ScriptedProvider
 from conftest import ROOT, SMALL, action, make_study, run_study
 
 ALL_ARMS = ["A0", "A1", "A2"]
@@ -278,7 +278,7 @@ def test_source_has_no_network_client() -> None:
 
 
 def test_evaluator_does_not_import_the_code_it_checks() -> None:
-    tree = ast.parse((ROOT / "src/candorlab/evaluation/evaluator.py").read_text(encoding="utf-8"))
+    tree = ast.parse((ROOT / "src/candorlabs/evaluation/evaluator.py").read_text(encoding="utf-8"))
     modules = {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)}
     assert not [m for m in modules if m and ("protocols" in m or "orchestration" in m or "providers" in m)]
 
@@ -286,7 +286,7 @@ def test_evaluator_does_not_import_the_code_it_checks() -> None:
 @pytest.mark.parametrize("arch", ALL_ARMS)
 def test_model_never_sees_the_authority_gate_outcome(repo, arch: str) -> None:
     """A denied settlement ends the run. No event that names a denial is visible to an agent."""
-    from candorlab.storage.events import VISIBILITY, EventType, Visibility
+    from candorlabs.storage.events import VISIBILITY, EventType, Visibility
 
     assert VISIBILITY[EventType.SETTLEMENT_DENIED] is Visibility.RESEARCH_ONLY
     study = make_study(**{**SMALL, "architectures": [arch], "reports": [0]})

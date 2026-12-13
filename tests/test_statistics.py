@@ -9,8 +9,8 @@ from typing import Any
 import numpy as np
 import pytest
 
-from candorlab.analytics.analyze import Analysis, Analyzer, Contrast
-from candorlab.analytics.estimands import (
+from candorlabs.analytics.analyze import Analysis, Analyzer, Contrast
+from candorlabs.analytics.estimands import (
     Estimate,
     classify,
     efficiency_difference,
@@ -19,7 +19,7 @@ from candorlab.analytics.estimands import (
     noninferior,
     stratified_mean,
 )
-from candorlab.errors import IntegrityError
+from candorlabs.errors import IntegrityError
 
 SETTINGS: dict[str, Any] = {"resamples": 4_000, "seed": 1, "key": "k", "level": 0.95}
 STRATA = ("negative", "small", "medium", "wide")

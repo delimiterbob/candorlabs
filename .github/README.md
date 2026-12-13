@@ -1,4 +1,4 @@
-# CandorLab
+# Candor Labs
 
 A research instrument that measures whether telling an AI negotiator your true preferences costs you money.
 
@@ -13,4 +13,5 @@ scripted stand-ins. The code has no live model provider, and live runs are refus
 | [Specification review](../docs/SPEC_REVIEW.md) | Contradictions, gaps and scientific risks found in the specification |
 | [Traceability](../docs/TRACEABILITY.md) | Which requirement is covered by which code and test |
 
-The root README is part of the supplied specification and is kept unchanged, so it still says "not implemented".
+The root README is part of the supplied specification. Only the project's name was changed in it, so it still says
+"not implemented".

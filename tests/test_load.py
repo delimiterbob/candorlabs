@@ -6,7 +6,7 @@ from collections.abc import Callable
 
 import pytest
 
-from candorlab.evaluation.verify import verify_study
+from candorlabs.evaluation.verify import verify_study
 from conftest import make_study, run_study
 
 

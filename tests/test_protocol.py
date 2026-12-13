@@ -10,12 +10,12 @@ import pytest
 from hypothesis import example, given
 from hypothesis import strategies as st
 
-from candorlab.config.assets import load_schemas
-from candorlab.domain.models import Authority, Contract, Role
-from candorlab.errors import ConfigError, IntegrityError
-from candorlab.money import usd
-from candorlab.policies.authority import authorize
-from candorlab.protocols.actions import (
+from candorlabs.config.assets import load_schemas
+from candorlabs.domain.models import Authority, Contract, Role
+from candorlabs.errors import ConfigError, IntegrityError
+from candorlabs.money import usd
+from candorlabs.policies.authority import authorize
+from candorlabs.protocols.actions import (
     ActionType,
     Invalid,
     InvalidActionError,
@@ -23,7 +23,7 @@ from candorlab.protocols.actions import (
     TypedAction,
     parse_action,
 )
-from candorlab.protocols.alternating import End, State, apply, initial_state
+from candorlabs.protocols.alternating import End, State, apply, initial_state
 from conftest import ROOT, action
 from test_economics import public_terms
 

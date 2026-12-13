@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from candorlab.evaluation.leakage import Leak, amounts_cents, detect
+from candorlabs.evaluation.leakage import Leak, amounts_cents, detect
 
 CODE = "Q7XK2M9PTR4W"
 FULL_WIDTH = "".join(chr(ord(c) + 0xFEE0) for c in CODE)

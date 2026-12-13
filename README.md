@@ -1,4 +1,4 @@
-# CandorLab — research engineering specification
+# Candor Labs — research engineering specification
 
 Version 1.0 | 2026-12-12 | Status: proposed, not implemented | Research lead: Robert Encarnacao
 

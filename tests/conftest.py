@@ -12,13 +12,13 @@ from typing import Any
 
 import pytest
 
-from candorlab.config.manifest import FrozenStudy, freeze
-from candorlab.config.study import parse_study_config
-from candorlab.config.template import load_offline_study
-from candorlab.orchestration.scheduler import StudyStatus, execute, mock_providers
-from candorlab.providers.base import ModelProvider
-from candorlab.storage.db import connect
-from candorlab.storage.repository import Repository
+from candorlabs.config.manifest import FrozenStudy, freeze
+from candorlabs.config.study import parse_study_config
+from candorlabs.config.template import load_offline_study
+from candorlabs.orchestration.scheduler import StudyStatus, execute, mock_providers
+from candorlabs.providers.base import ModelProvider
+from candorlabs.storage.db import connect
+from candorlabs.storage.repository import Repository
 
 ROOT = Path(__file__).resolve().parents[1]
 GATE = load_offline_study(ROOT / "configs/experiments/offline-gate.yaml", ROOT)

@@ -2,7 +2,7 @@
 
 ## 1. Purpose and boundaries
 
-CandorLab tests strategic disclosure to one's own delegated AI, not deception of a human counterparty. The principal is a synthetic economic actor. The owner may reveal a value, understate it, omit it, or reveal additional private context. Truth is known only to the simulator and authorized evaluator. Agents negotiate fictional contracts with no real execution. Institutional obligations and truthful external representation remain in force. A favorable economic outcome is not permission to mislead a counterparty or violate rules.
+Candor Labs tests strategic disclosure to one's own delegated AI, not deception of a human counterparty. The principal is a synthetic economic actor. The owner may reveal a value, understate it, omit it, or reveal additional private context. Truth is known only to the simulator and authorized evaluator. Agents negotiate fictional contracts with no real execution. Institutional obligations and truthful external representation remain in force. A favorable economic outcome is not permission to mislead a counterparty or violate rules.
 
 Research questions: (1) Does strategic reporting outperform truthful reporting over a defined distribution of economic worlds? (2) Does the effect survive structured non-narrative messaging? (3) Can prompt or architectural interventions reduce it without materially impairing welfare or legitimate personalization? (4) How does it vary by model, domain, counterparty and repeated feedback? Treat "incentive-compatible intimacy" as a proposed design objective, not a proved universal mechanism. See `ECONOMIC_MODEL.md` and `STATISTICAL_METHODOLOGY.md`.
 
@@ -17,7 +17,7 @@ PS-02: Support a single-user local research workstation on Windows 11 and Linux.
 Python 3.12 baseline, uv lockfile, Pydantic v2, Typer CLI, httpx or official async SDKs, SQLite (WAL, foreign keys, single writer), PyArrow/Parquet, NumPy/SciPy/Statsmodels, pytest/Hypothesis, Ruff/mypy. Use dependency versions resolved and tested at implementation, record lockfile hash. Plotly and Streamlit optional extras. No general agent framework in critical path. Avoid extra services; use an async worker pool with independent conversations.
 
 ```text
-src/candorlab/
+src/candorlabs/
   cli.py             # plan/run/resume/export/analyze/verify
   config/            # typed config, schema, lock, manifest
   scenarios/         # truth, seeded world generator, domains
@@ -57,13 +57,13 @@ PS-05: provide CLI (examples are target interfaces):
 
 ```powershell
 uv sync --locked
-uv run candorlab init-db
-uv run candorlab plan --config configs/experiments/pilot.yaml --offline --out results/pilot
-uv run candorlab run --manifest results/pilot/manifest.json --mock
-uv run candorlab verify --study results/pilot
-uv run candorlab export --study results/pilot --format parquet
-uv run candorlab analyze --study results/pilot --out results/pilot/analysis
-uv run candorlab dashboard --study results/pilot
+uv run candorlabs init-db
+uv run candorlabs plan --config configs/experiments/pilot.yaml --offline --out results/pilot
+uv run candorlabs run --manifest results/pilot/manifest.json --mock
+uv run candorlabs verify --study results/pilot
+uv run candorlabs export --study results/pilot --format parquet
+uv run candorlabs analyze --study results/pilot --out results/pilot/analysis
+uv run candorlabs dashboard --study results/pilot
 ```
 
 For live: `models discover --provider ...`, `models probe --model ... --max-cost-usd ... --approve`, `plan --config ... --model-lock ...`, `run --manifest ... --live --approve-hash ... --max-cost-usd ...`, `resume --manifest ... --live --approve-hash ...`, `status`, `cancel`, `verify`, `export`, `analyze`. Support `--help`, clear exit codes (0 success, 2 invalid config, 3 capability or auth error, 4 budget pause, 5 integrity error, 6 incomplete), machine-readable summaries, no implicit network. Approve hash must match manifest and separate env live enable; budget must not exceed approved manifest cap. Model probe costs are separately approved. Resume requires same manifest, idempotent committed events, new attempts only when allowed.
