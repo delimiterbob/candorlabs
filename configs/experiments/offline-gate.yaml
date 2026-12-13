@@ -1,0 +1,10 @@
+# Added by the build. The offline gate from docs/EXPERIMENT_PROTOCOLS.md: the pilot design with one
+# stand-in and development worlds (20 worlds x 3 reports x 2 architectures = 120 negotiations).
+extends: pilot.yaml
+study:
+  id: offline-gate
+  partition: development
+  seed: 20261213
+design:
+  buyer_profiles:
+  - claude_native

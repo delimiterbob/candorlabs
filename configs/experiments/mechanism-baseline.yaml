@@ -1,0 +1,8 @@
+# Added by the build. The controls in 1,000 worlds, to size the effect that exists without any AI
+# (S-10 in docs/SPEC_REVIEW.md). No model calls, no cost.
+extends: controls.yaml
+study:
+  id: mechanism-baseline
+  seed: 20261214
+scenario:
+  worlds: 1000

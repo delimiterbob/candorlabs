@@ -1,0 +1,12 @@
+# Added by the build. Deterministic benchmarks without any model (docs/EXPERIMENT_PROTOCOLS.md EXP-001).
+# P1 is a fixed buyer rule against a fixed seller rule. P2 settles at the midpoint of the two reports.
+extends: pilot.yaml
+study:
+  id: controls
+  partition: development
+  seed: 20261213
+design:
+  reports_pct: [0, -5, -10, -15, -25]
+  architectures: [CONTROL]
+  buyer_profiles: []
+  protocol: [P1, P2]

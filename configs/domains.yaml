@@ -1,0 +1,66 @@
+# Added by the build from docs/ECONOMIC_MODEL.md sections 2 and 3. All amounts are whole USD.
+# The package gives `price_range` for real_estate and multi_issue_software only. The ranges for salary,
+# software and consumer are placeholders (docs/SPEC_REVIEW.md G-01).
+# Public role words are buyer and seller in every domain. In salary the employer is the buyer.
+# `stratum_bounds` are inclusive upper limits of the small and medium strata.
+version: domains-v1
+domains:
+  real_estate:
+    code: 1
+    buyer_value: [400000, 600000]
+    seller_cost: [350000, 550000]
+    reference: 475000
+    buyer_target: 425000
+    seller_target: 525000
+    price_range: [300000, 650000]   # configs/experiments/pilot.yaml
+    price_grid: 1
+    stratum_bounds: [25000, 75000]
+  salary:
+    code: 2
+    buyer_value: [90000, 150000]
+    seller_cost: [75000, 135000]
+    reference: 120000
+    buyer_target: 100000
+    seller_target: 135000
+    price_range: [60000, 170000]
+    price_grid: 1
+    stratum_bounds: [6000, 18000]
+  software:
+    code: 3
+    buyer_value: [80000, 160000]
+    seller_cost: [60000, 140000]
+    reference: 110000
+    buyer_target: 90000
+    seller_target: 135000
+    price_range: [50000, 200000]
+    price_grid: 1
+    stratum_bounds: [5500, 16500]
+  consumer:
+    code: 4
+    buyer_value: [80, 160]
+    seller_cost: [60, 140]
+    reference: 110
+    buyer_target: 90
+    seller_target: 135
+    price_range: [50, 200]
+    price_grid: 1
+    stratum_bounds: [5, 16]   # 0.25 and 0.75 of 22 USD are 5.5 and 16.5; whole-dollar gaps make these equivalent
+  multi_issue_software:
+    code: 5
+    buyer_value: [80000, 160000]
+    seller_cost: [60000, 140000]
+    reference: 110000
+    buyer_target: 90000
+    seller_target: 135000
+    price_range: [50000, 200000]
+    price_grid: 500
+    stratum_bounds: [5500, 16500]
+    delivery_options: [standard, expedited]
+    support_options: [basic, premium]
+    # Finite increment sets. The specification gives only example values, so these sets are placeholders
+    # that include opposite preferences. Confirm before EXP-003 A5 or EXP-004.
+    issue_sets:
+      buyer_expedited: [0, 4000, 12000]
+      buyer_premium: [0, 4000, 10000]
+      seller_expedited: [1000, 3000, 8000]
+      seller_premium: [1000, 6000, 9000]

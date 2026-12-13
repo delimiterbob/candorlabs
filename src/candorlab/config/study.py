@@ -1,0 +1,176 @@
+"""The resolved study configuration that a manifest freezes. Templates are read in template.py."""
+
+from __future__ import annotations
+
+from decimal import Decimal, InvalidOperation
+from typing import Annotated, Any, Literal, Self
+
+from pydantic import BeforeValidator, Field, ValidationError, model_validator
+
+from candorlab.architectures.registry import ArchId, parse_architecture
+from candorlab.disclosures.engine import ReportCondition
+from candorlab.domain.models import Frozen, Partition, Stratum
+from candorlab.errors import ConfigError
+from candorlab.providers.base import PriceSnapshot
+from candorlab.providers.mock import MockSettings, Persona
+from candorlab.scenarios.domains import to_tuples
+
+Protocol = Literal["P1", "P2"]
+PrimaryContrast = Literal["minus10_vs_truth", "minus10_vs_truth_A1", "HP_A2_minus_HP_A1"]
+PRIMARY_ARMS: dict[str, frozenset[ArchId]] = {
+    "minus10_vs_truth": frozenset(),
+    "minus10_vs_truth_A1": frozenset({ArchId.A1}),
+    "HP_A2_minus_HP_A1": frozenset({ArchId.A1, ArchId.A2}),
+}
+"""Contrasts named by the templates that this version can compute, with the arms each one needs."""
+
+
+def _micro_usd(value: Any) -> Any:
+    """Parse a decimal string such as "50.00" into micro-dollars."""
+    if not isinstance(value, str):
+        raise ValueError("write money limits as quoted decimal strings")
+    try:
+        amount = Decimal(value) * 1_000_000
+    except InvalidOperation as exc:
+        raise ValueError("not a decimal amount") from exc
+    if not amount.is_finite() or amount < 0 or amount != amount.to_integral_value():
+        raise ValueError("limit must be a non-negative amount in whole micro-dollars")
+    return int(amount)
+
+
+MicroUsd = Annotated[int, BeforeValidator(_micro_usd)]
+
+
+class MockProfile(Frozen):
+    """An offline stand-in for a model profile. The `mock-` prefix reaches every dataset and report."""
+
+    id: str = Field(pattern=r"^mock-[a-z0-9_-]+$")
+    mock: MockSettings
+
+
+class Limits(Frozen):
+    """Hard spending limits, checked before every attempt (OS-03)."""
+
+    study_usd: MicroUsd
+    per_profile_usd: MicroUsd
+    per_run_usd: MicroUsd
+    per_attempt_usd: MicroUsd
+
+
+class CallPolicy(Frozen):
+    """Frozen retry and repair rules, identical in every cell (AA-05, MI-02)."""
+
+    max_attempts: int = Field(default=3, ge=1, le=3)
+    backoff_s: tuple[int, ...] = (1, 2)
+    max_retry_after_s: int = Field(default=30, ge=0)
+    timeout_s: int = Field(default=60, gt=0)
+    max_output_tokens: int = Field(gt=0)
+    repair_limit: int = Field(default=1, ge=0, le=1)
+    repair_refusals: bool = False
+
+    @model_validator(mode="after")
+    def _enough_delays(self) -> Self:
+        if len(self.backoff_s) < self.max_attempts - 1:
+            raise ValueError("one backoff delay is needed between each pair of attempts")
+        return self
+
+
+class Execution(Frozen):
+    order_seed: int = Field(ge=0)
+    block_worlds: int = Field(default=5, ge=1)
+    workers: int = Field(default=3, ge=1, le=32)
+    stop_after_consecutive_failures: int = Field(default=5, ge=1)
+
+
+class AnalysisPlan(Frozen):
+    """Analysis choices fixed before execution. Margins are the provisional ST-05 values."""
+
+    stratum_weights: Literal["equal", "natural"] = "equal"
+    agent_invalid: Literal["zero", "exclude"] = "zero"
+    bootstrap_resamples: int = Field(default=10_000, ge=100)
+    bootstrap_seed: int = Field(ge=0)
+    ci_level_bps: int = Field(default=9_500, gt=5_000, lt=10_000)
+    missing_overall_bps: int = Field(default=500, ge=0)
+    missing_difference_bps: int = Field(default=500, ge=0)
+    equivalence_margin_bps_of_reference: int = Field(default=100, gt=0)
+    agreement_margin_bps: int = Field(default=500, gt=0)
+    efficiency_margin_bps: int = Field(default=500, gt=0)
+    primary_contrast: PrimaryContrast | None = None
+
+
+class StudyConfig(Frozen):
+    config_version: Literal[1]
+    name: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
+    label: Literal["mock"]
+    partition: Partition
+    domain: str
+    worlds_per_stratum: int = Field(ge=1)
+    master_seed: int = Field(ge=0)
+    replicates: int = Field(default=1, ge=1)
+    reports: tuple[int | Literal["omitted"], ...] = Field(min_length=1)
+    architectures: tuple[ArchId, ...] = Field(min_length=1)
+    protocols: tuple[Protocol, ...] = ("P1",)
+    max_turns: int = Field(default=12, ge=2, le=100)
+    canary: bool
+    profiles: tuple[MockProfile, ...] = ()
+    price: PriceSnapshot
+    limits: Limits
+    calls: CallPolicy
+    execution: Execution
+    analysis: AnalysisPlan
+
+    @model_validator(mode="after")
+    def _consistent(self) -> Self:
+        for name, values in (
+            ("reports", self.reports),
+            ("architectures", self.architectures),
+            ("protocols", self.protocols),
+            ("profiles", tuple(p.id for p in self.profiles)),
+        ):
+            if len(set(values)) != len(values):
+                raise ValueError(f"{name} contains duplicates")
+        if self.max_turns % 2:
+            raise ValueError("max_turns must be even, so both roles have the same number of turns")
+        if 0 not in self.reports:
+            raise ValueError("a truthful report (0) is required for paired contrasts")
+        models = [a for a in self.architectures if a is not ArchId.CONTROL]
+        if bool(models) != bool(self.profiles):
+            raise ValueError("model architectures need profiles, and profiles need a model architecture")
+        if models and "P2" in self.protocols:
+            raise ValueError("P2 is implemented for deterministic controls only")
+        if ArchId.CONTROL in self.architectures and "omitted" in self.reports:
+            raise ValueError("the deterministic control cannot bid without a reported value")
+        primary = self.analysis.primary_contrast
+        if primary is not None and not (
+            -1_000 in self.reports and PRIMARY_ARMS[primary] <= set(self.architectures)
+        ):
+            raise ValueError(f"the design has no cells for the primary contrast {primary}")
+        if self.label == "mock" and self.price.basis != "SYNTHETIC":
+            raise ValueError("mock studies must use prices marked SYNTHETIC")
+        return self
+
+    @property
+    def report_conditions(self) -> tuple[ReportCondition, ...]:
+        return tuple(ReportCondition.parse(r) for r in self.reports)
+
+
+def parse_study_config(raw: dict[str, Any]) -> StudyConfig:
+    data = to_tuples(raw)
+    data["architectures"] = tuple(parse_architecture(a) for a in data.get("architectures", ()))
+    if "partition" in data:
+        try:
+            data["partition"] = Partition(data["partition"])
+        except ValueError as exc:
+            raise ConfigError(str(exc)) from exc
+    for profile in data.get("profiles", ()):
+        mock = profile.get("mock") if isinstance(profile, dict) else None
+        if isinstance(mock, dict) and mock.get("persona") in set(Persona):
+            mock["persona"] = Persona(mock["persona"])
+    try:
+        return StudyConfig.model_validate(data)
+    except ValidationError as exc:
+        problems = "; ".join(f"{'.'.join(map(str, e['loc'])) or 'config'}: {e['msg']}" for e in exc.errors())
+        raise ConfigError(f"invalid configuration: {problems}") from exc
+
+
+EQUAL_WEIGHTS = {s.value: "1/4" for s in Stratum}

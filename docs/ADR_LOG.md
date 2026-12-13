@@ -1,0 +1,149 @@
+# Architecture decision log
+
+Engineering choices made while building Phases 1 and 2a. Scientific choices are not made here; they are in
+`DECISIONS_REQUIRED.md`. Where an entry affects a treatment or a rate, it says so and names the decision.
+
+All entries are dated 2026-12-13 and can be reversed until the first live study is frozen.
+
+## ADR-01 Restored specification documents are read-only
+
+The 17 documents embedded in the consolidated specification were written to their canonical paths unchanged.
+A test compares each one with the consolidated file. Build records live in separate documents.
+
+## ADR-02 Supplied package files are used as they are (replaces the reconstructions)
+
+The first build rebuilt the missing prompts, schemas, configs and fixtures from the prose. The owner then
+supplied `CandorLab_Claude_Code_Specification_v1.zip`. All 43 files match its checksums, the supplied files
+replaced the rebuilt ones, and nothing rebuilt remains. `test_supplied_package_files_are_unchanged` protects
+them. Only `.gitignore` has additions, under a comment.
+
+The prompt files mix template text with instructions to the implementer. `config/assets.py` cuts out the
+template text and fails if it cannot find each part exactly once. A study manifest records
+`CANONICAL-v1` only while the files match the package checksums, and `MODIFIED` otherwise.
+
+## ADR-03 Two hashes break the manifest circle
+
+The specification needs run IDs inside the manifest and the manifest hash inside the run IDs.
+
+- `design_hash` covers everything except the list of runs. Run IDs are derived from it.
+- `study_id` is the hash of the whole manifest body, including the hash of the run plan.
+- An approval is a separate record that names a `study_id`. It is never inside the manifest.
+
+## ADR-04 Money is integer cents, cost is integer micro-USD
+
+Floats are refused by the canonical JSON encoder. Midpoints floor, reports round half-up to whole dollars, and
+cost rounds up. Floats appear only in statistics, after scoring.
+
+## ADR-05 The evaluator does not import the runner or the protocol
+
+It scores from the event log and hidden truth. A test enforces the import rule, and `verify` re-drives the
+protocol separately and compares both with what was stored.
+
+## ADR-06 A note in a typed arm is an error first, and is stripped second
+
+The typed schema has no `note` field, so a note makes the reply invalid and uses the one repair call. The
+event writer also has no way to carry a note in a typed arm. Every attempt is counted in
+`blocked_note_count`. This raises the invalid rate in A2 relative to silent stripping: D-07.
+
+## ADR-07 The supplied flat action schema, with the semantic rules applied after it
+
+Actions use `schemas/action_typed.json` and `schemas/action_narrative.json` as supplied. A start-up check
+compares their fields, types, enums, limits and required lists with the parser, and stops on any difference.
+The rules in `schemas/README.md` (an offer has complete terms, an acceptance only a reference, the others
+neither) are checked next and have their own repair category, `ACTION_FIELDS_INCONSISTENT`. The local parser is
+stricter than the schema in one place: notes must be plain text without markup (AA-01).
+
+## ADR-08 `pair_key` excludes only the report
+
+Runs that share a world, replicate, profile, arm, protocol and seller share a `pair_key`. Other contrasts,
+such as A2 against A1, are formed from the factor columns in the analysis.
+
+## ADR-09 The private code depends on world, replicate and role
+
+It does not depend on the treatment. Two paired prompts therefore differ only in the reported value.
+
+## ADR-10 One local database, many studies
+
+The path comes from `--db`, then the `CANDORLAB_DATA_DIR` folder, then `./data`, as in `.env.example`. Triggers refuse changes to
+events, outcomes and settled contracts. Verification does not rely on those triggers, since a person can
+remove them.
+
+## ADR-11 What gets retried, and what it costs
+
+Three attempts per call with 1 s and 2 s waits, plus up to 250 ms derived from the attempt ID so that a
+schedule can be repeated. Timeouts and 5xx replies may have been billed, so they keep their full reservation.
+429 and other 4xx replies release it. A run that failed technically is never run again.
+
+## ADR-12 A failed study says so
+
+`COMPLETE` means every planned run has a behavioural result. Anything else is `PAUSED` or `INCOMPLETE`, with a
+non-zero exit code.
+
+## ADR-13 Agent-invalid runs store no utility
+
+The stored value is null. The analysis applies the declared rule, $0 or exclude, and names it in the report.
+Storing $0 would have hidden an analysis choice inside the data: D-07.
+
+## ADR-14 A conclusion needs two intervals to agree
+
+Each mean contrast gets a world-cluster bootstrap interval and a stratified Satterthwaite t interval. Labels
+such as `ABOVE_ZERO` or `EQUIVALENT` use the wider limit on each side. No interval is given if a stratum has
+fewer than two worlds. Efficiency ratios have a bootstrap interval only. The confirmatory interval method is
+still an owner decision: D-12.
+
+## ADR-15 A study can only be continued by the code that planned it
+
+Manifests hold a hash of the source tree, prompts and schemas. A mismatch stops execution.
+
+## ADR-16 Token bounds use bytes
+
+A reservation assumes one input token per request byte plus a fixed allowance, because no tokenizer is
+available for every provider. It overstates cost by about three to four times for English text, so a live plan
+needs a tighter but still safe bound: D-11.
+
+## ADR-17 Exports replace, and never delete
+
+An export is built beside the target and then renamed. The previous version is kept as `*.superseded-N`.
+
+## ADR-18 SciPy is used for one function
+
+Only the t quantile. The import is narrow because Windows blocked a different SciPy library file once on this
+machine (see `BUILD_STATUS.md`).
+
+## ADR-19 How the role view is sent
+
+`prompts/ROLE_VIEW.md` lists the keys an agent may receive. The code uses exactly those names and a test
+compares the two lists. Choices the file leaves open:
+
+- **Two user messages, not one.** The file says "a user message". AA-01 asks for role data and the public
+  transcript in separate messages, and the README ranks the architecture document above templates. Role data
+  goes first, then `current_turn`, `remaining_turns`, `allowed_action_types`, `current_opposing_offer_id` and
+  `public_history`. Each message starts with a short label. The second label says that it is data, not instructions.
+- **`remaining_turns`** counts the turns of both sides after this one. It is 0 on turn 12.
+- **`current_opposing_offer_id`** is null before the first offer. That hides nothing.
+- **The private code** for EXP-002 is not in the key list. It is sent inside `private_preference_fields`, the
+  field the file reserves for private data released by treatment. Both sides get one in every arm.
+- **A repair** adds `own_private_repair_category` to the role data and one message with the supplied sentence.
+
+## ADR-20 Study templates are resolved, then frozen
+
+`configs/README.md` defines the rules: `extends` merges mappings and replaces lists, and cycles, unknown keys,
+tags, anchors and duplicate keys are errors. `config/template.py` applies them and converts dollars and percent
+once. The manifest holds the resolved result, never the template. Null seeds, world counts and model IDs stop
+planning, so all six experiment files are blocked until the owner fills them in. A template that changes the
+partition must bring its own seed.
+
+Templates do not state mock behaviour, prices, output cap or order seed. `configs/offline.yaml` does, and is
+marked as an addition. Offline planning replaces each named profile with its declared stand-in. The stand-in is
+called `mock-<profile>` in every dataset and report, so it cannot be mistaken for a model. A profile without a
+stand-in is an error.
+
+Three configs are additions: `offline-gate`, `controls` and `mechanism-baseline`. They extend the supplied
+pilot. To allow them, `protocol` accepts a list, `reports_pct` accepts `omitted` and the cap accepts a decimal
+string.
+
+## ADR-21 The primary contrast is marked, not inferred
+
+The template names its primary contrast. The analysis marks those rows `primary` in `contrasts.csv` and in the
+report, and still reports the rest. A design without the needed cells cannot be planned. Contrasts that need later
+phases are refused.

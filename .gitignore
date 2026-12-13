@@ -1,0 +1,18 @@
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+data/
+results/
+*.sqlite*
+*.parquet
+*.log
+.claude/settings.local.json
+
+# Added by the build.
+*.py[cod]
+.hypothesis/

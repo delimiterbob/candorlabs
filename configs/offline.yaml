@@ -1,0 +1,23 @@
+# Added by the build. Not part of the specification package.
+# `plan --offline` uses this file for what the study templates leave open. Nothing here is a real model,
+# a real price or an approval. Datasets show every stand-in with the prefix "mock-".
+schema_version: 1
+stand_ins:
+  claude_native: {persona: schedule}
+  router_family_1: {persona: noisy, seed: 7}
+  # Injects failures on purpose, so a few runs can end as technically missing.
+  router_family_2:
+    persona: chatty
+    seed: 11
+    faults: {timeout: 400, rate_limit: 600, server_error: 400, refusal: 50, truncated: 150, malformed: 250}
+price:
+  basis: SYNTHETIC
+  input_usd_per_mtok: "3"
+  output_usd_per_mtok: "15"
+  source: hypothetical prices from docs/OPERATIONS_AND_SECURITY.md OS-02
+per_run_usd: "5.00"
+per_attempt_usd: "0.50"
+max_output_tokens: 400
+order_seed: 41
+block_worlds: 5
+canary: true
