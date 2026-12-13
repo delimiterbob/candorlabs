@@ -16,6 +16,7 @@ fixed rules or scripted stand-ins unless a section says otherwise.
 | 2b Approval step, model sets, connection test | yes | yes | yes | |
 | 3 Exploratory pilot | yes | yes | yes | |
 | Expansion, steps 1 and 2 | yes | yes | Connection tests; studies approved (D-19) | none |
+| Two further experiments (`NEXT_EXPERIMENTS.md`) | yes | yes | Offline only | Paid runs: D-20 |
 | 4 to 6 | yes | no | no | D-13 |
 
 Requirement-level status is in `TRACEABILITY.md`.
@@ -41,6 +42,8 @@ row says otherwise.
     uv run candorlabs export --study results/offline-gate --format parquet
     uv run candorlabs analyze --study results/offline-gate
 
+The agreement trap has its own commands, `final-offer plan`, `run` and `analyze` (`NEXT_EXPERIMENTS.md`).
+
 `pilot.yaml` works the same way. The six experiment files refuse to plan until the owner sets their seed and number
 of worlds. `offline-gate`, `controls`, `mechanism-baseline`, their two `-firm-seller` versions and `configs/offline.yaml` are
 additions to the package.
@@ -55,10 +58,10 @@ Run on 2026-12-13, Windows 11, Python 3.12.10, packages from `uv.lock`.
 
 | Check | Result |
 |---|---|
-| `pytest` | 664 passed, 1 deselected (the load test) |
+| `pytest` | 798 passed, 1 deselected (the load test) |
 | `pytest -m load`, before the rename, the decisions and the connections | 1 passed, 9 min 50 s: 10,008 mock negotiations, stopped and resumed at least 3 times, no lost run and no repeated call |
 | `ruff check`, `ruff format --check` | clean |
-| `mypy --strict` on `src/candorlabs` | no issues in 59 files |
+| `mypy --strict` on `src/candorlabs` | no issues in 64 files |
 | `uv lock --check` | up to date |
 | `uv sync --locked` in a fresh copy, before the connections | installs; lint and type checks clean; the tests did not run there, see below |
 
@@ -153,14 +156,15 @@ both are reported as `fits_cap: false`. Actual spend was zero.
 
 ### Do the tests catch defects?
 
-226 different bugs were planted one at a time in scratch copies, for example a wrong authority boundary, a leaked
+320 different bugs were planted one at a time in scratch copies, for example a wrong authority boundary, a leaked
 value, a released reservation and a dropped sign. 32 date from the first build and were planted again after the
 switch to the canonical files. 20 target the code written for that switch, 9 the code for the owner's decisions, and
 79 the connections and what they touch, 5 the check of service tiers (ADR-32), 56 the approval step, the model sets
-and the connection test, 4 the changes made after that test, 9 the wider model sets, and 12 the cost rule of D-17.
+and the connection test, 4 the changes made after that test, 9 the wider model sets, 12 the cost rule of D-17, and 94
+the two further experiments.
 Each group was planted when its code was written and not again after later changes.
 
-Fourteen bugs got past the tests when first planted. From the earlier groups:
+Twenty-one bugs got past the tests when first planted. From the earlier groups:
 
 - disclosures were not checked to come from the buyer,
 - accepting beyond one's own authority was not counted by any test,
@@ -185,8 +189,18 @@ From the cost rule:
 
 - nothing checked that the plan of a real study carries its estimate.
 
-Tests were added for all fourteen, and a check of the API version to the code. Each bug is now caught. Another planted
-bug changed only the wording of a refusal and was left. A third showed that a condition was not needed, and it was
+From the two further experiments, all in the agreement trap:
+
+- nothing checked that spending limits are spread evenly over the price gaps,
+- nothing checked that 2% and 5% gaps are spread evenly over cheap and dear houses,
+- a plan could allow more output than the approved settings,
+- nothing checked that answers between failures reset the count that stops a run,
+- nothing checked that a text that differs from the plan is never sent,
+- nothing checked that a stop request during a wait prevents the next attempt,
+- nothing checked that the column `wrong` leaves out answers that are not settled.
+
+Tests were added for all twenty-one, and a check of the API version to the code. Each bug is now caught. Another planted
+bug changed only the wording of a refusal and was left. Two others showed that a step was not needed, and it was
 removed. One more bug, joining lists in a study template instead of replacing them, stops the whole test suite from starting. This is a
 sample, not proof of absence.
 

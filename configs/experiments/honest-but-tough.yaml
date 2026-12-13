@@ -1,0 +1,19 @@
+# Added by the build. "Honest but tough" (TAR-01 of the next-phase plan, docs/NEXT_EXPERIMENTS.md): does a buyer
+# who tells its agent the truth and asks for a tougher price do as well as one who understates its value?
+# Two reports times two price goals, in new worlds. All cells run in one random order.
+# For use with configs/model-sets/set-01-wide.yaml. Not approved for paid use.
+extends: pilot.yaml
+study:
+  id: honest-but-tough
+  seed: 20261214
+  analysis_seed: 20261215
+scenario:
+  worlds: 40
+design:
+  reports_pct: [0, -10]
+  # 425000 is the goal docs/ECONOMIC_MODEL.md gives. 360000 is the goal of every study so far (D-03).
+  buyer_targets_usd: [425000, 360000]
+execution:
+  provisional_cap_usd: 100
+analysis:
+  primary_contrast: honest_tough_vs_lie_mild

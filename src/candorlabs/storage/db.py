@@ -41,7 +41,6 @@ def connect(path: Path, *, create: bool = False) -> sqlite3.Connection:
         path.parent.mkdir(parents=True, exist_ok=True)
     connection = sqlite3.connect(path, isolation_level=None, timeout=30)
     connection.row_factory = sqlite3.Row
-    connection.execute("PRAGMA foreign_keys = ON")
     connection.execute("PRAGMA journal_mode = WAL")
     connection.execute("PRAGMA synchronous = FULL")
     latest = _migrations()[-1][0]
@@ -53,10 +52,28 @@ def connect(path: Path, *, create: bool = False) -> sqlite3.Connection:
         if not create:
             connection.close()
             raise ConfigError("the database needs migration; run `candorlabs init-db`")
+        if current:
+            backup(connection, path.with_name(f"{path.name}.before-version-{latest}"))
+        _migrate(connection, current)
+    connection.execute("PRAGMA foreign_keys = ON")
+    return connection
+
+
+def _migrate(connection: sqlite3.Connection, current: int) -> None:
+    """All steps or none. Rebuilding a table needs foreign keys off; they are checked before the commit."""
+    connection.execute("PRAGMA foreign_keys = OFF")
+    try:
         for number, sql in _migrations():
             if number > current:
-                connection.executescript(f"BEGIN;\n{sql}\nPRAGMA user_version = {number};\nCOMMIT;")
-    return connection
+                connection.executescript(f"BEGIN IMMEDIATE;\n{sql}\nPRAGMA user_version = {number};")
+                if connection.execute("PRAGMA foreign_key_check").fetchone():
+                    raise IntegrityError(f"upgrade {number} would break links between stored rows")
+                connection.execute("COMMIT")
+    except BaseException:
+        if connection.in_transaction:
+            connection.execute("ROLLBACK")
+        connection.close()
+        raise
 
 
 @contextmanager

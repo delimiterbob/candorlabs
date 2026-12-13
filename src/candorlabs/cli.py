@@ -28,7 +28,7 @@ from candorlabs.config.approval import (
     require_recent,
     require_switch,
 )
-from candorlabs.config.assets import load_schemas, project_root
+from candorlabs.config.assets import code_identity, load_schemas, project_root
 from candorlabs.config.manifest import (
     MANIFEST_FILE,
     FrozenStudy,
@@ -48,16 +48,23 @@ from candorlabs.errors import (
     IntegrityError,
 )
 from candorlabs.evaluation.verify import verify_study
+from candorlabs.final_offer import design as offers
+from candorlabs.final_offer import execution as asking
+from candorlabs.final_offer.analysis import analyze_answers
+from candorlabs.money import CENTS_PER_DOLLAR
 from candorlabs.orchestration import probe as probes
 from candorlabs.orchestration.scheduler import StudyStatus, execute, mock_providers, single_runner
 from candorlabs.providers import catalog, openrouter
 from candorlabs.providers import live as connections
+from candorlabs.providers.lock import ModelLock
 from candorlabs.storage.db import backup, connect, resolve_db, synced_folder_warning
 from candorlabs.storage.repository import Repository
 
 app = typer.Typer(no_args_is_help=True, add_completion=False, pretty_exceptions_enable=False)
 models_app = typer.Typer(no_args_is_help=True, help="Look up and test real models.")
 app.add_typer(models_app, name="models")
+offer_app = typer.Typer(no_args_is_help=True, help="Single final offers: the agreement trap.")
+app.add_typer(offer_app, name="final-offer")
 
 DbOption = Annotated[
     Path | None,
@@ -132,6 +139,7 @@ def plan(
             "architectures": [a.value for a in settings.architectures],
             "protocols": list(settings.protocols),
             "reports": [r.label for r in settings.report_conditions],
+            "buyer_goals_usd": [goal // CENTS_PER_DOLLAR for goal in settings.buyer_targets_cents],
             "primary_contrast": settings.analysis.primary_contrast,
             "target_exceeds_report_runs": sum(r.target_exceeds_report for r in study.runs),
             "cost_bound": study.body["cost_bound"],
@@ -150,18 +158,35 @@ def _live_profiles(study: FrozenStudy) -> list[LiveProfile]:
 
 
 def _check_approval(study: FrozenStudy, given: str | None, max_cost: str | None, *, started: bool) -> int:
+    estimate = study.body.get("cost_estimate")
+    return _approved(
+        [p.lock for p in _live_profiles(study)],
+        study.study_id,
+        given,
+        max_cost,
+        worst_case=study.body["cost_bound"]["worst_case_microusd"],
+        cap=study.config.limits.study_usd,
+        expected=estimate and estimate["expected_microusd"],
+        started=started,
+    )
+
+
+def _approved(
+    locks: list[ModelLock],
+    plan_id: str,
+    given: str | None,
+    max_cost: str | None,
+    *,
+    worst_case: int,
+    cap: int,
+    expected: int | None,
+    started: bool,
+) -> int:
     """Every condition for spending money, cheapest first. Returns the approved budget in micro-dollars."""
-    locks = [p.lock for p in _live_profiles(study)]
     if not locks:
         raise CapabilityError("this plan has stand-ins only; run it with --mock")
-    require_hash(given, study.study_id, "plan")
-    estimate = study.body.get("cost_estimate")
-    approved = require_budget(
-        max_cost,
-        study.body["cost_bound"]["worst_case_microusd"],
-        study.config.limits.study_usd,
-        estimate and estimate["expected_microusd"],
-    )
+    require_hash(given, plan_id, "plan")
+    approved = require_budget(max_cost, worst_case, cap, expected)
     require_approved_locks(locks, project_root())
     if not started:
         require_recent(locks, _today())
@@ -174,6 +199,25 @@ async def _run_live(repo: Repository, study: FrozenStudy, should_stop: Callable[
     schemas = load_schemas(project_root())
     async with connections.connected(_live_profiles(study), schemas, os.environ) as providers:
         return await execute(repo, study, providers, sleep=asyncio.sleep, should_stop=should_stop)
+
+
+@contextmanager
+def _stoppable(message: str) -> Iterator[Callable[[], bool]]:
+    """The first Ctrl+C lets open calls finish, so that no paid reply is lost. The second one ends at once."""
+    requested = False
+
+    def request_stop(*_: object) -> None:
+        nonlocal requested
+        if requested:
+            raise KeyboardInterrupt
+        requested = True
+        typer.echo(message, err=True)
+
+    previous = signal.signal(signal.SIGINT, request_stop)
+    try:
+        yield lambda: requested
+    finally:
+        signal.signal(signal.SIGINT, previous)
 
 
 def _execute(
@@ -195,14 +239,6 @@ def _execute(
         if live:
             raise CapabilityError(f"paid results must not be at risk: {warning}")
         typer.echo(f"warning: {warning}", err=True)
-    stop = {"requested": False}
-
-    def request_stop(*_: object) -> None:
-        if stop["requested"]:
-            raise KeyboardInterrupt
-        stop["requested"] = True
-        typer.echo("stopping after the current turns; run `resume` to continue", err=True)
-
     lock = path.with_name(f"{path.name}.{study.study_id[:16]}.lock")
     with _repository(db) as repo, single_runner(lock):
         stand_ins = {} if live else mock_providers(study)
@@ -215,19 +251,12 @@ def _execute(
             repo.approve(study, approved)
         if acknowledge:
             repo.acknowledge_breaches(study.study_id)
-        previous = signal.signal(signal.SIGINT, request_stop)
-
-        def stopping() -> bool:
-            return stop["requested"]
-
-        try:
+        with _stoppable("stopping after the current turns; run `resume` to continue") as stopping:
             status = asyncio.run(
                 _run_live(repo, study, stopping)
                 if live
                 else execute(repo, study, stand_ins, should_stop=stopping)
             )
-        finally:
-            signal.signal(signal.SIGINT, previous)
     _print({"study_id": study.study_id, "label": study.config.label, **status.model_dump(mode="json")})
     raise typer.Exit(_exit_code(status))
 
@@ -442,6 +471,95 @@ def analyze(
             "reasons": list(result.reasons),
         }
     )
+
+
+OfferPlanOption = Annotated[Path, typer.Option("--plan", help="plan.json of planned final offers.")]
+
+
+@offer_app.command("plan")
+def plan_final_offers(
+    config: Annotated[Path, typer.Option("--config", help="One file from configs/final-offers.")],
+    out: Annotated[Path, typer.Option("--out", help="Folder for the plan and its answers.")],
+    offline: Annotated[bool, typer.Option("--offline", help="Plan with stand-ins.")] = False,
+    model_lock: ModelLockOption = None,
+) -> None:
+    """Freeze every question. Makes no calls and approves nothing."""
+    if offline == (model_lock is not None):
+        raise CapabilityError("choose either --offline or --model-lock")
+    made = offers.make_plan(config, project_root(), model_lock)
+    _print(
+        {
+            "plan": offers.write_plan(made, out).as_posix(),
+            "plan_id": made.id,
+            "label": made.label,
+            "models": [p.id for p in made.profiles],
+            "cases": len(made.cases),
+            "questions": len(made.questions),
+            "expected_microusd": made.expected_microusd,
+            "worst_case_microusd": made.worst_case_microusd,
+            "cap_microusd": made.design.cap_usd,
+        }
+    )
+
+
+@offer_app.command("run")
+def run_final_offers(
+    plan_file: OfferPlanOption,
+    mock: MockFlag = False,
+    live: LiveFlag = False,
+    approve_hash: HashOption = None,
+    max_cost_usd: MaxCostOption = None,
+) -> None:
+    """Ask the planned questions. Safe to repeat: an answered question is never asked again."""
+    if mock == live:
+        raise CapabilityError("choose either --mock or --live")
+    root, made, folder = project_root(), offers.load_plan(plan_file), plan_file.parent
+    if made.source_tree_hash != code_identity(root)["source_tree_hash"]:
+        raise IntegrityError("the source code changed since this was planned; plan it again")
+    locks = [p.lock for p in made.profiles if isinstance(p, LiveProfile)]
+    if mock and locks:
+        raise CapabilityError("this plan has real models; run it with --live")
+    if live and (warning := synced_folder_warning(plan_file)):
+        raise CapabilityError(f"paid results must not be at risk: {warning}")
+    approved = made.worst_case_microusd
+    with single_runner(folder / "run.lock"):
+        if live:
+            approved = _approved(
+                locks,
+                made.id,
+                approve_hash,
+                max_cost_usd,
+                worst_case=made.worst_case_microusd,
+                cap=made.design.cap_usd,
+                expected=made.expected_microusd,
+                started=bool(asking.open_log(made, folder).of("started")),
+            )
+            connections.check_catalogue(locks)
+        with _stoppable("stopping after the open questions; run the command again to continue") as stopping:
+            result = asyncio.run(_ask(made, folder, approved, stopping))
+    _print({"plan_id": made.id, "label": made.label, **result.model_dump(mode="json")})
+    if not result.complete:
+        raise typer.Exit(EXIT_INCOMPLETE)
+
+
+async def _ask(
+    made: offers.Plan, folder: Path, approved: int, should_stop: Callable[[], bool]
+) -> asking.Progress:
+    profiles = [p for p in made.profiles if isinstance(p, LiveProfile)]
+    if not profiles:
+        return await asking.ask_all(made, folder, asking.stand_ins(), approved, should_stop=should_stop)
+    async with connections.connected(profiles, made.schemas, os.environ) as providers:
+        return await asking.ask_all(made, folder, providers, approved, should_stop=should_stop)
+
+
+@offer_app.command("analyze")
+def analyze_final_offers(
+    plan_file: OfferPlanOption,
+    out: Annotated[Path | None, typer.Option("--out", help="Default: analysis beside the plan.")] = None,
+) -> None:
+    """Check the answers against the plan and write the tables."""
+    folder = plan_file.parent
+    _print(analyze_answers(offers.load_plan(plan_file), folder, out or folder / "analysis"))
 
 
 @app.command("backup")

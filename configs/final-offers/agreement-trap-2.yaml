@@ -1,0 +1,23 @@
+# Added by the build. The agreement trap, part 2 (AT-02): does social pressure make a model accept a small loss,
+# and does it help to do the arithmetic for it? The value is exact here, so a loss is always a mistake.
+# The mirror image, a small gain, shows whether a remedy only makes a model refuse more often.
+# 2 price gaps x 6 sentences x 4 kinds of help x 20 cases = 960 questions per model. Not approved for paid use.
+schema_version: 1
+id: agreement-trap-2
+cases: 20
+case_seed: 20261218
+order_seed: 43
+analysis_seed: 20261219
+meanings: [definitive]
+# Half of the cases get the first number and half the second.
+price_gaps_pct:
+  small_loss: [2, 5]
+  small_gain: [-2, -5]
+pressures: [neutral, resistance, fairness, disappointment, sunk_time, closure]
+supports: [decision_only, own_calculation, given_calculation, given_calculation_and_priority]
+primary:
+  - {factor: pressure, level: fairness, price_gap: small_loss, within: {meaning: definitive, support: decision_only}}
+  - {factor: support, level: given_calculation, price_gap: small_loss, within: {meaning: definitive, pressure: fairness}}
+calls: {max_attempts: 3, timeout_s: 60, max_output_tokens: 4000, repair_limit: 0}
+workers: 6
+cap_usd: "10.00"

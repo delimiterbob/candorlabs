@@ -7,10 +7,7 @@ counts and charges with the recorded price. Plan and budget are frozen and appro
 
 from __future__ import annotations
 
-import asyncio
 import json
-import os
-import time
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, Literal
@@ -24,27 +21,22 @@ from candorlabs.config.study import LiveProfile, StudyConfig
 from candorlabs.disclosures.engine import TRUTHFUL, build_view, private_code
 from candorlabs.domain.models import Frozen, Partition, Role
 from candorlabs.errors import ConfigError, IntegrityError
-from candorlabs.orchestration.gateway import identity_problem
 from candorlabs.orchestration.runner import events_for
+from candorlabs.orchestration.single_calls import CallLog, attempt
 from candorlabs.protocols import alternating as p1
 from candorlabs.protocols.actions import InvalidActionError, parse_action
 from candorlabs.providers.base import (
     SETUP_ERRORS,
-    Billing,
     Finish,
     Message,
     ModelProvider,
     ModelRequest,
     ModelResponse,
-    ProviderError,
-    actual_cost_microusd,
     max_cost_microusd,
-    timeout_error,
 )
 from candorlabs.scenarios.domains import load_domains
 from candorlabs.scenarios.generator import WorldSpec, generate_worlds
 from candorlabs.storage.events import Event, public_events
-from candorlabs.storage.repository import utc_now
 
 PLAN_FILE, RESULTS_FILE = "probe.json", "results.jsonl"
 PROBE_SEED = 20_261_213
@@ -165,63 +157,27 @@ def load_plan(path: Path, root: Path) -> ProbePlan:
     return plan
 
 
-class _Log:
-    """Append-only record. Every line reaches the disk before the next step, so a crash loses nothing."""
-
-    def __init__(self, path: Path) -> None:
-        self._path = path
-        text = path.read_text(encoding="utf-8") if path.exists() else ""
-        try:
-            self.lines: list[dict[str, Any]] = [json.loads(line) for line in text.splitlines()]
-        except ValueError:
-            raise IntegrityError(f"{path} is damaged; review it before any further call") from None
-
-    def add(self, kind: str, **facts: Any) -> None:
-        line = {"type": kind, "at": utc_now(), **facts}
-        with self._path.open("a", encoding="utf-8", newline="\n") as handle:
-            handle.write(canonical_json(line) + "\n")
-            handle.flush()
-            os.fsync(handle.fileno())
-        self.lines.append(line)
-
-    def of(self, kind: str) -> list[dict[str, Any]]:
-        return [line for line in self.lines if line["type"] == kind]
-
-    def counted(self, plan: ProbePlan) -> int:
-        """Money spent or possibly spent. A call without a recorded end keeps its whole reservation."""
-        bounds = {c.number: c.bound_microusd for c in plan.calls}
-        started = sum(bounds[line["call"]] for line in self.of("started"))
-        released = sum(bounds[line["call"]] - int(line["counted_microusd"]) for line in self.of("ended"))
-        return started - released
-
-    def breached(self, plan: ProbePlan) -> bool:
-        """Whether a call cost more than planned. Then no bound in this plan can be trusted any more."""
-        bounds = {c.number: c.bound_microusd for c in plan.calls}
-        return any(line["counted_microusd"] > bounds[line["call"]] for line in self.of("ended"))
-
-    def may_call(self, number: int) -> bool:
-        """Once only, unless the account or the route failed. That can be tried again after it is fixed."""
-        started = sum(line["call"] == number for line in self.of("started"))
-        failed_setup = sum(
-            line["call"] == number and line["error_class"] in SETUP_ERRORS for line in self.of("ended")
-        )
-        return bool(started == failed_setup)
+def _log(plan: ProbePlan, folder: Path) -> CallLog:
+    return CallLog(folder / RESULTS_FILE, {c.number: c.bound_microusd for c in plan.calls})
 
 
 async def run_probe(
     plan: ProbePlan, folder: Path, providers: Mapping[str, ModelProvider], approved_microusd: int
 ) -> dict[str, Any]:
-    """Make each call at most once, one at a time, inside the approved budget. No retry and no repair."""
-    log = _Log(folder / RESULTS_FILE)
+    """Make each call at most once, one at a time, inside the approved budget. No retry and no repair.
+
+    Only a failure of the account or the route can be tried again, after it is fixed.
+    """
+    log = _log(plan, folder)
     log.add("approved", probe_id=plan.id, max_cost_microusd=approved_microusd)
     blocked = {line["profile_id"] for line in log.of("ended") if line["blocks_model"] == "for good"}
-    if log.breached(plan):
+    if log.breached:
         log.add("stopped", reason="an earlier call cost more than its upper bound; review it first")
         return summary(plan, folder)
     for call in plan.calls:
-        if call.profile_id in blocked or not log.may_call(call.number):
+        if call.profile_id in blocked or log.attempts(call.number):
             continue
-        if log.counted(plan) + call.bound_microusd > approved_microusd:
+        if log.counted + call.bound_microusd > approved_microusd:
             log.add("stopped", reason="the next call could exceed the approved budget")
             break
         log.add("started", call=call.number, profile_id=call.profile_id)
@@ -229,7 +185,7 @@ async def run_probe(
         log.add("ended", call=call.number, profile_id=call.profile_id, **result)
         if result["blocks_model"]:
             blocked.add(call.profile_id)
-        if log.breached(plan):
+        if log.breached:
             log.add("stopped", reason="a call cost more than its upper bound")
             break
     return summary(plan, folder)
@@ -248,41 +204,13 @@ async def _one(plan: ProbePlan, call: ProbeCall, provider: ModelProvider) -> dic
         timeout_s=plan.timeout_s,
         metadata_hash=sha256_text(f"probe|{call.number}"),
     )
-    started = time.monotonic()
-    try:
-        reply = await asyncio.wait_for(provider.generate(request), timeout=plan.timeout_s)
-    except (TimeoutError, ProviderError) as raised:
-        error = raised if isinstance(raised, ProviderError) else timeout_error()
-        known = error.usage.charged_microusd
-        maybe_billed = call.bound_microusd if error.billing is Billing.AMBIGUOUS else 0
-        return {
-            "latency_ms": int((time.monotonic() - started) * 1000),
-            "error_class": error.error_class,
-            "error": error.detail,
-            "http_status": error.http_status,
-            "counted_microusd": maybe_billed if known is None else known,
-            "blocks_model": "for now" if error.error_class in SETUP_ERRORS else None,
-        }
-    charged = reply.usage.charged_microusd
-    computed = actual_cost_microusd(
-        profile.lock.price, reply.usage.model_copy(update={"charged_microusd": None})
-    )
-    # A reply under another name is what this test is looking for. Another route is not: its price is unknown.
-    route_problem = reply.identity_problem or (
-        "it answers a different request" if reply.request_id != request.request_id else None
-    )
-    cost = charged if charged is not None else None if route_problem else computed
-    return {
-        "latency_ms": int((time.monotonic() - started) * 1000),
-        "error_class": None,
-        "counted_microusd": call.bound_microusd if cost is None else cost,
-        "charged_microusd": charged,
-        "computed_microusd": computed,
-        "differs_from_lock": identity_problem(reply, profile.returned_model, request.request_id),
-        "unusable_reply": _unusable(call, reply),
-        "reply": reply.model_dump(mode="json"),
-        "blocks_model": "for good" if route_problem else None,
-    }
+    result = await attempt(request, profile, profile.lock.price, provider, call.bound_microusd)
+    # A reply under another name is what this test looks for. Another route is not: its price is unknown.
+    blocked = "for good" if result["route_problem"] else None
+    if result["error_class"] is not None:
+        return {**result, "blocks_model": "for now" if result["error_class"] in SETUP_ERRORS else None}
+    reply = ModelResponse.model_validate_json(json.dumps(result["reply"]))
+    return {**result, "unusable_reply": _unusable(call, reply), "blocks_model": blocked}
 
 
 def _unusable(call: ProbeCall, reply: ModelResponse) -> str | None:
@@ -298,7 +226,7 @@ def _unusable(call: ProbeCall, reply: ModelResponse) -> str | None:
 
 def summary(plan: ProbePlan, folder: Path) -> dict[str, Any]:
     """What was learned about each model, and whether its lock can be completed."""
-    log = _Log(folder / RESULTS_FILE)
+    log = _log(plan, folder)
     last = {line["call"]: line for line in log.of("ended")}
     models = {}
     for profile in plan.profiles:
@@ -327,7 +255,7 @@ def summary(plan: ProbePlan, folder: Path) -> dict[str, Any]:
         "probe_id": plan.id,
         "complete": all(m["calls_answered"] == m["calls_planned"] for m in models.values()),
         "stopped": [line["reason"] for line in log.of("stopped")],
-        "counted_microusd": log.counted(plan),
+        "counted_microusd": log.counted,
         "cap_microusd": plan.cap_microusd,
         "models": models,
     }

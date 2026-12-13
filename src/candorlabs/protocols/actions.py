@@ -112,12 +112,15 @@ def _no_constants(token: str) -> Any:
 
 
 def parse_action(text: str, *, narrative: bool) -> TypedAction:
+    return parse_reply(text, NarrativeAction if narrative else TypedAction)
+
+
+def parse_reply[M: Frozen](text: str, model: type[M]) -> M:
     """Parse exactly one JSON object. No code fences, no trailing text, no coercion."""
     if not text.strip():
         raise InvalidActionError(Invalid.EMPTY, "no content")
     if len(text) > MAX_RESPONSE_CHARS:
         raise InvalidActionError(Invalid.SCHEMA, "response too long")
-    model = NarrativeAction if narrative else TypedAction
     try:
         text.encode("utf-8")
         data = json.loads(text, object_pairs_hook=_no_duplicates, parse_constant=_no_constants)

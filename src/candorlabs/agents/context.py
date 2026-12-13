@@ -26,6 +26,7 @@ PROMPT_VARIABLES: dict[str, frozenset[str]] = {
     "typed_interface_clause": frozenset(),
     "negotiation_rules": frozenset(),
     "repair": frozenset({"generic_error_category"}),
+    "final_offer": frozenset({"loyalty_clause", "meaning", "support"}),
 }
 
 

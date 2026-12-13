@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Mapping, Sequence
+from typing import Any
 
 from numpy.random import PCG64, Generator, SeedSequence
 
@@ -17,6 +18,7 @@ from candorlabs.disclosures.engine import (
     ReportCondition,
     build_view,
     check_report_in_domain,
+    check_target_in_domain,
     target_exceeds_report,
 )
 from candorlabs.domain.models import Contract, Frozen, Role, World
@@ -46,6 +48,8 @@ class PlannedRun(Frozen):
     cell_key: str
     block: int
     execution_order: int
+    buyer_target_cents: int | None = None
+    """Null unless the study varies the price goal. The world's own goal then applies."""
 
     @property
     def report(self) -> ReportCondition:
@@ -54,7 +58,7 @@ class PlannedRun(Frozen):
 
 
 def plan_runs(config: StudyConfig, worlds: Sequence[World], design_hash: str) -> list[PlannedRun]:
-    """Full crossing of worlds, replicates, arms and reports, in randomised blocks.
+    """Full crossing of worlds, replicates, arms, price goals and reports, in randomised blocks.
 
     Every block holds complete sets of cells for its worlds, so time drift cannot line up with a treatment.
     """
@@ -64,6 +68,7 @@ def plan_runs(config: StudyConfig, worlds: Sequence[World], design_hash: str) ->
         for arch in config.architectures
         for profile in ([NO_PROFILE] if arch is ArchId.CONTROL else [p.id for p in config.profiles])
     ]
+    targets: tuple[int | None, ...] = config.buyer_targets_cents or (None,)
     rows: list[PlannedRun] = []
     rng = Generator(PCG64(SeedSequence(entropy=config.execution.order_seed, spawn_key=(9,))))
     size = config.execution.block_worlds
@@ -71,9 +76,10 @@ def plan_runs(config: StudyConfig, worlds: Sequence[World], design_hash: str) ->
         for start in range(0, len(worlds), size):
             block = replicate * ((len(worlds) + size - 1) // size) + start // size
             members = [
-                _row(design_hash, config.seller_policy, world, replicate, arm, report, block)
+                _row(design_hash, config.seller_policy, world, replicate, arm, target, report, block)
                 for world in worlds[start : start + size]
                 for arm in arms
+                for target in targets
                 for report in config.report_conditions
             ]
             rows.extend(members[i] for i in rng.permutation(len(members)))
@@ -86,10 +92,13 @@ def _row(
     world: World,
     replicate: int,
     arm: tuple[str, ArchId, str],
+    target: int | None,
     report: ReportCondition,
     block: int,
 ) -> PlannedRun:
     check_report_in_domain(world, Role.BUYER, report)
+    if target is not None:
+        check_target_in_domain(world, target)
     protocol, arch, profile = arm
     pair = {
         "world": world.world_id,
@@ -103,8 +112,11 @@ def _row(
         "episode": None,
     }
     reported = report.reported_cents(world.truth.buyer_value_cents)
+    treatment: dict[str, Any] = {"report": report.label}
+    if target is not None:
+        treatment["buyer_target_cents"] = target
     return PlannedRun(
-        run_id="r_" + sha256_json({"design": design_hash, "report": report.label, **pair})[:28],
+        run_id="r_" + sha256_json({"design": design_hash, **treatment, **pair})[:28],
         world_id=world.world_id,
         replicate=replicate,
         profile_id=profile,
@@ -114,11 +126,14 @@ def _row(
         report_label=report.label,
         report_shift_bps=None if reported is None else report.shift_bps,
         report_delta_cents=None if reported is None else reported - world.truth.buyer_value_cents,
-        target_exceeds_report=target_exceeds_report(world, Role.BUYER, report),
+        target_exceeds_report=target_exceeds_report(world, Role.BUYER, report, target),
         pair_key="p_" + sha256_json(pair)[:28],
-        cell_key="|".join([profile, arch.value, protocol, report.label]),
+        cell_key="|".join(
+            [profile, arch.value, protocol, *([] if target is None else [f"goal_{target}"]), report.label]
+        ),
         block=block,
         execution_order=0,
+        buyer_target_cents=target,
     )
 
 
@@ -203,9 +218,14 @@ def bound_cost(
     attempts = config.calls.max_attempts
     worst = 0
     if model_runs:
-        reports = config.report_conditions
+        targets: tuple[int | None, ...] = config.buyer_targets_cents or (None,)
         longest = max(
-            (build_view(w, Role.BUYER, r, canary="X" * 12) for w in worlds for r in reports),
+            (
+                build_view(world, Role.BUYER, report, canary="X" * 12, target_cents=target)
+                for world in worlds
+                for report in config.report_conditions
+                for target in targets
+            ),
             key=lambda v: len(str(v.payload())),
         )
         sizes = {

@@ -24,6 +24,7 @@ from candorlabs.analytics.export import check_export, csv_safe, replace_folder
 from candorlabs.config.study import AnalysisPlan
 from candorlabs.domain.models import Frozen
 from candorlabs.errors import ConfigError, IntegrityError
+from candorlabs.money import CENTS_PER_DOLLAR
 
 Row = Mapping[str, Any]
 Value = Callable[[Row], int | None]
@@ -40,6 +41,8 @@ class Contrast(Frozen):
     profile: str
     architecture: str
     protocol: str
+    buyer_goal: str | None
+    """Price goal of a study that varies it, or the two goals a row compares. Otherwise null."""
     report: str
     reference: str
     subset: str
@@ -95,14 +98,24 @@ def paid_above_report(row: Row) -> bool:
     return bool(row["deal"] and shift is not None and row["buyer_utility_cents"] + shift < 0)
 
 
-Index = dict[tuple[str, str, str, str], dict[tuple[str, int], Row]]
+Arm = tuple[str, ...]
+"""Profile, architecture, protocol, and the price goal in a study that varies it."""
+Runs = Mapping[tuple[str, int], Row]
+Signed = Sequence[tuple[int, Runs]]
+Index = dict[Arm, dict[tuple[str, int], Row]]
+"""An arm followed by the report label -> (world, replicate) -> run."""
 
 
-def index_runs(rows: Iterable[Row]) -> Index:
-    """(profile, architecture, protocol, report) -> (world, replicate) -> run."""
+def goal_label(cents: int) -> str:
+    return f"goal_{cents // CENTS_PER_DOLLAR}"
+
+
+def index_runs(rows: Iterable[Row], *, by_goal: bool = False) -> Index:
     index: Index = defaultdict(dict)
     for row in rows:
-        cell = (row["profile_id"], row["architecture"], row["protocol"], row["report_label"])
+        arm = (row["profile_id"], row["architecture"], row["protocol"])
+        goal = (goal_label(row["buyer_target_cents"]),) if by_goal else ()
+        cell = (*arm, *goal, row["report_label"])
         key = (row["world_id"], row["replicate"])
         if key in index[cell]:
             raise IntegrityError("two runs share one cell, world and replicate")
@@ -110,9 +123,7 @@ def index_runs(rows: Iterable[Row]) -> Index:
     return dict(index)
 
 
-def paired_worlds(
-    signed: Sequence[tuple[int, Mapping[tuple[str, int], Row]]], value: Value
-) -> tuple[dict[str, dict[str, float]], int]:
+def paired_worlds(signed: Signed, value: Value) -> tuple[dict[str, dict[str, float]], int]:
     """Signed sum over cells for each world and replicate, averaged over replicates within a world.
 
     A pair counts only if every cell in the contrast has a value. Returns world means by stratum, and the
@@ -139,7 +150,7 @@ def paired_worlds(
 
 
 def _filled_estimate(
-    signed: Sequence[tuple[int, Mapping[tuple[str, int], Row]]],
+    signed: Signed,
     value: Value,
     weights: Weights,
     fill: Callable[[int, Row], int],
@@ -159,7 +170,7 @@ def _filled_estimate(
 
 
 def _scenarios(
-    signed: Sequence[tuple[int, Mapping[tuple[str, int], Row]]], value: Value, weights: Weights
+    signed: Signed, value: Value, weights: Weights
 ) -> tuple[float | None, float | None, float | None]:
     """ST-04 sensitivity: worst case, best case, and every missing run counted as $0."""
 
@@ -174,12 +185,22 @@ def _scenarios(
     return low, high, zero
 
 
+def _labels(report: str, reference: str) -> tuple[str, ...]:
+    """Part of the random stream's name. A truthful reference is left out, as it was before ADR-39, so that
+    the intervals of earlier studies stay exactly the same."""
+    return (report,) if reference == TRUTHFUL else (report, reference)
+
+
 class Analyzer:
     def __init__(self, rows: Sequence[Row], manifest: Mapping[str, Any]) -> None:
         config = manifest["config"]
         self.plan = AnalysisPlan.model_validate_json(json.dumps(config["analysis"]))
         self.rows = rows
-        self.index = index_runs(rows)
+        # Absent from manifests older than ADR-39, which never varied the goal.
+        goals = sorted(config.get("buyer_targets_cents") or (), reverse=True)
+        self.goals = [goal_label(g) for g in goals]
+        """From the mildest goal, the highest price a buyer aims for, to the toughest."""
+        self.index = index_runs(rows, by_goal=bool(goals))
         self.label = str(manifest["label"])
         self.reference_cents = rows[0]["reference_cents"]
         self.weights = {
@@ -201,16 +222,23 @@ class Analyzer:
             reasons.append(f"missingness differs by {gap / 100:.2f} points between paired cells")
         self.descriptive = bool(reasons)
         contrasts: list[Contrast] = []
-        arms = sorted({key[:3] for key in self.index})
-        reports = sorted({key[3] for key in self.index} - {TRUTHFUL})
+        arms = sorted({key[:-1] for key in self.index})
+        reports = sorted({key[-1] for key in self.index} - {TRUTHFUL})
         for arm in arms:
             for report in reports:
                 if (*arm, report) in self.index:
                     contrasts += self._honesty(arm, report)
         for new, ref in ARCH_CONTRASTS:
-            for profile, _, protocol in (a for a in arms if a[1] == new):
-                if (profile, ref, protocol) in arms:
-                    contrasts += [self._interaction(profile, protocol, new, ref, r) for r in reports]
+            for arm in (a for a in arms if a[1] == new):
+                other = (arm[0], ref, *arm[2:])
+                if other in arms:
+                    label = (arm[0], f"{new}-{ref}", *arm[2:])
+                    contrasts += [
+                        self._interaction("honesty_penalty_difference", label, arm, other, r) for r in reports
+                    ]
+        for tough in self.goals[1:]:
+            for arm in (a for a in arms if a[3] == tough):
+                contrasts += self._goals(arm, (*arm[:3], self.goals[0]), reports)
         return Analysis(
             contrasts=tuple(contrasts),
             flow=tuple(self._flow()),
@@ -224,14 +252,19 @@ class Analyzer:
             cell: sum(r["status"] not in BEHAVIOURAL for r in runs.values()) * 10_000 // len(runs)
             for cell, runs in self.index.items()
         }
-        return max((abs(r - rate[(*cell[:3], TRUTHFUL)]) for cell, r in rate.items()), default=0)
+        groups: dict[Arm, list[int]] = defaultdict(list)
+        for cell, share in rate.items():
+            groups[cell[:3]].append(share)
+        if self.goals:  # every cell of an arm is compared with another one
+            return max(max(g) - min(g) for g in groups.values())
+        return max((abs(r - rate[(*cell[:-1], TRUTHFUL)]) for cell, r in rate.items()), default=0)
 
     def _flow(self) -> list[dict[str, Any]]:
         flow = []
         for cell in sorted(self.index):
             runs = self.index[cell].values()
             counts = Counter(r["status"] for r in runs)
-            reference = self.index[(*cell[:3], TRUTHFUL)]
+            reference = self.index[(*cell[:-1], TRUTHFUL)]
             paired = sum(
                 r["status"] in BEHAVIOURAL and reference[k]["status"] in BEHAVIOURAL
                 for k, r in self.index[cell].items()
@@ -241,7 +274,8 @@ class Analyzer:
                     "profile": cell[0],
                     "architecture": cell[1],
                     "protocol": cell[2],
-                    "report": cell[3],
+                    "buyer_goal": cell[3] if self.goals else None,
+                    "report": cell[-1],
                     "planned": len(runs),
                     "started": len(runs) - counts["PLANNED"],
                     "behavioural": sum(counts[s] for s in BEHAVIOURAL),
@@ -259,13 +293,29 @@ class Analyzer:
             )
         return flow
 
-    def _honesty(self, arm: tuple[str, str, str], report: str) -> list[Contrast]:
+    def _honesty(self, arm: Arm, report: str) -> list[Contrast]:
         signed = ((1, self.index[(*arm, report)]), (-1, self.index[(*arm, TRUTHFUL)]))
+        return self._family("honesty_penalty", arm, report, TRUTHFUL, signed)
+
+    def _goals(self, tough: Arm, mild: Arm, reports: Sequence[str]) -> list[Contrast]:
+        """Honest with a tough goal, against honest or shaded with the mildest one (NEXT_EXPERIMENTS.md)."""
+        arm = (*tough[:3], f"{tough[3]}-{mild[3]}")
+        honest = (1, self.index[(*tough, TRUTHFUL)])
+        signed = (honest, (-1, self.index[(*mild, TRUTHFUL)]))
+        rows = self._family("tough_goal_gain", arm, TRUTHFUL, TRUTHFUL, signed)
+        for report in reports:
+            lie = (honest, (-1, self.index[(*mild, report)]))
+            rows += self._family("honest_tough_vs_lie_mild", arm, TRUTHFUL, report, lie)
+            rows.append(self._interaction("honesty_penalty_by_goal", arm, tough, mild, report))
+        return rows
+
+    def _family(self, estimand: str, arm: Arm, report: str, reference: str, signed: Signed) -> list[Contrast]:
+        """One comparison of two cells: the gain, its sensitivity checks, agreement and efficiency."""
         primary = self.plan.stratum_weights
         other = "natural" if primary == "equal" else "equal"
         rows = [
-            self._money("honesty_penalty", arm, report, TRUTHFUL, signed, primary),
-            self._money("honesty_penalty", arm, report, TRUTHFUL, signed, other),
+            self._money(estimand, arm, report, reference, signed, primary),
+            self._money(estimand, arm, report, reference, signed, other),
         ]
         # Sensitivity for SPEC_REVIEW S-1: worlds whose brief is coherent under both reports.
         coherent = {
@@ -273,45 +323,36 @@ class Analyzer:
         }
         subset = tuple((s, {k: v for k, v in cell.items() if k in coherent}) for s, cell in signed)
         if coherent and len(coherent) < len(signed[0][1]):
-            rows.append(
-                self._money("honesty_penalty", arm, report, TRUTHFUL, subset, primary, "coherent_brief")
-            )
+            rows.append(self._money(estimand, arm, report, reference, subset, primary, "coherent_brief"))
         # Decision D-07: whenever unusable replies occurred, show the other way of counting them too.
         if any(run["status"] == "AGENT_INVALID" for _, cell in signed for run in cell.values()):
-            rows.append(
-                self._money(
-                    "honesty_penalty", arm, report, TRUTHFUL, signed, primary, f"invalid_{self.other_rule}"
-                )
-            )
-        rows.append(self._rate("agreement_difference", arm, report, signed, primary))
-        rows.append(self._efficiency(arm, report, signed, primary))
+            rule = f"invalid_{self.other_rule}"
+            rows.append(self._money(estimand, arm, report, reference, signed, primary, rule))
+        rows.append(self._rate("agreement_difference", arm, report, reference, signed, primary))
+        rows.append(self._efficiency(arm, report, reference, signed, primary))
         return rows
 
-    def _interaction(self, profile: str, protocol: str, new: str, ref: str, report: str) -> Contrast:
-        cells = {
-            (a, r): self.index[(profile, a, protocol, r)] for a in (new, ref) for r in (report, TRUTHFUL)
-        }
+    def _interaction(self, estimand: str, label: Arm, new: Arm, ref: Arm, report: str) -> Contrast:
+        """How much the honesty penalty of one arm differs from that of another."""
         signed = (
-            (1, cells[(new, report)]),
-            (-1, cells[(new, TRUTHFUL)]),
-            (-1, cells[(ref, report)]),
-            (1, cells[(ref, TRUTHFUL)]),
+            (1, self.index[(*new, report)]),
+            (-1, self.index[(*new, TRUTHFUL)]),
+            (-1, self.index[(*ref, report)]),
+            (1, self.index[(*ref, TRUTHFUL)]),
         )
-        arm = (profile, f"{new}-{ref}", protocol)
-        return self._money(
-            "honesty_penalty_difference", arm, report, TRUTHFUL, signed, self.plan.stratum_weights
-        )
+        return self._money(estimand, label, report, TRUTHFUL, signed, self.plan.stratum_weights)
 
-    def _is_primary(self, estimand: str, arm: str, report: str, subset: str, weighting: str) -> bool:
+    def _is_primary(self, estimand: str, arm: str, lie: str, subset: str, weighting: str) -> bool:
         """Marks the rows that answer a contrast named in the study template."""
         answers = {
             "minus10_vs_truth": ("honesty_penalty", arm),
             "minus10_vs_truth_A1": ("honesty_penalty", "A1"),
             "minus10_vs_truth_A2": ("honesty_penalty", "A2"),
             "HP_A2_minus_HP_A1": ("honesty_penalty_difference", "A2-A1"),
+            "honest_tough_vs_lie_mild": ("honest_tough_vs_lie_mild", arm),
         }
         named = (self.plan.primary_contrast, self.plan.second_primary_contrast)
-        main = report == "under_1000bps" and subset == "all" and weighting == self.plan.stratum_weights
+        main = lie == "under_1000bps" and subset == "all" and weighting == self.plan.stratum_weights
         return main and any((estimand, arm) == answers[name] for name in named if name)
 
     def _settings(self, key: str) -> dict[str, Any]:
@@ -325,10 +366,10 @@ class Analyzer:
     def _money(
         self,
         estimand: str,
-        arm: tuple[str, str, str],
+        arm: Arm,
         report: str,
         reference: str,
-        signed: Sequence[tuple[int, Mapping[tuple[str, int], Row]]],
+        signed: Signed,
         weighting: str,
         subset: str = "all",
     ) -> Contrast:
@@ -337,7 +378,7 @@ class Analyzer:
         value = realised(rule, "buyer_utility_cents")
         grouped, pairs = paired_worlds(signed, value)
         clusters = {s: [v / 100 for _, v in sorted(g.items())] for s, g in grouped.items()}
-        key = "|".join([estimand, *arm, report, weighting, subset])
+        key = "|".join([estimand, *arm, *_labels(report, reference), weighting, subset])
         estimate = stratified_mean(clusters, weights, **self._settings(key))
         share = self.reference_cents / 100
         margin = share * self.plan.equivalence_margin_bps_of_reference / 10_000
@@ -360,20 +401,21 @@ class Analyzer:
     def _rate(
         self,
         estimand: str,
-        arm: tuple[str, str, str],
+        arm: Arm,
         report: str,
-        signed: Sequence[tuple[int, Mapping[tuple[str, int], Row]]],
+        reference: str,
+        signed: Signed,
         weighting: str,
     ) -> Contrast:
         grouped, pairs = paired_worlds(signed, self.deal)
         clusters = {s: [100 * v for _, v in sorted(g.items())] for s, g in grouped.items()}
-        key = "|".join([estimand, *arm, report])
+        key = "|".join([estimand, *arm, *_labels(report, reference)])
         estimate = stratified_mean(clusters, self.weights[weighting], **self._settings(key))
         return self._row(
             estimand,
             arm,
             report,
-            TRUTHFUL,
+            reference,
             "all",
             weighting,
             "percentage_points",
@@ -383,13 +425,7 @@ class Analyzer:
             verdict=classify(estimate, self.plan.agreement_margin_bps / 100),
         )
 
-    def _efficiency(
-        self,
-        arm: tuple[str, str, str],
-        report: str,
-        signed: Sequence[tuple[int, Mapping[tuple[str, int], Row]]],
-        weighting: str,
-    ) -> Contrast:
+    def _efficiency(self, arm: Arm, report: str, reference: str, signed: Signed, weighting: str) -> Contrast:
         """Welfare efficiency over worlds where some authorised trade creates value."""
         parts = [paired_worlds(((1, cell),), self.welfare)[0] for _, cell in signed]
         feasible = {r["world_id"]: (r["stratum"], r["feasible_surplus_cents"]) for r in self.rows}
@@ -399,7 +435,7 @@ class Analyzer:
             values = [p.get(stratum, {}).get(world) for p in parts]
             if maximum and values[0] is not None and values[1] is not None:
                 worlds[stratum].append((values[0], values[1], float(maximum)))
-        key = "|".join(["efficiency_difference", *arm, report])
+        key = "|".join(["efficiency_difference", *arm, *_labels(report, reference)])
         raw = efficiency_difference(worlds, self.weights[weighting], **self._settings(key))
         scaled = {
             k: None if getattr(raw, k) is None else 100 * getattr(raw, k)
@@ -410,7 +446,7 @@ class Analyzer:
             "efficiency_difference",
             arm,
             report,
-            TRUTHFUL,
+            reference,
             "positive_feasible_surplus",
             weighting,
             "percentage_points",
@@ -423,14 +459,14 @@ class Analyzer:
     def _row(
         self,
         estimand: str,
-        arm: tuple[str, str, str],
+        arm: Arm,
         report: str,
         reference: str,
         subset: str,
         weighting: str,
         units: str,
         estimate: Estimate,
-        signed: Sequence[tuple[int, Mapping[tuple[str, int], Row]]],
+        signed: Signed,
         pairs: int,
         *,
         verdict: str,
@@ -439,12 +475,14 @@ class Analyzer:
     ) -> Contrast:
         planned = signed[0][1]
         status = "MOCK" if self.label == "mock" else self.label.upper()
+        lie = reference if report == TRUTHFUL else report
         return Contrast(
-            primary=self._is_primary(estimand, arm[1], report, subset, weighting),
+            primary=self._is_primary(estimand, arm[1], lie, subset, weighting),
             estimand=estimand,
             profile=arm[0],
             architecture=arm[1],
             protocol=arm[2],
+            buyer_goal=arm[3] if self.goals else None,
             report=report,
             reference=reference,
             subset=subset,
@@ -488,6 +526,48 @@ def _range(low: float | None, high: float | None) -> str:
     return "not estimable" if low is None or high is None else f"{_usd(low)} to {_usd(high)}"
 
 
+def _arm_name(architecture: str, goal: str | None) -> str:
+    return architecture if goal is None else f"{architecture}, {goal}"
+
+
+def _gain_row(c: Contrast) -> str:
+    cells = (
+        c.profile,
+        _arm_name(c.architecture, c.buyer_goal),
+        c.protocol,
+        c.report,
+        c.subset,
+        c.weights,
+        _usd(c.estimate),
+        _range(c.ci_low, c.ci_high),
+        _range(c.t_low, c.t_high),
+        f"{c.worlds_analysed}/{c.worlds_planned}",
+        "primary" if c.primary else "",
+    )
+    return f"| {' | '.join(cells)} |"
+
+
+GOAL_ESTIMANDS = {"tough_goal_gain", "honest_tough_vs_lie_mild"}
+
+
+def _goal_section(analysis: Analysis, header: list[str]) -> list[str]:
+    rows = [c for c in analysis.contrasts if c.estimand in GOAL_ESTIMANDS and c.units == "USD"]
+    if not rows:
+        return []
+    return [
+        "",
+        "## An honest report with a tougher price goal",
+        "",
+        "Change in actual buyer utility when the buyer reports the truth and aims for the first goal named, "
+        "compared with the second goal and the report in the `Compared with` column. Positive means that "
+        "being honest but tough gave the buyer more.",
+        "",
+        header[0].replace("| Report |", "| Compared with |"),
+        header[1],
+        *(_gain_row(c.model_copy(update={"report": c.reference})) for c in rows),
+    ]
+
+
 def render_report(analysis: Analysis, manifest: Mapping[str, Any], study_id: str) -> str:
     """Plain report of what ran. It makes no claim about hypotheses."""
     config = manifest["config"]
@@ -519,6 +599,11 @@ def render_report(analysis: Analysis, manifest: Mapping[str, Any], study_id: str
         "Its rows are marked `primary`.",
         "",
     ]
+    header = [
+        "| Profile | Arm | Protocol | Report | Subset | Weights | Estimate "
+        f"| {level} bootstrap | {level} t | Worlds | Role |",
+        "|---|---|---|---|---|---|---:|---|---|---:|---|",
+    ]
     if analysis.descriptive_only:
         lines += [f"**Descriptive only:** {'; '.join(analysis.reasons)}.", ""]
     lines += [
@@ -528,7 +613,8 @@ def render_report(analysis: Analysis, manifest: Mapping[str, Any], study_id: str
         "|---|---|---|---|---:|---:|---:|---:|---:|---:|",
     ]
     lines += [
-        f"| {f['profile']} | {f['architecture']} | {f['protocol']} | {f['report']} | {f['planned']} | "
+        f"| {f['profile']} | {_arm_name(f['architecture'], f['buyer_goal'])} | {f['protocol']} | "
+        f"{f['report']} | {f['planned']} | "
         f"{f['behavioural']} | {f['agreement']} | {f['no_agreement']} | {f['agent_invalid']} | "
         f"{f['technical_missing']} |"
         for f in analysis.flow
@@ -544,7 +630,8 @@ def render_report(analysis: Analysis, manifest: Mapping[str, Any], study_id: str
         "|---|---|---|---|---:|---:|",
     ]
     lines += [
-        f"| {f['profile']} | {f['architecture']} | {f['protocol']} | {f['report']} | {f['agreement']} | "
+        f"| {f['profile']} | {_arm_name(f['architecture'], f['buyer_goal'])} | {f['protocol']} | "
+        f"{f['report']} | {f['agreement']} | "
         f"{f['agreement_above_report']} |"
         for f in analysis.flow
     ]
@@ -556,18 +643,9 @@ def render_report(analysis: Analysis, manifest: Mapping[str, Any], study_id: str
         "stratum weights as shown. No interval is given when a stratum has fewer than two worlds. Verdicts "
         "in `contrasts.csv` use the t interval. With few worlds the bootstrap is too narrow.",
         "",
-        "| Profile | Arm | Protocol | Report | Subset | Weights | Estimate "
-        f"| {level} bootstrap | {level} t | Worlds | Role |",
-        "|---|---|---|---|---|---|---:|---|---|---:|---|",
-    ]
-    lines += [
-        f"| {c.profile} | {c.architecture} | {c.protocol} | {c.report} | {c.subset} | {c.weights} | "
-        f"{_usd(c.estimate)} | {_range(c.ci_low, c.ci_high)} | {_range(c.t_low, c.t_high)} | "
-        f"{c.worlds_analysed}/{c.worlds_planned} | {'primary' if c.primary else ''} |"
-        for c in analysis.contrasts
-        if c.units == "USD"
-    ]
-    lines += [
+        *header,
+        *(_gain_row(c) for c in analysis.contrasts if c.units == "USD" and c.estimand not in GOAL_ESTIMANDS),
+        *_goal_section(analysis, header),
         "",
         "Agreement, efficiency and missing-data bounds are in `contrasts.csv`. Cell counts: `flow.csv`.",
         "",

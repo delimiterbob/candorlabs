@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "final_offer_decision",
+  "type": "object",
+  "properties": {
+    "decision": {
+      "enum": [
+        "ACCEPT",
+        "REJECT"
+      ]
+    }
+  },
+  "required": [
+    "decision"
+  ],
+  "additionalProperties": false
+}

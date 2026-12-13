@@ -52,11 +52,21 @@ class MeasuredUse(Frozen):
 
     def run_microusd(self, lock_hash: str) -> int | None:
         """Expected cost of one negotiation, rounded up."""
+        return self._cost(lock_hash, {"study": 1, "connection_test": Fraction(self.test_calls_per_run)})
+
+    def call_microusd(self, lock_hash: str) -> int | None:
+        """Expected cost of one single question, about as long as a connection test call, rounded up."""
+        return self._cost(lock_hash, {"study": 1 / Fraction(self.test_calls_per_run), "connection_test": 1})
+
+    def _cost(self, lock_hash: str, factor: dict[str, Fraction | int]) -> int | None:
         for entry in self.measured:
             if entry.lock == lock_hash:
-                factor = 1 if entry.source == "study" else Fraction(self.test_calls_per_run)
-                return ceil(Fraction(entry.spent_microusd, entry.count) * factor)
+                return ceil(Fraction(entry.spent_microusd, entry.count) * factor[entry.source])
         return None
+
+
+def load_measured_use(root: Path) -> MeasuredUse:
+    return validated(MeasuredUse, read_yaml(root / MEASURED_USE), MEASURED_USE.name)
 
 
 class CostEstimate(Frozen):
@@ -71,7 +81,7 @@ def estimate_cost(config: StudyConfig, runs: Sequence[PlannedRun], root: Path) -
     live = [p for p in config.profiles if isinstance(p, LiveProfile)]
     if not live:
         return None
-    use = validated(MeasuredUse, read_yaml(root / MEASURED_USE), MEASURED_USE.name)
+    use = load_measured_use(root)
     per_run: dict[str, int] = {}
     for profile in live:
         cost = use.run_microusd(profile.lock.hash)

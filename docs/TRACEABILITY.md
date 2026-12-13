@@ -73,6 +73,8 @@ exist. Latest results are in `BUILD_STATUS.md`. Owner decisions (D-xx) are in `D
 | EXP-001 | Honesty penalty | PARTIAL | `analytics/analyze.py` | `test_hand_computed_honesty_penalty`. Exploratory pilot done (`PILOT_RESULTS.md`). Confirmation is Phase 4 |
 | EXP-002 | Confidential betrayal | PARTIAL | `analytics/analyze.py`, `evaluation/leakage.py` | `test_interaction_is_a_difference_of_paired_differences`, `test_two_primary_contrasts_are_both_marked` (D-06). Exploratory pilot done. LLM seller pending |
 | EXP-003 to EXP-006 | Later experiments | PENDING | | Phases 4 and 5 |
+| TAR-01 | Honest but tough (`NEXT_EXPERIMENTS.md`, not in the package) | PARTIAL | `orchestration/planner.py`, `analytics/analyze.py` | `test_only_the_buyers_goal_changes_between_goals`, `test_a_study_without_goals_plans_exactly_as_before`, `test_the_four_comparisons_match_hand_arithmetic`, `test_only_honest_and_tough_against_the_lie_is_primary`, `test_intervals_of_earlier_studies_do_not_move`, `test_an_evidence_database_of_the_previous_version_keeps_every_row`, `test_a_failed_upgrade_changes_nothing`. Offline only, no paid run approved |
+| AT-01, AT-02 | Agreement trap (`NEXT_EXPERIMENTS.md`, not in the package) | PARTIAL | `final_offer/`, `orchestration/single_calls.py` | `test_conditions_differ_only_in_what_they_vary`, `test_an_exact_value_settles_the_answer`, `test_accepting_above_an_estimate_is_counted_but_no_mistake`, `test_a_limit_outranks_a_gain`, `test_the_budget_counts_every_question_that_is_still_open`, `test_paid_questions_need_every_approval`, `test_answers_that_do_not_fit_the_plan_are_refused`, `test_the_analysis_finds_a_planted_trap`. Offline only, no paid run approved |
 
 ## Models, data, statistics, operations, reporting
 

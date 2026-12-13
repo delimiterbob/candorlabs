@@ -6,6 +6,7 @@ import json
 import os
 import re
 import subprocess
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, Literal
 
@@ -96,10 +97,12 @@ def schema_rules(schema: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def load_schemas(root: Path) -> dict[str, dict[str, Any]]:
-    """Read the supplied schema files and refuse to run if code and contract have drifted apart."""
+def load_schemas(
+    root: Path, models: Mapping[str, type[Frozen]] = ACTION_SCHEMAS
+) -> dict[str, dict[str, Any]]:
+    """Read the schema files and refuse to run if code and contract have drifted apart."""
     result = {}
-    for schema_id, model in ACTION_SCHEMAS.items():
+    for schema_id, model in models.items():
         stored = json.loads((root / "schemas" / f"{schema_id}.json").read_text(encoding="utf-8"))
         if schema_rules(stored) != schema_rules(model.model_json_schema()):
             raise ConfigError(f"schema {schema_id} does not match the code; version it, do not edit in place")

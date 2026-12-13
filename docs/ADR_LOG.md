@@ -348,3 +348,35 @@ this rule for measured models (D-17). This is a deviation from OS-02, and OS-03 
 
 The connection test keeps the strict rule. Limits across several studies are not enforced by the program: the operator
 gives each study at most what the ones before it left over.
+
+## ADR-39 A price goal as a treatment
+
+`NEXT_EXPERIMENTS.md` compares an honest report that has a tough price goal with a lie that has a mild one. Until now
+the goal belonged to the world. A study can now list `buyer_targets_cents`, and every world is then run with each of them.
+
+- The goal replaces the world's own goal in the buyer's view and nowhere else. The seller never learns it.
+- All reports and goals of one world share a `pair_key`, because they are compared with each other.
+- The cell and the run ID contain the goal only in a study that lists goals. Everything else about older studies stays
+  the same: the pilot, read with this code, gives the same 360 rows and the same 62 contrasts.
+- P2 settles on the reports alone, so a study with goals cannot use it.
+- A goal off the price grid or outside the public range is refused, never adjusted.
+
+The database needs a new column in a table whose rows cannot be changed, so the table is rebuilt (version 4). The
+upgrade happens only through `init-db`, copies the old file first, and either completes or leaves everything as it was.
+
+## ADR-40 Single questions live beside the negotiation engine
+
+The agreement trap asks one question and gets one answer. It has no turns, no seller and no settlement. Forcing it into
+the negotiation engine would have meant empty fields and special cases in the code that the main results depend on.
+
+- `final_offer/` holds the design, the asking and the analysis. Its plan stores every text, case and question, and its
+  ID covers all of them.
+- `orchestration/single_calls.py` holds the record and the single paid call. The connection test uses the same code.
+- The record is an append-only file instead of the database. Every line is on disk before the next step. The analysis
+  first checks it against the plan: approval, budget, request IDs and the names the models answered with.
+- The rules for money are those of a study: each question reserves its worst case first, open questions count, and
+  a question that may have been billed keeps its full price. An interrupted question is asked again as a new attempt.
+- A technical failure is repeated up to three times. An unusable answer is never repeated: it is behaviour.
+- The progress display shows no answers, so nobody can stop a run because of what it seems to find.
+- The wording is versioned apart from the supplied prompts. It quotes the approved loyalty clause and, for the
+  condition `estimate`, the sentences every study used. The owner has not approved the other sentences yet.

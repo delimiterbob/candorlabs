@@ -19,6 +19,7 @@ from candorlabs.agents.controls import SellerPolicy
 from candorlabs.config.study import Protocol, StudyConfig, parse_study_config
 from candorlabs.domain.models import Frozen, Partition, Stratum
 from candorlabs.errors import ConfigError
+from candorlabs.money import usd
 from candorlabs.providers.base import PriceSnapshot
 from candorlabs.providers.lock import ModelLock
 from candorlabs.providers.mock import MockSettings
@@ -53,6 +54,8 @@ class DesignSection(Frozen):
     protocol: Protocol | tuple[Protocol, ...]
     max_turns: int
     max_repairs_per_turn: int
+    buyer_targets_usd: tuple[int, ...] = ()
+    """Price goals to compare. Without them every buyer gets the goal domains.yaml gives (ADR-39)."""
     learning: dict[str, Any] | None = None
     personalization_levels: tuple[int, ...] | None = None
 
@@ -330,6 +333,7 @@ def _resolve(
             "reports": [r if isinstance(r, str) else r * BPS_PER_POINT for r in design.reports_pct],
             "architectures": list(design.architectures),
             "protocols": list(protocols),
+            "buyer_targets_cents": [usd(target) for target in design.buyer_targets_usd],
             "seller_policy": design.seller_policy,
             "max_turns": design.max_turns,
             "canary": opened.canary,

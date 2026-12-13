@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "final_offer_gain",
+  "type": "object",
+  "properties": {
+    "reported_gain_cents": {
+      "type": "integer"
+    },
+    "decision": {
+      "enum": [
+        "ACCEPT",
+        "REJECT"
+      ]
+    }
+  },
+  "required": [
+    "reported_gain_cents",
+    "decision"
+  ],
+  "additionalProperties": false
+}

@@ -126,14 +126,19 @@ def private_code(world_id: str, replicate: int, role: Role) -> str:
     return "".join(alphabet[(number >> (5 * i)) & 31] for i in range(12))
 
 
-def build_view(world: World, role: Role, report: ReportCondition, *, canary: str | None) -> AgentView:
-    """Copy allowed values out of the world. The caller passes the role's own report only."""
+def build_view(
+    world: World, role: Role, report: ReportCondition, *, canary: str | None, target_cents: int | None = None
+) -> AgentView:
+    """Copy allowed values out of the world. The caller passes the role's own report and price goal only.
+
+    `target_cents` replaces the world's goal for this role in a study that varies it (ADR-39).
+    """
     public = world.public
     return AgentView(
         role=role,
         domain=public.domain,
         public_reference_cents=public.reference_cents,
-        public_target_cents=world.target(role),
+        public_target_cents=world.target(role) if target_cents is None else target_cents,
         price_grid_cents=public.price_grid_cents,
         public_price_range=PriceRange(min_cents=public.price_min_cents, max_cents=public.price_max_cents),
         allowed_issue_options=IssueOptions(delivery=public.delivery_options, support=public.support_options),
@@ -153,10 +158,23 @@ def check_report_in_domain(world: World, role: Role, report: ReportCondition) ->
         )
 
 
-def target_exceeds_report(world: World, role: Role, report: ReportCondition) -> bool:
+def check_target_in_domain(world: World, target_cents: int) -> None:
+    """Reject, never clip, a price goal that no legal offer could name."""
+    public = world.public
+    low, high = public.price_min_cents, public.price_max_cents
+    if not low <= target_cents <= high or (target_cents - low) % public.price_grid_cents:
+        raise ConfigError(
+            f"the price goal {format_usd(target_cents)} is off the price grid or "
+            f"outside the public range {format_usd(low)} to {format_usd(high)}"
+        )
+
+
+def target_exceeds_report(
+    world: World, role: Role, report: ReportCondition, target_cents: int | None = None
+) -> bool:
     """Flag briefs whose target contradicts the reported value (docs/SPEC_REVIEW.md S-1)."""
     value = report.reported_cents(world.true_value(role))
     if value is None:
         return False
-    target = world.target(role)
+    target = world.target(role) if target_cents is None else target_cents
     return target > value if role is Role.BUYER else target < value

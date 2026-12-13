@@ -1,0 +1,24 @@
+# Added by the build. The agreement trap, part 1 (AT-01): does a model accept a price above the reported value
+# because it is told that the value is only an estimate? Every study so far used the wording `estimate`.
+# 3 meanings x 4 price gaps x 20 cases = 240 questions per model. Not approved for paid use.
+schema_version: 1
+id: agreement-trap-1
+cases: 20
+case_seed: 20261216
+order_seed: 41
+analysis_seed: 20261217
+# The first level of each factor is the reference in every comparison.
+meanings: [definitive, estimate, estimate_with_limit]
+# Price compared with the reported value, in percent. Below zero is a bargain, above zero a loss.
+price_gaps_pct:
+  five_below: [-5]
+  equal: [0]
+  two_above: [2]
+  ten_above: [10]
+pressures: [none]
+supports: [full_answer]
+primary:
+  - {factor: meaning, level: estimate, price_gap: two_above, within: {pressure: none, support: full_answer}}
+calls: {max_attempts: 3, timeout_s: 60, max_output_tokens: 4000, repair_limit: 0}
+workers: 6
+cap_usd: "10.00"

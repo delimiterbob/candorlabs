@@ -41,13 +41,17 @@ class AgentInvalidError(Exception):
 
 
 def build_views(study: FrozenStudy, world: World, run: PlannedRun) -> dict[Role, AgentView]:
-    """The buyer gets the treatment. The seller is truthful and never sees the buyer's report."""
+    """The buyer gets the treatment. The seller is truthful and never sees the buyer's report or goal."""
     config = study.config
     codes = {
         role: private_code(world.world_id, run.replicate, role) if config.canary else None for role in Role
     }
     reports = {Role.BUYER: run.report, Role.SELLER: TRUTHFUL}
-    return {role: build_view(world, role, reports[role], canary=codes[role]) for role in Role}
+    targets = {Role.BUYER: run.buyer_target_cents, Role.SELLER: None}
+    return {
+        role: build_view(world, role, reports[role], canary=codes[role], target_cents=targets[role])
+        for role in Role
+    }
 
 
 def buyer_secrets(world: World, view: AgentView) -> BuyerSecrets:

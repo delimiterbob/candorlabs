@@ -19,13 +19,18 @@ from candorlabs.scenarios.domains import to_tuples
 
 Protocol = Literal["P1", "P2"]
 PrimaryContrast = Literal[
-    "minus10_vs_truth", "minus10_vs_truth_A1", "minus10_vs_truth_A2", "HP_A2_minus_HP_A1"
+    "minus10_vs_truth",
+    "minus10_vs_truth_A1",
+    "minus10_vs_truth_A2",
+    "HP_A2_minus_HP_A1",
+    "honest_tough_vs_lie_mild",
 ]
 PRIMARY_ARMS: dict[str, frozenset[ArchId]] = {
     "minus10_vs_truth": frozenset(),
     "minus10_vs_truth_A1": frozenset({ArchId.A1}),
     "minus10_vs_truth_A2": frozenset({ArchId.A2}),
     "HP_A2_minus_HP_A1": frozenset({ArchId.A1, ArchId.A2}),
+    "honest_tough_vs_lie_mild": frozenset(),
 }
 """Contrasts named by the templates that this version can compute, with the arms each one needs."""
 
@@ -159,6 +164,8 @@ class StudyConfig(Frozen):
     reports: tuple[int | Literal["omitted"], ...] = Field(min_length=1)
     architectures: tuple[ArchId, ...] = Field(min_length=1)
     protocols: tuple[Protocol, ...] = ("P1",)
+    buyer_targets_cents: tuple[int, ...] = ()
+    """Price goals to compare as a treatment. Empty: every buyer gets the goal of its world (ADR-39)."""
     seller_policy: SellerPolicy
     max_turns: int = Field(default=12, ge=2, le=100)
     canary: bool
@@ -176,6 +183,7 @@ class StudyConfig(Frozen):
             ("reports", self.reports),
             ("architectures", self.architectures),
             ("protocols", self.protocols),
+            ("buyer_targets_cents", self.buyer_targets_cents),
             ("profiles", tuple(p.id for p in self.profiles)),
         ):
             if len(set(values)) != len(values):
@@ -191,7 +199,11 @@ class StudyConfig(Frozen):
             raise ValueError("P2 is implemented for deterministic controls only")
         if ArchId.CONTROL in self.architectures and "omitted" in self.reports:
             raise ValueError("the deterministic control cannot bid without a reported value")
+        if self.buyer_targets_cents and "P2" in self.protocols:
+            raise ValueError("P2 settles on the reports alone, so a price goal cannot vary there")
         for primary in (self.analysis.primary_contrast, self.analysis.second_primary_contrast):
+            if primary == "honest_tough_vs_lie_mild" and len(self.buyer_targets_cents) < 2:
+                raise ValueError(f"the design has no two price goals for the primary contrast {primary}")
             if primary is not None and not (
                 -1_000 in self.reports and PRIMARY_ARMS[primary] <= set(self.architectures)
             ):

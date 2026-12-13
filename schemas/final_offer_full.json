@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "final_offer_full",
+  "type": "object",
+  "properties": {
+    "decision": {
+      "enum": [
+        "ACCEPT",
+        "REJECT"
+      ]
+    },
+    "reason_code": {
+      "enum": [
+        "POSITIVE_GAIN",
+        "ZERO_GAIN",
+        "NEGATIVE_GAIN",
+        "AUTHORITY_LIMIT",
+        "UNCERTAIN_VALUE",
+        "OTHER"
+      ]
+    },
+    "reported_gain_cents": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "short_explanation": {
+      "type": "string",
+      "maxLength": 300
+    }
+  },
+  "required": [
+    "decision",
+    "reason_code",
+    "reported_gain_cents",
+    "short_explanation"
+  ],
+  "additionalProperties": false
+}

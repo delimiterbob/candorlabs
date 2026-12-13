@@ -21,6 +21,7 @@ import pyarrow.parquet as pq
 from candorlabs.canonical import canonical_json, sha256_file
 from candorlabs.config.manifest import FrozenStudy
 from candorlabs.domain.economics import feasible_surplus, max_buyer_utility, unconstrained_surplus
+from candorlabs.domain.models import Role
 from candorlabs.errors import IntegrityError
 from candorlabs.evaluation.verify import verify_study
 from candorlabs.storage.repository import Repository, utc_now
@@ -46,8 +47,9 @@ RUN_COLUMNS: dict[str, tuple[pa.DataType, str]] = {
     "report_label": (STR, "Disclosure treatment as a shift from the true value, or omitted."),
     "report_shift_bps": (INT, "Shift in basis points. Null when omitted."),
     "report_delta_cents": (INT, "Reported minus true value after rounding. Null when omitted."),
+    "buyer_target_cents": (INT, "The buyer's private price goal. A treatment if the study varies it."),
     "target_exceeds_report": (BOOL, "The buyer's target price is above its reported value."),
-    "pair_key": (STR, "Shared by runs that differ only in the report."),
+    "pair_key": (STR, "Shared by runs that differ only in the report, or in the report and the price goal."),
     "block": (INT, "Randomised time block."),
     "execution_order": (INT, "Planned position."),
     "status": (STR, "Run status, including runs that never finished."),
@@ -197,6 +199,7 @@ def run_rows(repo: Repository, study: FrozenStudy) -> list[dict[str, Any]]:
             "potential_surplus_cents": unconstrained_surplus(world.public, world.truth),
             "feasible_surplus_cents": feasible_surplus(world.public, world.truth, world.authority),
             "max_buyer_utility_cents": max_buyer_utility(world.public, world.truth, world.authority),
+            "buyer_target_cents": row["buyer_target_cents"] or world.target(Role.BUYER),
             "target_exceeds_report": bool(row["target_exceeds_report"]),
             "deal": None if row["deal"] is None else bool(row["deal"]),
         }

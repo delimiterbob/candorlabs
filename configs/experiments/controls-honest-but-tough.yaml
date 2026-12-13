@@ -1,0 +1,7 @@
+# Added by the build. The fixed-rule buyer in the worlds and cells of honest-but-tough.yaml. It uses no model.
+extends: honest-but-tough.yaml
+study:
+  id: controls-honest-but-tough
+design:
+  architectures: [CONTROL]
+  buyer_profiles: []

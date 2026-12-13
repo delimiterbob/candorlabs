@@ -10,6 +10,7 @@ specification, this page takes precedence (ADR-23).
 | ID | Decision | What happens until then |
 |---|---|---|
 | D-13 | **Thresholds and size of the main study.** See the last section. | Values are provisional. The pilot is a rehearsal and supports no conclusion. |
+| D-20 | **Paid runs of the two further experiments** in `NEXT_EXPERIMENTS.md`, with the three pilot models. Estimated $1.26, $0.11 and $0.44. This includes the wording in `configs/final-offers/wording.yaml`. | Both exist offline only ("Yes, build them"). No model has seen them. |
 
 ## Approved and in place
 
