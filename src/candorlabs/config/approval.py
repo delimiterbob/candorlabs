@@ -23,6 +23,8 @@ LIVE_SWITCH = "CANDORLABS_LIVE_ENABLED"
 APPROVED_LOCKS = Path("configs") / "approved-locks.yaml"
 MAX_LOCK_AGE_DAYS = 14
 """Prices and limits older than this must be read again before a first paid call (MI-04)."""
+ESTIMATE_MARGIN = 2
+"""A study whose strict worst case exceeds the budget needs this many times its estimate (D-17)."""
 
 
 class ApprovedLock(Frozen):
@@ -52,8 +54,12 @@ def require_hash(given: str | None, actual: str, what: str) -> None:
         raise CapabilityError(f"--approve-hash does not name this {what}, so nothing was approved")
 
 
-def require_budget(max_cost_usd: str | None, worst_case: int, cap: int) -> int:
-    """The approved spend in micro-dollars: at most the frozen cap, at least the strict worst case (D-11)."""
+def require_budget(max_cost_usd: str | None, worst_case: int, cap: int, expected: int | None = None) -> int:
+    """The approved spend in micro-dollars, at most the frozen cap.
+
+    It must cover the strict worst case (D-11). If every model was measured, twice the estimate is enough
+    (D-17). Either way the ledger refuses any call that could pass the approved spend.
+    """
     if max_cost_usd is None:
         raise CapabilityError("live calls need --max-cost-usd with the approved budget")
     try:
@@ -62,8 +68,14 @@ def require_budget(max_cost_usd: str | None, worst_case: int, cap: int) -> int:
         raise ConfigError(f"--max-cost-usd: {error}") from None
     if approved > cap:
         raise BudgetError(f"--max-cost-usd is above the frozen cap of ${cap / 1e6:.2f}")
-    if worst_case > approved:
+    if worst_case <= approved:
+        return approved
+    if expected is None:
         raise BudgetError(f"the strict worst case of ${worst_case / 1e6:.2f} exceeds the approved budget")
+    if ESTIMATE_MARGIN * expected > approved:
+        raise BudgetError(
+            f"{ESTIMATE_MARGIN} times the estimate of ${expected / 1e6:.2f} exceeds the approved budget"
+        )
     return approved
 
 

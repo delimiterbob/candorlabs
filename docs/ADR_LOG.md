@@ -330,3 +330,21 @@ model at two settings could be pooled by mistake. The names in the pilot do not 
 
 The report and `flow.csv` now count deals at a price above the value the agent was told. The pilot prompted this
 measure, so it is secondary. Nothing else in the analysis changed: the pilot's 62 contrasts come out identical.
+
+## ADR-38 An estimate from measured use may open a study, the ledger still closes it
+
+OS-02 forbids a 360-run study if its conservative plan exceeds the approved budget. The strict worst case assumes that
+every turn is used, repaired and retried three times with maximal text. The pilot cost 1/79 of it. The owner replaced
+this rule for measured models (D-17). This is a deviation from OS-02, and OS-03 is unchanged.
+
+- `configs/measured-use.yaml` holds what each exact lock cost, with the ID of the study or test that shows it.
+- A model that was only tested is scaled by the mean ratio of the models measured both ways. The ratio is updated when
+  more models have been measured both ways. Nothing else about it may change.
+- The estimate is part of the plan and of its ID. If one model was never measured, there is no estimate and the strict
+  worst case decides.
+- A study may start if its strict worst case or twice its estimate fits `--max-cost-usd`.
+- Every call still reserves its own worst case first. A study that meets its limit pauses and can be resumed, but only
+  with a new approval.
+
+The connection test keeps the strict rule. Limits across several studies are not enforced by the program: the operator
+gives each study at most what the ones before it left over.

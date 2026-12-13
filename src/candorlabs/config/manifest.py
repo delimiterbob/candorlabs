@@ -16,6 +16,7 @@ from pydantic import TypeAdapter
 
 from candorlabs.canonical import canonical_json, sha256_json, sha256_text
 from candorlabs.config.assets import code_identity, load_prompts, load_schemas, project_root
+from candorlabs.config.measured import estimate_cost
 from candorlabs.config.study import LiveProfile, StudyConfig
 from candorlabs.domain.models import Frozen, Stratum, World
 from candorlabs.errors import ConfigError, IntegrityError
@@ -99,11 +100,13 @@ def freeze(config: StudyConfig, root: Path | None = None) -> FrozenStudy:
         "worlds": {"count": len(worlds), "hash": sha256_text(_lines(_dump_worlds(worlds)))},
     }
     runs = plan_runs(config, worlds, sha256_json(design))
+    estimate = estimate_cost(config, runs, root)
     body = {
         **design,
         "design_hash": sha256_json(design),
         "plan": {"count": len(runs), "hash": sha256_text(_lines(_dump_runs(runs)))},
         "cost_bound": bound_cost(config, worlds, runs, prompts.texts).model_dump(mode="json"),
+        "cost_estimate": None if estimate is None else estimate.model_dump(mode="json"),
     }
     return FrozenStudy(
         study_id=sha256_json(body),

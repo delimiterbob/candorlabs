@@ -1,6 +1,6 @@
 # Added by the build. Not part of the specification package.
 # The three pilot models with effort high instead of low, for step 2 of docs/EXPANSION_PROPOSAL.md.
-# The connection test of 2026-12-13 confirmed them. The owner has not approved a study with these locks.
+# The connection test of 2026-12-13 confirmed them, and the owner approved them the same day (D-19).
 schema_version: 1
 id: set-01-high
 per_profile_usd: "25.00"

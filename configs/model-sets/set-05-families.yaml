@@ -1,7 +1,7 @@
 # Added by the build. Not part of the specification package.
 # Three strong models from other families, chosen in docs/EXPANSION_PROPOSAL.md before any pilot outcome was read.
-# The connection test of 2026-12-13 (D-18) confirmed the names and added routed_version. No study can run with
-# these locks until the owner has approved them in this final form (configs/approved-locks.yaml).
+# The connection test of 2026-12-13 (D-18) confirmed the names and added routed_version. The owner
+# approved these exact locks the same day (D-19).
 schema_version: 1
 id: set-05-families
 # These three limits only leave room for the strict worst case. They are not a budget: that is the study limit.

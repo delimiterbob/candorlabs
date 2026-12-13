@@ -135,6 +135,7 @@ def plan(
             "primary_contrast": settings.analysis.primary_contrast,
             "target_exceeds_report_runs": sum(r.target_exceeds_report for r in study.runs),
             "cost_bound": study.body["cost_bound"],
+            "cost_estimate": study.body["cost_estimate"],
             "prompt_provenance": study.body["prompts"]["provenance"],
         }
     )
@@ -154,8 +155,12 @@ def _check_approval(study: FrozenStudy, given: str | None, max_cost: str | None,
     if not locks:
         raise CapabilityError("this plan has stand-ins only; run it with --mock")
     require_hash(given, study.study_id, "plan")
+    estimate = study.body.get("cost_estimate")
     approved = require_budget(
-        max_cost, study.body["cost_bound"]["worst_case_microusd"], study.config.limits.study_usd
+        max_cost,
+        study.body["cost_bound"]["worst_case_microusd"],
+        study.config.limits.study_usd,
+        estimate and estimate["expected_microusd"],
     )
     require_approved_locks(locks, project_root())
     if not started:

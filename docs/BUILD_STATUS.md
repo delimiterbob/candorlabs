@@ -15,7 +15,7 @@ fixed rules or scripted stand-ins unless a section says otherwise.
 | 2b Connections to Anthropic and OpenRouter | yes | yes | Fake replies and 12 real calls | |
 | 2b Approval step, model sets, connection test | yes | yes | yes | |
 | 3 Exploratory pilot | yes | yes | yes | |
-| Expansion, steps 1 and 2 | yes | yes | Connection tests; no study yet | D-17 |
+| Expansion, steps 1 and 2 | yes | yes | Connection tests; studies approved (D-19) | none |
 | 4 to 6 | yes | no | no | D-13 |
 
 Requirement-level status is in `TRACEABILITY.md`.
@@ -55,10 +55,10 @@ Run on 2026-12-13, Windows 11, Python 3.12.10, packages from `uv.lock`.
 
 | Check | Result |
 |---|---|
-| `pytest` | 660 passed, 1 deselected (the load test) |
+| `pytest` | 664 passed, 1 deselected (the load test) |
 | `pytest -m load`, before the rename, the decisions and the connections | 1 passed, 9 min 50 s: 10,008 mock negotiations, stopped and resumed at least 3 times, no lost run and no repeated call |
 | `ruff check`, `ruff format --check` | clean |
-| `mypy --strict` on `src/candorlabs` | no issues in 58 files |
+| `mypy --strict` on `src/candorlabs` | no issues in 59 files |
 | `uv lock --check` | up to date |
 | `uv sync --locked` in a fresh copy, before the connections | installs; lint and type checks clean; the tests did not run there, see below |
 
@@ -153,14 +153,14 @@ both are reported as `fits_cap: false`. Actual spend was zero.
 
 ### Do the tests catch defects?
 
-214 different bugs were planted one at a time in scratch copies, for example a wrong authority boundary, a leaked
+226 different bugs were planted one at a time in scratch copies, for example a wrong authority boundary, a leaked
 value, a released reservation and a dropped sign. 32 date from the first build and were planted again after the
 switch to the canonical files. 20 target the code written for that switch, 9 the code for the owner's decisions, and
 79 the connections and what they touch, 5 the check of service tiers (ADR-32), 56 the approval step, the model sets
-and the connection test, 4 the changes made after that test, and 9 the wider model sets. Each group was planted when its code
-was written and not again after later changes.
+and the connection test, 4 the changes made after that test, 9 the wider model sets, and 12 the cost rule of D-17.
+Each group was planted when its code was written and not again after later changes.
 
-Thirteen bugs got past the tests when first planted. From the earlier groups:
+Fourteen bugs got past the tests when first planted. From the earlier groups:
 
 - disclosures were not checked to come from the buyer,
 - accepting beyond one's own authority was not counted by any test,
@@ -181,9 +181,13 @@ From the approval step and the connection test:
 - nothing checked that the newest approval counts and not the first,
 - nothing checked that a call that timed out is never repeated.
 
-Tests were added for all thirteen, and a check of the API version to the code. Each bug is now caught. Another planted bug
-changed only the wording of a refusal and was left. A third showed that a condition was not needed, and it was removed. One more bug,
-joining lists in a study template instead of replacing them, stops the whole test suite from starting. This is a
+From the cost rule:
+
+- nothing checked that the plan of a real study carries its estimate.
+
+Tests were added for all fourteen, and a check of the API version to the code. Each bug is now caught. Another planted
+bug changed only the wording of a refusal and was left. A third showed that a condition was not needed, and it was
+removed. One more bug, joining lists in a study template instead of replacing them, stops the whole test suite from starting. This is a
 sample, not proof of absence.
 
 ## Not executed
@@ -215,8 +219,7 @@ sample, not proof of absence.
 
 ## What comes next
 
-1. Owner: decide on the cost rule and the studies of steps 1 and 2 (D-17, `EXPANSION_PROPOSAL.md`).
-2. Run them within the $30 the owner set.
-3. Use the measured spread to settle D-13, freeze the preregistration, and only then plan the main study.
+1. Run the seven studies of steps 1 and 2 within the $30 the owner set (D-19).
+2. Use the measured spread to settle D-13, freeze the preregistration, and only then plan the main study.
 
 **Estimated live cost** of steps 1 and 2 at list prices of 2026-12-13: $26 to $36. Without set 5 it is $17 to $24.

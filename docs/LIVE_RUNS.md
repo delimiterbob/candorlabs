@@ -18,7 +18,7 @@ Every item can stop it alone. None has a default that lets a call through.
 |---|---|---|
 | `--live` is given | yes | yes |
 | `--approve-hash` is the full ID of this exact plan | yes | yes |
-| `--max-cost-usd` covers the strict worst case and stays within the frozen cap | yes | yes |
+| `--max-cost-usd` stays within the frozen cap. It covers the strict worst case, or twice the estimate if every model of a study was measured (D-17) | yes | yes |
 | The exact model settings are listed in `configs/approved-locks.yaml` | yes | no, it exists to complete them |
 | Prices were read in the last 14 days | at the first start | yes |
 | `CANDORLABS_LIVE_ENABLED` is exactly `true` | yes | yes |

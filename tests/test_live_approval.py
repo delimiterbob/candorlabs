@@ -7,6 +7,7 @@ import copy
 import json
 import shutil
 import sqlite3
+from collections import Counter
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import date
@@ -20,8 +21,11 @@ from typer.testing import CliRunner
 
 from candorlabs import cli
 from candorlabs.analytics.export import export_study
+from candorlabs.architectures.registry import ArchId
+from candorlabs.canonical import sha256_json
 from candorlabs.config import approval
 from candorlabs.config.manifest import freeze, write_study
+from candorlabs.config.measured import MEASURED_USE, MeasuredUse, estimate_cost
 from candorlabs.config.template import (
     live_profile_id,
     load_live_study,
@@ -183,6 +187,9 @@ def test_a_settings_study_changes_one_thing(name: str, models: str, runs: int, c
     assert study.body["worlds"] == pilot.body["worlds"]
     assert study.body["cost_bound"]["model_runs"] == runs
     assert study.body["cost_bound"]["fits_cap"]
+    estimate = study.body["cost_estimate"]
+    assert set(estimate["per_run_microusd"]) == {p.id for p in study.config.profiles}
+    assert 0 < estimate["expected_microusd"] < 2_000_000
     fields = ("reports", "architectures", "seller_policy", "max_turns", "canary", "analysis", "execution")
     assert {f for f in fields if getattr(study.config, f) != getattr(pilot.config, f)} == changed
 
@@ -264,6 +271,68 @@ def test_the_budget_must_cover_the_worst_case_and_respect_the_cap() -> None:
     ):
         with pytest.raises(error):
             approval.require_budget(amount, 37_000_000, 50_000_000)
+
+
+def test_twice_the_estimate_is_enough_for_measured_models() -> None:
+    """D-17, approved on 2026-12-13. Without a measurement the strict worst case still decides."""
+    worst, cap = 37_000_000, 50_000_000
+    assert approval.require_budget("10.00", worst, cap, 5_000_000) == 10_000_000
+    assert approval.require_budget("37.00", worst, cap, 30_000_000) == 37_000_000
+    for amount, expected, message in (
+        ("9.999999", 5_000_000, "2 times the estimate of"),
+        ("10.00", None, "strict worst case"),
+        ("50.01", 1, "above the frozen cap"),
+    ):
+        with pytest.raises(BudgetError, match=message):
+            approval.require_budget(amount, worst, cap, expected)
+
+
+def measured(root: Path, *entries: tuple[Any, str, int, int], scale: str = "2.5") -> None:
+    data = {
+        "schema_version": 1,
+        "test_calls_per_run": scale,
+        "measured": [
+            {"lock": m.hash, "model": m.model_id, "source": s, "spent_microusd": v, "count": n}
+            | {"evidence": "e" * 64}
+            for m, s, v, n in entries
+        ],
+    }
+    (root / MEASURED_USE).write_text(yaml.safe_dump(data), encoding="utf-8")
+
+
+def test_the_estimate_uses_what_each_exact_lock_cost(tmp_path: Path) -> None:
+    study = live_study()
+    one, two = (p.lock for p in study.config.profiles)
+    first, second = (p.id for p in study.config.profiles)
+    (tmp_path / "configs").mkdir()
+    measured(tmp_path, (one, "study", 1_001, 10), (two, "connection_test", 401, 4))
+    estimate = estimate_cost(study.config, study.runs, tmp_path)
+    assert estimate is not None
+    assert estimate.per_run_microusd == {first: 101, second: 251}
+    each = Counter(r.profile_id for r in study.runs)
+    assert estimate.expected_microusd == 101 * each[first] + 251 * each[second] > 0
+    controls = [r.model_copy(update={"architecture": ArchId.CONTROL}) for r in study.runs]
+    nothing = estimate_cost(study.config, controls, tmp_path)
+    assert nothing is not None
+    assert nothing.expected_microusd == 0
+    other = two.model_copy(update={"settings": ModelSettings(effort="high")})
+    measured(tmp_path, (one, "study", 1_001, 10), (other, "connection_test", 401, 4))
+    assert estimate_cost(study.config, study.runs, tmp_path) is None
+    measured(tmp_path, (one, "study", 1, 1), (one, "study", 2, 1))
+    with pytest.raises(ConfigError, match="listed twice"):
+        estimate_cost(study.config, study.runs, tmp_path)
+    assert make_study(**SMALL).body["cost_estimate"] is None
+
+
+def test_every_approved_lock_was_measured_and_every_measurement_belongs_to_a_shipped_set() -> None:
+    use = MeasuredUse.model_validate_json(
+        json.dumps(yaml.safe_load((ROOT / MEASURED_USE).read_text(encoding="utf-8")))
+    )
+    shipped = {m.hash: m for path in SETS for m in load_model_set(path).locks.values()}
+    for item in use.measured:
+        assert item.model.split(" ")[0] == shipped[item.lock].model_id
+    approved = yaml.safe_load((ROOT / approval.APPROVED_LOCKS).read_text(encoding="utf-8"))["approved"]
+    assert {a["lock"] for a in approved} == {m.lock for m in use.measured}
 
 
 def test_only_the_exact_approved_settings_count(tmp_path: Path) -> None:
@@ -677,12 +746,40 @@ def test_other_reasons_to_refuse_a_paid_run(desk: Desk) -> None:
 
 
 def test_a_plan_above_its_budget_cannot_start(desk: Desk) -> None:
-    """D-11: the strict worst case decides."""
+    """D-11: without a measurement of every model the strict worst case decides."""
     desk.plan(live_study(limits={"study_usd": "1.00"}), "dear")
     assert not desk.study.body["cost_bound"]["fits_cap"]
     desk.environment(ON)
     assert "worst case" in refusal(desk.ask(max_cost_usd="1.00"))
     assert desk.sent == 0
+
+
+def test_a_measured_plan_may_start_above_its_budget_but_never_spends_more(desk: Desk) -> None:
+    """D-17: the estimate opens the door. The ledger still holds the approved budget."""
+    study = live_study(limits={"study_usd": "1.00"})
+    assert not study.body["cost_bound"]["fits_cap"]
+
+    def planned(expected: int) -> Any:
+        body = study.body | {"cost_estimate": {"expected_microusd": expected, "per_run_microusd": {}}}
+        return study.model_copy(update={"body": body, "study_id": sha256_json(body)})
+
+    desk.environment(ON)
+    desk.plan(planned(20_001), "dear")
+    assert "2 times the estimate" in refusal(desk.ask(max_cost_usd="0.04"))
+    assert desk.sent == 0
+    desk.plan(planned(20_000), "measured")
+    result = desk.ask(max_cost_usd="0.04")
+    status = json.loads(result.stdout)
+    assert (status["state"], status["budget_paused"]) == ("PAUSED", True), result.output
+    assert result.exit_code == BudgetError.exit_code
+    db = connect(desk.db)
+    try:
+        rows = db.execute("SELECT state, reserved_microusd, counted_microusd FROM usage_ledger").fetchall()
+    finally:
+        db.close()
+    assert rows
+    assert sum(r["counted_microusd"] for r in rows) <= 40_000
+    assert all(r["reserved_microusd"] <= 40_000 for r in rows)
 
 
 def test_stand_ins_and_real_models_need_their_own_flag(desk: Desk) -> None:

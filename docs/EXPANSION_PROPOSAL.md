@@ -1,7 +1,7 @@
 # Proposal: more models, agent types and settings
 
-**Status:** steps 1 and 2 are built, and the 12 new models passed their connection tests (D-18). No study below is
-approved or run. The owner asked on 2026-12-13 to expand the research
+**Status:** steps 1 and 2 are built, and the 12 new models passed their connection tests (D-18). On 2026-12-13 the owner
+approved the cost rule below and the seven studies, within $30 in total (D-17, D-19). The owner asked on 2026-12-13 to expand the research
 after the pilot. The models, the settings and the order of work were fixed in commit `863564a`, while the pilot was
 running and before anyone had looked at its outcomes. Costs, sizes and the section "Changed after seeing the pilot"
 were added afterwards.
@@ -96,11 +96,11 @@ Each set takes 35 minutes or more. The main study would take about 12 hours at t
 On 2026-12-13 the owner set a total of $30 for this work. Under D-11 a study may start only if its strict worst case
 fits the budget. The pilot's worst case was 79 times its real cost, so none of the studies above can start within $30.
 
-**Recommendation:** for models with measured use, a study may start if twice its estimate fits its limit. The limit
+**Approved rule:** for models with measured use, a study may start if twice its estimate fits its limit. The limit
 stays hard: the program still reserves the worst case of every single call before sending it, and stops when the limit
 is reached. The risk is a study that stops before the end, not a higher bill.
 
-With $30 in total, the studies would run in the order of the table. Every limit counts against the $30, and money that
+With $30 in total, the studies run in the order of the table. Every limit counts against the $30, and money that
 a study leaves unspent passes to the next. Sets 2 to 4 and step 2 should fit. Set 5 runs only if enough is left.
 
 ## Changed after seeing the pilot
