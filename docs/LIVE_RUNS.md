@@ -1,13 +1,13 @@
 # Running real models
 
-Nothing here has been done yet. This page says what has to be true before a command can cost money, and which command
-does what. The reasons are in ADR-33 to ADR-35.
+This page says what has to be true before a command can cost money, and which command does what. The reasons are in
+ADR-33 to ADR-36. So far only the connection test has run, on 2026-12-13.
 
 ## The order
 
 1. **Connection test.** 12 single calls that show how each model really answers. Own plan, own budget, own approval.
-2. **Final model settings.** The names the models answer with go into the model set. The owner checks the file and
-   approves it. Its hashes go into `configs/approved-locks.yaml`.
+2. **Final model settings.** The names and dated versions seen in the test go into the model set. The owner checks the
+   file and approves it. Its hashes go into `configs/approved-locks.yaml`.
 3. **Pilot.** 360 negotiations, with a frozen plan and a second approval.
 
 ## What a paid command checks

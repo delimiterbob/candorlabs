@@ -313,6 +313,7 @@ def summary(plan: ProbePlan, folder: Path) -> dict[str, Any]:
             "errors": sorted({line["error_class"] for line in ended if line["error_class"]}),
             "name_in_lock": profile.returned_model,
             "names_in_replies": names,
+            "versions_in_replies": sorted({str(line["reply"].get("routed_version")) for line in replies}),
             "problems": sorted({line["differs_from_lock"] for line in replies if line["differs_from_lock"]}),
             "unusable_replies": [line["unusable_reply"] for line in replies if line["unusable_reply"]],
             "input_tokens": [_input(u) for u in usage],

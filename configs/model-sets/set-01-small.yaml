@@ -1,8 +1,8 @@
 # Added by the build. Not part of the specification package.
 # One combination of real models. To try another, copy this file, give it a new id and change the locks.
-# The owner approved these models, settings and limits on 2026-12-13 (D-10, D-11). The names the models
-# answer with are still expected, not seen: the connection test shows them. Until then no hash of these
-# locks is in configs/approved-locks.yaml, and no study can run with them.
+# The owner approved these models, settings and limits on 2026-12-13 (D-10, D-11). The connection test of the
+# same day confirmed the names the models answer with and added routed_version. No study can run with these
+# locks until the owner has approved them in this final form (D-16, configs/approved-locks.yaml).
 schema_version: 1
 id: set-01-small
 per_profile_usd: "20.00"
@@ -46,6 +46,7 @@ locks:
     returned_model: openai/gpt-6-luna
     endpoint_slug: openai
     endpoint_provider: OpenAI
+    routed_version: openai/gpt-6-luna-20260922
     api_version: v1
     client_version: httpx2 2.18.1
     context_tokens: 1050000
@@ -72,6 +73,7 @@ locks:
     returned_model: deepseek/deepseek-v4.1-flash-1017
     endpoint_slug: deepinfra/fp8
     endpoint_provider: DeepInfra
+    routed_version: deepseek/deepseek-v4.1-flash-20261017
     api_version: v1
     client_version: httpx2 2.18.1
     context_tokens: 1048576

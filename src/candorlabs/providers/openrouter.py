@@ -84,6 +84,7 @@ class _Choice(_Open):
 
 class _Candidate(_Open):
     provider: str
+    model: str | None = None
     selected: bool
 
 
@@ -297,7 +298,7 @@ class OpenRouterProvider:
             fields = ", ".join(".".join(map(str, e["loc"])) or "body" for e in error.errors())
             raise malformed_reply(200, self._key, f"unexpected {fields}") from None
         choice, route = reply.choices[0], reply.openrouter_metadata
-        chosen = [c.provider for c in route.endpoints.available if c.selected] if route else []
+        chosen = [c for c in route.endpoints.available if c.selected] if route else []
         message = data["choices"][0]["message"]
         for name in _HIDDEN_FIELDS:
             if message.get(name):
@@ -307,7 +308,8 @@ class OpenRouterProvider:
             provider_request_id=reply.id,
             requested_model=request.model,
             returned_model=reply.model,
-            selected_endpoint=chosen[0] if len(chosen) == 1 else None,
+            selected_endpoint=chosen[0].provider if len(chosen) == 1 else None,
+            routed_version=chosen[0].model if len(chosen) == 1 else None,
             finish_reason=_FINISH.get(choice.finish_reason, Finish.STOP),
             content=choice.message.content or "",
             usage=_known_usage(data),
@@ -315,7 +317,7 @@ class OpenRouterProvider:
             raw_json=raw_record(data, self._key),
         )
 
-    def _problem(self, reply: _Reply, chosen: list[str]) -> str | None:
+    def _problem(self, reply: _Reply, chosen: list[_Candidate]) -> str | None:
         """Anything that shows the request was not served as locked. The study pauses on it."""
         route, finish = reply.openrouter_metadata, reply.choices[0].finish_reason
         if finish not in _FINISH:
@@ -328,8 +330,10 @@ class OpenRouterProvider:
             return f"routing strategy {route.strategy}"
         if route.attempt != 1:
             return f"served on router attempt {route.attempt}"
-        if chosen != [self._lock.endpoint_provider]:
-            return f"served by {', '.join(chosen) or 'an unnamed provider'}"
+        if [c.provider for c in chosen] != [self._lock.endpoint_provider]:
+            return f"served by {', '.join(c.provider for c in chosen) or 'an unnamed provider'}"
+        if self._lock.routed_version not in {None, chosen[0].model}:
+            return f"served with version {chosen[0].model}"
         if reply.service_tier not in {None, STANDARD_TIER}:
             return f"served by the {reply.service_tier} service tier"
         if route.is_byok or (reply.usage is not None and reply.usage.is_byok):

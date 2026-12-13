@@ -306,3 +306,15 @@ checks that they are the same for every file. `configs/models.yaml` stays as sup
 
 Several combinations raise the number of comparisons. All of them are exploratory until a preregistration says
 otherwise.
+
+## ADR-36 The dated version behind an OpenRouter name
+
+The connection test showed that OpenRouter's route report names a dated version, for example
+`openai/gpt-6-luna-20260922` for `openai/gpt-6-luna`. The reply's own model name has no date. The lock now has an
+optional field for this version, and a reply that reports another one is quarantined and pauses the study. The request
+is unchanged, so the connection test was not repeated.
+
+`version_is_exact` stays false for these models. The date is the router's label, and it cannot show a silent change
+by the company that runs the model.
+
+The report of a study with real models now opens with a notice that it is exploratory.

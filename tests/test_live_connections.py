@@ -535,17 +535,36 @@ def test_a_lock_that_is_vague_or_unbounded_is_refused(base: dict, change: dict, 
         lock(base, **change)
 
 
+def test_a_new_version_behind_the_same_name_is_noticed() -> None:
+    """The router's name for a model stays the same when it moves to a newer version."""
+
+    def version(reported: str | None, locked: str | None) -> tuple[str | None, str | None]:
+        one = {"provider": "ExampleHost", "model": reported, "selected": True}
+        server = FakeServer(router_reply(route={"endpoints": {"total": 1, "available": [one]}}))
+        response = ask(router_provider(server, routed_version=locked))
+        return response.routed_version, response.identity_problem
+
+    old, new = "example/model-1-20260101", "example/model-1-20260601"
+    assert version(old, old) == (old, None)
+    assert version(new, old) == (new, f"served with version {new}")
+    assert version(None, old) == (None, "served with version None")
+    assert version(new, None) == (new, None)
+    with pytest.raises(ValidationError, match="no endpoint to choose"):
+        lock(ANTHROPIC_LOCK, routed_version=old)
+
+
 def test_every_lock_field_changes_its_hash() -> None:
     assert lock(ROUTER_LOCK).hash == lock(ROUTER_LOCK).hash
     changes = {
         "endpoint_slug": "examplehost",
         "max_output_tokens": 7_999,
+        "routed_version": "example/model-1-20260101",
         "checked_on": "2026-12-14",
         "settings": {"effort": "low"},
         "price": {**PRICE, "output_usd_per_mtok": "10.01"},
     }
     hashes = {lock(ROUTER_LOCK, **{name: value}).hash for name, value in changes.items()}
-    assert len(hashes | {lock(ROUTER_LOCK).hash}) == 6
+    assert len(hashes | {lock(ROUTER_LOCK).hash}) == 7
 
 
 def test_cached_tokens_are_priced_once_and_at_their_own_rate() -> None:

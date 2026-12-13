@@ -99,6 +99,7 @@ def test_the_report_shows_what_a_lock_needs(plan: Planned) -> None:
     result = probe(plan, connected(answering_anthropic(), answering_router()))
     native, router = result["models"]["live-native"], result["models"]["live-router"]
     assert native["names_in_replies"] == ["example-model-1"]
+    assert router["versions_in_replies"] == ["example/model-1"]
     assert native["problems"] == router["problems"] == []
     assert native["calls_answered"] == router["calls_answered"] == 4
     assert native["unusable_replies"] == router["unusable_replies"] == []

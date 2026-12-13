@@ -50,6 +50,9 @@ class ModelLock(Frozen):
     """OpenRouter only: the full endpoint tag, not the base provider name if variants exist."""
     endpoint_provider: str | None = None
     """OpenRouter only: the provider's display name, which is what a reply reports."""
+    routed_version: str | None = None
+    """OpenRouter only: the dated version its route report names, seen in the connection test. A reply that
+    reports another one is refused. Until it is known, a new version behind the same name goes unnoticed."""
     api_version: str = Field(min_length=1)
     client_version: str = Field(min_length=1)
     context_tokens: int = Field(gt=0)
@@ -89,7 +92,7 @@ class ModelLock(Frozen):
 
     def _check_anthropic(self) -> None:
         chosen = self.settings
-        if self.endpoint_slug is not None or self.endpoint_provider is not None:
+        if (self.endpoint_slug, self.endpoint_provider, self.routed_version) != (None, None, None):
             raise ValueError("the native API has no endpoint to choose")
         if chosen.temperature is not None or chosen.top_p is not None or chosen.seed is not None:
             raise ValueError("this API version has no temperature, top_p or seed")

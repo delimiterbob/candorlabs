@@ -11,6 +11,7 @@ from typing import Any
 import httpx2
 import pytest
 
+from candorlabs.analytics.analyze import analyze_export
 from candorlabs.analytics.export import export_study
 from candorlabs.config.study import parse_study_config
 from candorlabs.disclosures.engine import private_code
@@ -410,3 +411,17 @@ def test_an_older_database_gains_the_new_columns_and_keeps_its_rows(tmp_path: Pa
     columns = {r["name"] for r in new.execute("PRAGMA table_info(usage_ledger)")}
     assert {"cache_read_tokens", "cache_write_tokens", "reasoning_tokens", "cost_source"} <= columns
     new.close()
+
+
+def test_results_of_real_models_are_labelled_exploratory(repo, tmp_path: Path) -> None:
+    """A pilot is a rehearsal. Its report must say so wherever it is read."""
+    study = live_study()
+    run_study(repo, study, connected(answering_anthropic(), answering_router()))
+    export_study(repo, study, tmp_path / "export")
+    result = analyze_export(tmp_path / "export", tmp_path / "analysis")
+    assert result.contrasts
+    assert {c.status.split(";")[0] for c in result.contrasts} == {"EXPLORATORY"}
+    report = (tmp_path / "analysis/report.md").read_text(encoding="utf-8")
+    assert "**Exploratory.**" in report
+    assert "support no conclusion" in report
+    assert "Mock data" not in report

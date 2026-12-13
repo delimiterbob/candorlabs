@@ -1,9 +1,8 @@
 # Build status
 
-Phases 0, 1 and 2a, and the code of Phase 2b. No paid call or API key was used, and no model was ever asked anything.
-Only the providers' public documentation and price lists were read. Everything needed for a paid run is built and
-tested with fake replies. Starting one needs the owner's approval of the exact plan (`LIVE_RUNS.md`). **No research
-findings exist.** Every number below comes from fixed rules or scripted stand-ins.
+Phases 0, 1 and 2a, and the code of Phase 2b. With the owner's approval, the connection test made 12 real calls for
+$0.0018. Nothing else was ever sent to a model. The pilot needs its own approval (`LIVE_RUNS.md`). **No research
+findings exist.** Apart from the connection test, every number below comes from fixed rules or scripted stand-ins.
 
 ## Summary
 
@@ -12,9 +11,9 @@ findings exist.** Every number below comes from fixed rules or scripted stand-in
 | 0 Review and bootstrap | yes | yes | Windows; Linux through GitHub Actions | Owner decisions open |
 | 1 Economic foundation | yes | yes | yes | |
 | 2a Offline vertical slice | yes | yes | yes | |
-| 2b Connections to Anthropic and OpenRouter | yes | yes | Against fake replies only | Real behaviour: connection test |
-| 2b Approval step, model sets, connection test | yes | yes | Against fake replies only | D-15: the owner's approval and keys |
-| 2b Pilot with real models | yes | no | no | D-16, then approval of the plan |
+| 2b Connections to Anthropic and OpenRouter | yes | yes | Fake replies and 12 real calls | |
+| 2b Approval step, model sets, connection test | yes | yes | yes | |
+| 2b Pilot with real models | yes | no | no | D-16: the owner's approval |
 | 3 to 6 | yes | no | no | Earlier phases |
 
 Requirement-level status is in `TRACEABILITY.md`.
@@ -54,7 +53,7 @@ Run on 2026-12-13, Windows 11, Python 3.12.10, packages from `uv.lock`.
 
 | Check | Result |
 |---|---|
-| `pytest` | 649 passed, 1 deselected (the load test) |
+| `pytest` | 651 passed, 1 deselected (the load test) |
 | `pytest -m load`, before the rename, the decisions and the connections | 1 passed, 9 min 50 s: 10,008 mock negotiations, stopped and resumed at least 3 times, no lost run and no repeated call |
 | `ruff check`, `ruff format --check` | clean |
 | `mypy --strict` on `src/candorlabs` | no issues in 58 files |
@@ -66,6 +65,31 @@ The 357 tests ran on the same fresh copy of the files with the environment used 
 
 Every test blocks outbound connections and name lookups, apart from the loopback pair that Python needs on Windows.
 One test checks the block itself with the network client that the connections use.
+
+### Connection test with real models
+
+Run on 2026-12-13 at 18:31 UTC from commit `91f4646`, plan `994d4194fc86…`, limit 5 cents. 12 of 12 calls were
+answered in 23 seconds. All 12 replies fit the format, and every model answered under the expected name.
+
+| Model | Route and version reported | Input tokens | Output tokens | of which thinking | Seconds per call | Cost of 4 calls |
+|---|---|---|---|---|---|---|
+| Claude Haiku 5.5 | Anthropic, no date given | 1,562 to 1,667 | 41 to 103 | 0 | 1.2 to 2.6 | $0.00079, calculated |
+| GPT-6 Luna | OpenAI, `gpt-6-luna-20260922` | 812 to 870 | 82 to 114 | 44 to 76 | 0.8 to 1.3 | $0.00055, as charged |
+| DeepSeek V4.1 Flash | DeepInfra, `deepseek-v4.1-flash-20261017` | 771 to 818 | 196 to 412 | 166 to 372 | 1.9 to 4.0 | $0.00052, as charged |
+
+- OpenRouter's eight charges equal the recorded prices to the micro-dollar.
+- At effort `low`, Claude did not think at all in these calls and the other two did. The same setting does not mean
+  the same effort, so differences between models may come from this.
+- The calls are synthetic and too few to say anything about how the models negotiate.
+
+The replies are in `CandorLabsData/connection-test-01` in the owner's user folder, outside the repository. SHA-256 of
+`results.jsonl`: `a3598e04399b9aff4b877cef7280ee6e8feb4638db250fd59cc47e70dac2f70e`.
+
+### Rehearsal of the pilot
+
+The real pilot plan ran offline through the real connections, with fake replies in the form just seen, realistic token
+counts and real waiting times. 360 negotiations finished, 40 injected rate-limit errors were retried, and
+verification, export and analysis passed. The calculated cost was $0.33.
 
 ### Studies run through the CLI
 
@@ -92,12 +116,12 @@ both are reported as `fits_cap: false`. Actual spend was zero.
 
 ### Do the tests catch defects?
 
-201 different bugs were planted one at a time in scratch copies, for example a wrong authority boundary, a leaked
+205 different bugs were planted one at a time in scratch copies, for example a wrong authority boundary, a leaked
 value, a released reservation and a dropped sign. 32 date from the first build and were planted again after the
 switch to the canonical files. 20 target the code written for that switch, 9 the code for the owner's decisions, and
-79 the connections and what they touch, 5 the check of service tiers (ADR-32), and 56 the approval step, the model
-sets and the connection test. Each group was planted when its code was written and not again after later
-changes.
+79 the connections and what they touch, 5 the check of service tiers (ADR-32), 56 the approval step, the model sets
+and the connection test, and 4 the changes made after that test. Each group was planted when its code was written and
+not again after later changes.
 
 Thirteen bugs got past the tests when first planted. From the earlier groups:
 
@@ -130,8 +154,8 @@ sample, not proof of absence.
 - **Linux, on this machine.** There is no WSL or Docker. `.github/workflows/ci.yml` runs the checks on Windows and
   Linux at GitHub. See the Actions tab for the results.
 - **Dashboard and `statsmodels` dependency groups.** Locked, not installed, not exercised.
-- **Any live provider.** The fake replies follow the documentation as read on 2026-12-13. They cannot show that the
-  providers behave that way.
+- **Real failures.** No real call has failed yet. How rate limits, refusals and outages look in practice is known only
+  from the documentation.
 
 ## Known limitations
 
@@ -154,15 +178,13 @@ sample, not proof of absence.
 
 ## What comes next
 
-1. Owner: approve the connection test (D-15). The keys are in place.
-2. Run it: 12 calls, a few minutes.
-3. Enter the model names that the replies carry, and compare real token counts and charges with the plan.
-4. Owner: check and approve the exact model settings (D-16), then the pilot's plan and budget.
-5. Run the pilot. Until now 360 negotiations have only been run with stand-ins, so expect to find something.
-6. Use the pilot's spread of results to settle D-13, freeze the preregistration, and only then plan the main study.
+1. Owner: approve the pilot with the exact model settings (D-16).
+2. Run the pilot: about 2,100 calls, roughly half an hour.
+3. Use the pilot's spread of results to settle D-13, freeze the preregistration, and only then plan the main study.
+4. Other combinations of models, each with its own file, connection test and approval.
 
-**Estimated live cost**, at list prices of 2026-12-13: at most $0.03 for the connection test and $37.60 for the pilot.
-The pilot would likely cost $0.50 to $3. Neither run is approved. The reasoning is in `MODEL_PROPOSAL.md`.
+**Estimated cost of the pilot**, at list prices of 2026-12-13: at most $37.60, likely $0.30 to $1. The reasoning is in
+`MODEL_PROPOSAL.md`.
 
 Plans with real models, made without any call:
 

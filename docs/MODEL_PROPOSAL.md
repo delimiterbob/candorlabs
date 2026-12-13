@@ -1,8 +1,7 @@
 # Models, settings and budget (D-10, D-11)
 
 **Status: the owner approved the recommended models, settings and limits on 2026-12-13.** They are in
-`configs/model-sets/set-01-small.yaml`. No paid call is approved yet, no model was asked anything and nothing was
-spent. Prices and limits come from the providers' public pages on that day, read without an account. They must be read
+`configs/model-sets/set-01-small.yaml`. The connection test has run. The pilot is not approved yet. Prices and limits come from the providers' public pages on that day, read without an account. They must be read
 again if a paid call starts more than 14 days later.
 
 ## Recommendation
@@ -91,11 +90,15 @@ Kimi K3.1 Pro ($2 / $10, score 47, public weights) could take the third slot, fo
 - OpenRouter's model names carry no guarantee of a fixed version. The lock will say so, and the study stops if the
   reply names another model.
 
-## Not known until the smoke test
+## What the connection test answered
 
-- The exact model name each reply carries, which the lock needs.
-- Whether each service accepts the reply format as sent, including the 300-character limit on notes.
-- Real token counts, thinking included, and whether the charges match the listed prices.
+Run on 2026-12-13 with the owner's approval (D-15). Figures are in `BUILD_STATUS.md`.
+
+- Each model answers under the name in its settings. OpenRouter also reports the dated version, which is now locked.
+- All three accept the reply format. All 12 replies were usable.
+- OpenRouter's charges match the listed prices on all 8 calls. Anthropic states no charge, so its cost is calculated.
+- The models use far less than assumed above: 41 to 412 output tokens per call. At that level the pilot costs about
+  $0.33, or somewhat more if the models think longer later in a negotiation.
 
 ## Considered and left out
 

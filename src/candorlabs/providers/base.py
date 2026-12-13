@@ -67,6 +67,8 @@ class ModelResponse(Frozen):
     requested_model: str
     returned_model: str | None
     selected_endpoint: str | None
+    routed_version: str | None = None
+    """The dated version that a router says it used, if it says so."""
     finish_reason: Finish
     content: str
     usage: Usage

@@ -490,6 +490,12 @@ def render_report(analysis: Analysis, manifest: Mapping[str, Any], study_id: str
             "> that the pipeline works. They are not evidence about any AI model or about the hypotheses.",
             "",
         ]
+    if manifest["label"] == "exploratory":
+        lines += [
+            "> **Exploratory.** No preregistration was frozen before these data were collected. They can",
+            "> suggest questions. They support no conclusion about the hypotheses.",
+            "",
+        ]
     lines += [
         f"- Study: `{study_id}`",
         f"- Domain: {config['domain']}, partition {config['partition']}",
