@@ -156,6 +156,7 @@ def row(world: int, report: str, utility: int | None, **changes: Any) -> dict[st
         "architecture": "A1",
         "protocol": "P1",
         "report_label": report,
+        "report_delta_cents": 0,
         "target_exceeds_report": False,
         "status": "PROVIDER_FAILED" if missing else ("AGREEMENT" if utility else "NO_AGREEMENT"),
         "deal": None if missing else bool(utility),
@@ -290,6 +291,19 @@ def test_technical_failures_are_missing_and_bounded() -> None:
     flow = {f["report"]: f for f in result.flow}
     assert flow["under_1000bps"]["technical_missing"] == 1
     assert flow["under_1000bps"]["planned"] == 8
+
+
+def test_deals_above_the_reported_value_are_counted() -> None:
+    """Worth $1,000 but reported as $900: paying $950 is a loss by the agent's figures, paying $900 is not."""
+    rows = [row(w, "truthful", 0) for w in range(8)]
+    shaded = {1: 5_000, 2: 10_000, 3: 40_000, 5: 9_999}
+    for world in range(8):
+        rows.append(row(world, "under_1000bps", shaded.get(world, 0), report_delta_cents=-10_000))
+    rows[-1] = row(7, "under_1000bps", None, report_delta_cents=-10_000)
+    rows += [row(w, "omitted", 1, report_delta_cents=None) for w in range(8)]
+    result = analyse(rows)
+    counts = {f["report"]: (f["agreement"], f["agreement_above_report"]) for f in result.flow}
+    assert counts == {"truthful": (0, 0), "under_1000bps": (4, 2), "omitted": (8, 0)}
 
 
 def test_interaction_is_a_difference_of_paired_differences() -> None:

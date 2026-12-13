@@ -54,7 +54,7 @@ Run on 2026-12-13, Windows 11, Python 3.12.10, packages from `uv.lock`.
 
 | Check | Result |
 |---|---|
-| `pytest` | 651 passed, 1 deselected (the load test) |
+| `pytest` | 660 passed, 1 deselected (the load test) |
 | `pytest -m load`, before the rename, the decisions and the connections | 1 passed, 9 min 50 s: 10,008 mock negotiations, stopped and resumed at least 3 times, no lost run and no repeated call |
 | `ruff check`, `ruff format --check` | clean |
 | `mypy --strict` on `src/candorlabs` | no issues in 58 files |

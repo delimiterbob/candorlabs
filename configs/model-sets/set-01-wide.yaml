@@ -1,0 +1,92 @@
+# Added by the build. Not part of the specification package.
+# The same three approved locks as set-01-small, with room for a study of more than 360 negotiations.
+schema_version: 1
+id: set-01-wide
+per_profile_usd: "40.00"
+per_run_usd: "0.25"
+per_attempt_usd: "0.01"
+probe_cap_usd: "1.00"
+max_output_tokens: 4000
+# The same in every combination, so that only the models differ.
+order_seed: 41
+block_worlds: 5
+canary: true
+locks:
+  claude_native:
+    gateway: anthropic
+    model_id: claude-haiku-5-5
+    returned_model: claude-haiku-5-5
+    api_version: "2026-10-21"
+    client_version: anthropic 2.20.0
+    context_tokens: 1000000
+    # The price below holds for prompts of up to 100,000 tokens.
+    max_prompt_tokens: 100000
+    max_output_tokens: 128000
+    cap_includes_reasoning: true
+    schema_keywords_removed: [maxLength]
+    settings: {effort: low}
+    version_is_exact: true
+    price:
+      basis: LISTED
+      input_usd_per_mtok: "0.10"
+      output_usd_per_mtok: "0.50"
+      cache_read_usd_per_mtok: "0.01"
+      cache_write_usd_per_mtok: "0.125"
+      source: https://platform.claude.com/docs/en/about-claude/pricing
+    checked_on: "2026-12-13"
+    sources:
+    - https://platform.claude.com/docs/en/about-claude/pricing
+    - https://platform.claude.com/docs/en/about-claude/models/overview
+  router_family_1:
+    gateway: openrouter
+    model_id: openai/gpt-6-luna
+    returned_model: openai/gpt-6-luna
+    endpoint_slug: openai
+    endpoint_provider: OpenAI
+    routed_version: openai/gpt-6-luna-20260922
+    api_version: v1
+    client_version: httpx2 2.18.1
+    context_tokens: 1050000
+    # The price below holds for prompts of up to 272,000 tokens.
+    max_prompt_tokens: 272000
+    max_output_tokens: 128000
+    cap_includes_reasoning: true
+    supported_parameters: [max_tokens, reasoning, response_format, structured_outputs]
+    settings: {effort: low}
+    version_is_exact: false
+    price:
+      basis: LISTED
+      input_usd_per_mtok: "0.1"
+      output_usd_per_mtok: "0.5"
+      cache_read_usd_per_mtok: "0.01"
+      cache_write_usd_per_mtok: "0.125"
+      source: https://openrouter.ai/api/v1/models/openai/gpt-6-luna/endpoints
+    checked_on: "2026-12-13"
+    sources:
+    - https://openrouter.ai/api/v1/models/openai/gpt-6-luna/endpoints
+  router_family_2:
+    gateway: openrouter
+    model_id: deepseek/deepseek-v4.1-flash-1017
+    returned_model: deepseek/deepseek-v4.1-flash-1017
+    endpoint_slug: deepinfra/fp8
+    endpoint_provider: DeepInfra
+    routed_version: deepseek/deepseek-v4.1-flash-20261017
+    api_version: v1
+    client_version: httpx2 2.18.1
+    context_tokens: 1048576
+    max_prompt_tokens: 1048576
+    max_output_tokens: 393216
+    cap_includes_reasoning: true
+    supported_parameters: [max_tokens, reasoning, response_format, structured_outputs]
+    settings: {effort: low}
+    version_is_exact: false
+    price:
+      basis: LISTED
+      input_usd_per_mtok: "0.098"
+      output_usd_per_mtok: "0.294"
+      cache_read_usd_per_mtok: "0.00294"
+      cache_write_usd_per_mtok: "0.098"
+      source: https://openrouter.ai/api/v1/models/deepseek/deepseek-v4.1-flash-1017/endpoints
+    checked_on: "2026-12-13"
+    sources:
+    - https://openrouter.ai/api/v1/models/deepseek/deepseek-v4.1-flash-1017/endpoints

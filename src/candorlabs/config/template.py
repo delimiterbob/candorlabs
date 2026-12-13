@@ -135,6 +135,9 @@ class ModelSet(RunSettings):
     per_profile_usd: str
     probe_cap_usd: str
     """Budget of the connection test (TA-22). It is separate from any study."""
+    own_slots: bool = False
+    """For the wider choice of models (EXP-006 stage 2), which has no fixed slots. The study then uses every
+    model of this set in file order, in place of the slots the template names."""
     locks: dict[str, ModelLock]
 
 
@@ -237,14 +240,15 @@ def resolve_live(template: Template, models: ModelSet, root: Path) -> StudyConfi
     """Turn a complete template into a plan with real models. Planning calls nothing and approves nothing."""
     slots = {p.id: p.gateway for p in _model_file(root).profiles}
     blockers = [] if template.design.buyer_profiles else ["the design has no model, so it needs no model set"]
-    for name in template.design.buyer_profiles:
+    names = tuple(models.locks) if models.own_slots else template.design.buyer_profiles
+    for name in names:
         if name not in models.locks:
             blockers.append(f"profile {name} has no model in {models.id}")
         elif name in slots and models.locks[name].gateway != slots[name]:
             blockers.append(f"profile {name} must use {slots[name]}")
     if template.study.partition not in {Partition.DEVELOPMENT, Partition.PILOT}:
         blockers.append(f"{template.study.partition.value} worlds need a frozen preregistration")
-    chosen = [models.locks[name] for name in template.design.buyer_profiles if name in models.locks]
+    chosen = [models.locks[name] for name in names if name in models.locks]
     filled = {
         "name": f"{template.study.id}_{models.id}",
         "label": "exploratory",
@@ -255,8 +259,13 @@ def resolve_live(template: Template, models: ModelSet, root: Path) -> StudyConfi
 
 
 def live_profile_id(lock: ModelLock) -> str:
-    """Named after the model, not the slot, so results of different combinations cannot be mixed up."""
-    return "live-" + re.sub(r"[^a-z0-9]+", "-", lock.model_id.lower()).strip("-")
+    """Named after the model, not the slot, so results of different combinations cannot be mixed up.
+
+    Effort `low` is the approved baseline. Any other effort is part of the name.
+    """
+    effort = lock.settings.effort
+    name = lock.model_id if effort == "low" else f"{lock.model_id}-effort-{effort or 'unset'}"
+    return "live-" + re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
 
 
 def _model_file(root: Path) -> ModelFile:

@@ -1,6 +1,7 @@
 # Proposal: more models, agent types and settings
 
-**Status: proposal. Nothing here is approved, built or run.** The owner asked on 2026-12-13 to expand the research
+**Status:** steps 1 and 2 are built, and the owner approved testing the 12 new models (D-18). No study below is approved
+or run. The owner asked on 2026-12-13 to expand the research
 after the pilot. The models, the settings and the order of work were fixed in commit `863564a`, while the pilot was
 running and before anyone had looked at its outcomes. Costs, sizes and the section "Changed after seeing the pilot"
 were added afterwards.
@@ -65,6 +66,11 @@ One thing changes at a time, for the three pilot models in the same 20 worlds:
 | The seller that stops halfway | Does the result depend on a generous seller? | 360 |
 | The pilot once more | How much does the same model vary in the same world? | 360 |
 
+While building it, the second, third and fifth part were joined into one study, `settings-reports`: five reports, A0 to
+A2, three models, 900 negotiations in one random order. Run apart, a change of a model over time could pass for an
+effect of a setting. This adds 120 negotiations, for the smaller misreports under A0. The other two are
+`settings-effort` and `settings-firm-seller`.
+
 ## Costs
 
 The pilot used 5.8 calls per negotiation, up to 1,900 input tokens and 160 to 710 output tokens per call. At list prices
@@ -72,24 +78,24 @@ of 2026-12-13:
 
 | Study | Negotiations | Likely | Cautious* | Strict worst case |
 |---|---|---|---|---|
-| Set 2 small | 360 | $0.60 to $1.20 | $2.50 | $45 |
-| Set 3 middle | 360 | $6 to $11 | $22 | $399 |
-| Set 4 strong | 360 | $10 to $21 | $45 | $777 |
-| Set 5 other families | 360 | $9 to $17 | $35 | $648 |
-| Step 2, all five parts | 1,500 | $2 to $6 | $10 | $160 or more |
+| Set 2 small | 360 | $0.60 to $1.20 | $2.50 | $41 |
+| Set 3 middle | 360 | $6 to $11 | $22 | $390 |
+| Set 4 strong | 360 | $10 to $21 | $45 | $761 |
+| Set 5 other families | 360 | $9 to $17 | $35 | $589 |
+| Step 2, three studies | 1,620 | $2 to $6 | $10 | $38, $60 and $98 |
 | Step 3, main study with 600 worlds | 7,200 | $10 | $45 | $752 |
 
 *2,000 output tokens in every call, almost three times the average of the heaviest pilot model.
 
-The connection tests for the 12 new models are 48 calls: about $0.20, strict worst case $1.73.
+The connection tests for the 12 new models are 48 calls: about $0.20, strict worst case $1.36.
 
 Each set takes 35 minutes or more. The main study would take about 12 hours at three negotiations at a time.
 
 ## Decision D-17: the cost rule
 
 Today a study may start only if its strict worst case fits the budget (D-11). The pilot's worst case was 79 times its
-real cost. Set 2 and the parts of step 2 pass that rule with $50 each. Sets 3 to 5 and the main study would need budgets
-of $399 to $777 to spend $6 to $21.
+real cost. Set 2 and one part of step 2 pass that rule with $50 each. Sets 3 to 5 and the main study would need budgets
+of $390 to $761 to spend $6 to $21. Two parts of step 2 need $60 and $98 to spend a few dollars.
 
 **Recommendation:** for models with measured use, let the cautious estimate decide whether a study may start. The hard
 limit stays. The program still reserves the worst case of every single call before sending it, and stops when the limit

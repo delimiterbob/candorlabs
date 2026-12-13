@@ -22,11 +22,17 @@ from candorlabs import cli
 from candorlabs.analytics.export import export_study
 from candorlabs.config import approval
 from candorlabs.config.manifest import freeze, write_study
-from candorlabs.config.template import load_live_study, load_model_set, load_offline_study
+from candorlabs.config.template import (
+    live_profile_id,
+    load_live_study,
+    load_model_set,
+    load_offline_study,
+)
 from candorlabs.errors import BudgetError, CandorError, CapabilityError, ConfigError
 from candorlabs.evaluation.verify import verify_study
 from candorlabs.orchestration.scheduler import execute
 from candorlabs.providers import live, openrouter
+from candorlabs.providers.lock import ModelSettings
 from candorlabs.storage.db import connect
 from candorlabs.storage.repository import Repository
 from conftest import ROOT, SMALL, make_study, run_study, unlock
@@ -91,6 +97,94 @@ def test_a_set_of_models_changes_only_the_models() -> None:
         assert study.config.execution == mock.config.execution
         assert study.config.name == f"pilot_{load_model_set(path).id}"
     assert len({load_model_set(p).id for p in SETS}) == len(SETS)
+
+
+def test_a_wider_set_uses_all_its_own_models_in_order(tmp_path: Path) -> None:
+    """EXP-006 stage 2 has no fixed slots, but a set must say so itself."""
+
+    def without_claude(data: dict[str, Any]) -> None:
+        data["locks"]["another"] = {**data["locks"].pop("claude_native"), "model_id": "claude-other-1"}
+
+    with pytest.raises(ConfigError, match="claude_native has no model"):
+        load_live_study(PILOT, changed_set(tmp_path, without_claude), ROOT)
+    path = changed_set(tmp_path, lambda d: (without_claude(d), d.update(own_slots=True)))
+    names = list(load_model_set(path).locks)
+    assert "another" in names
+    study = load_live_study(PILOT, path, ROOT)
+    assert [p.lock for p in study.profiles] == [load_model_set(path).locks[n] for n in names]
+    controls = ROOT / "configs/experiments/controls-pilot-worlds.yaml"
+    with pytest.raises(ConfigError, match="needs no model set"):
+        load_live_study(controls, path, ROOT)
+
+
+def test_the_new_sets_are_the_proposed_models() -> None:
+    """docs/EXPANSION_PROPOSAL.md, step 1. Only the models differ from the pilot's settings."""
+    found = {}
+    for number in ("02", "03", "04", "05"):
+        (path,) = (p for p in SETS if p.name.startswith(f"set-{number}"))
+        models = load_model_set(path)
+        for lock in models.locks.values():
+            found[lock.model_id] = lock.endpoint_slug
+            sent = lock.settings.model_dump(exclude_none=True, exclude_defaults=True)
+            assert sent == {"effort": "low"}, lock.model_id
+        assert models.max_output_tokens == load_model_set(SET).max_output_tokens
+    assert found == {
+        "qwen/qwen4-35b-a3b": "deepinfra/fp4",
+        "z-ai/glm-5.3-flash": "z-ai/fp8",
+        "minimax/minimax-m3.1-flash": "parasail/fp8",
+        "google/gemini-3.8-flash": "google-ai-studio",
+        "openai/gpt-6.1-terra": "openai",
+        "qwen/qwen4-max": "alibaba/us-east-1",
+        "claude-sonnet-5-5": None,
+        "openai/gpt-6.2-sol": "openai",
+        "google/gemini-4-hydrogen": "google-ai-studio",
+        "x-ai/grok-4.7": "xai/zdr",
+        "z-ai/glm-5.4": "z-ai/fp8",
+        "moonshotai/kimi-k3.1-pro": "moonshotai/mxfp4",
+    }
+
+
+def test_the_effort_study_changes_only_effort_and_room() -> None:
+    low, high = load_model_set(SET), load_model_set(SET.with_name("set-01-high.yaml"))
+    for slot, lock in low.locks.items():
+        raised = lock.model_copy(update={"settings": lock.settings.model_copy(update={"effort": "high"})})
+        assert high.locks[slot] == raised
+    assert (low.max_output_tokens, high.max_output_tokens) == (4000, 8000)
+    assert load_model_set(SET.with_name("set-01-wide.yaml")).locks == low.locks
+
+
+def test_another_effort_gets_another_name() -> None:
+    """Otherwise results of two settings could be pooled as if they were one model."""
+    lock = load_model_set(SET).locks["claude_native"]
+    named = {
+        effort: live_profile_id(lock.model_copy(update={"settings": ModelSettings(effort=effort)}))
+        for effort in ("low", "high", None)
+    }
+    assert named == {
+        "low": "live-claude-haiku-5-5",
+        "high": "live-claude-haiku-5-5-effort-high",
+        None: "live-claude-haiku-5-5-effort-unset",
+    }
+
+
+@pytest.mark.parametrize(
+    ("name", "models", "runs", "changed"),
+    [
+        ("settings-effort", "set-01-high", 360, set()),
+        ("settings-reports", "set-01-wide", 900, {"reports", "architectures"}),
+        ("settings-firm-seller", "set-01-small", 360, {"seller_policy"}),
+    ],
+)
+def test_a_settings_study_changes_one_thing(name: str, models: str, runs: int, changed: set[str]) -> None:
+    """Step 2 uses the pilot's worlds, so its results can be compared with the pilot world by world."""
+    pilot = freeze(load_live_study(PILOT, SET, ROOT), ROOT)
+    experiment = ROOT / f"configs/experiments/{name}.yaml"
+    study = freeze(load_live_study(experiment, SET.with_name(f"{models}.yaml"), ROOT), ROOT)
+    assert study.body["worlds"] == pilot.body["worlds"]
+    assert study.body["cost_bound"]["model_runs"] == runs
+    assert study.body["cost_bound"]["fits_cap"]
+    fields = ("reports", "architectures", "seller_policy", "max_turns", "canary", "analysis", "execution")
+    assert {f for f in fields if getattr(study.config, f) != getattr(pilot.config, f)} == changed
 
 
 def changed_set(tmp_path: Path, change: Any) -> Path:

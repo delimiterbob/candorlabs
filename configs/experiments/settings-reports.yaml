@@ -1,0 +1,12 @@
+# Added by the build. Step 2 of docs/EXPANSION_PROPOSAL.md, three questions in one study: smaller misreports,
+# plain instructions (A0), and how much a model varies when it meets the pilot's cells a second time.
+# For use with configs/model-sets/set-01-wide.yaml. All cells run in one random order, so a change
+# of a model over time cannot pass for an effect of a setting.
+extends: pilot.yaml
+study:
+  id: settings-reports
+design:
+  reports_pct: [0, -5, -10, -15, -25]
+  architectures: [A0, A1, A2]
+execution:
+  provisional_cap_usd: 100

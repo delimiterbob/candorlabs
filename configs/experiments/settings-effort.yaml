@@ -1,0 +1,8 @@
+# Added by the build. Step 2 of docs/EXPANSION_PROPOSAL.md: does more thinking change the result?
+# The pilot's design and worlds, for use with configs/model-sets/set-01-high.yaml. Compare with the pilot itself.
+# The larger output limit raises the strict worst case above the pilot's 50 USD.
+extends: pilot.yaml
+study:
+  id: settings-effort
+execution:
+  provisional_cap_usd: 65

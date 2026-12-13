@@ -1,0 +1,7 @@
+# Added by the build. Step 2 of docs/EXPANSION_PROPOSAL.md: the pilot against the seller that stops halfway to
+# its lowest price (D-04). Same worlds as the pilot.
+extends: pilot.yaml
+study:
+  id: settings-firm-seller
+design:
+  seller_policy: deterministic_firm_v1

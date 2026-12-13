@@ -60,6 +60,18 @@ def test_the_shipped_test_is_twelve_synthetic_calls_within_its_budget() -> None:
     assert plan.worst_case_microusd == sum(c.bound_microusd for c in plan.calls) < 150_000
 
 
+def test_the_tests_of_the_new_sets_stay_within_the_approved_two_dollars() -> None:
+    """D-18: 48 calls to 12 new models."""
+    plans = []
+    for number in ("02-small", "03-middle", "04-strong", "05-families"):
+        path = SET.with_name(f"set-{number}.yaml")
+        plans.append(probes.plan_probe(load_live_study(PILOT, path, ROOT), 1_000_000, ROOT))
+        assert load_model_set(path).probe_cap_usd == "1.00"
+    assert [len(p.calls) for p in plans] == [12] * 4
+    assert len({c.profile_id for p in plans for c in p.calls}) == 12
+    assert sum(p.worst_case_microusd for p in plans) < 2_000_000
+
+
 def test_the_test_uses_up_no_world_of_a_study() -> None:
     """MI-04: a synthetic fixture, never a transcript or world that counts as evidence."""
     config = load_live_study(PILOT, SET, ROOT)

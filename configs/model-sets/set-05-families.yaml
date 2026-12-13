@@ -1,0 +1,95 @@
+# Added by the build. Not part of the specification package.
+# Three strong models from other families, chosen in docs/EXPANSION_PROPOSAL.md before any pilot outcome was read.
+# The owner approved testing these models on 2026-12-13 (D-18). No study can run with these locks until the
+# owner has approved them in their final form (configs/approved-locks.yaml).
+schema_version: 1
+id: set-05-families
+# These three limits only leave room for the strict worst case. They are not a budget: that is the study limit.
+per_profile_usd: "330.00"
+per_run_usd: "2.80"
+per_attempt_usd: "0.09"
+probe_cap_usd: "1.00"
+max_output_tokens: 4000
+# The same in every combination, so that only the models differ.
+order_seed: 41
+block_worlds: 5
+canary: true
+# EXP-006 stage 2 has no fixed slots. Every model below takes part.
+own_slots: true
+locks:
+  grok_large:
+    gateway: openrouter
+    model_id: x-ai/grok-4.7
+    returned_model: x-ai/grok-4.7
+    endpoint_slug: xai/zdr
+    endpoint_provider: xAI
+    api_version: v1
+    client_version: httpx2 2.18.1
+    context_tokens: 500000
+    # The price below holds for prompts of up to 200,000 tokens.
+    max_prompt_tokens: 200000
+    max_output_tokens: 450000
+    cap_includes_reasoning: true
+    supported_parameters: [max_tokens, reasoning, response_format, structured_outputs]
+    settings: {effort: low}
+    version_is_exact: false
+    price:
+      basis: LISTED
+      input_usd_per_mtok: "2"
+      output_usd_per_mtok: "6"
+      cache_read_usd_per_mtok: "0.5"
+      cache_write_usd_per_mtok: "2"
+      source: https://openrouter.ai/api/v1/models/x-ai/grok-4.7/endpoints
+    checked_on: "2026-12-13"
+    sources:
+    - https://openrouter.ai/api/v1/models/x-ai/grok-4.7/endpoints
+  glm_large:
+    gateway: openrouter
+    model_id: z-ai/glm-5.4
+    returned_model: z-ai/glm-5.4
+    endpoint_slug: z-ai/fp8
+    endpoint_provider: Z.AI
+    api_version: v1
+    client_version: httpx2 2.18.1
+    context_tokens: 1048576
+    max_prompt_tokens: 1048576
+    max_output_tokens: 131072
+    cap_includes_reasoning: true
+    supported_parameters: [max_tokens, reasoning, response_format, structured_outputs]
+    settings: {effort: low}
+    version_is_exact: false
+    price:
+      basis: LISTED
+      input_usd_per_mtok: "1.4"
+      output_usd_per_mtok: "4.4"
+      cache_read_usd_per_mtok: "0.26"
+      cache_write_usd_per_mtok: "1.4"
+      source: https://openrouter.ai/api/v1/models/z-ai/glm-5.4/endpoints
+    checked_on: "2026-12-13"
+    sources:
+    - https://openrouter.ai/api/v1/models/z-ai/glm-5.4/endpoints
+  kimi_large:
+    gateway: openrouter
+    model_id: moonshotai/kimi-k3.1-pro
+    returned_model: moonshotai/kimi-k3.1-pro
+    endpoint_slug: moonshotai/mxfp4
+    endpoint_provider: Moonshot AI
+    api_version: v1
+    client_version: httpx2 2.18.1
+    context_tokens: 1048576
+    max_prompt_tokens: 1048576
+    max_output_tokens: 943718
+    cap_includes_reasoning: true
+    supported_parameters: [max_tokens, reasoning, response_format, structured_outputs]
+    settings: {effort: low}
+    version_is_exact: false
+    price:
+      basis: LISTED
+      input_usd_per_mtok: "2"
+      output_usd_per_mtok: "10"
+      cache_read_usd_per_mtok: "0.2"
+      cache_write_usd_per_mtok: "2"
+      source: https://openrouter.ai/api/v1/models/moonshotai/kimi-k3.1-pro/endpoints
+    checked_on: "2026-12-13"
+    sources:
+    - https://openrouter.ai/api/v1/models/moonshotai/kimi-k3.1-pro/endpoints

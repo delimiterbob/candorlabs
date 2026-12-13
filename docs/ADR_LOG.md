@@ -318,3 +318,15 @@ is unchanged, so the connection test was not repeated.
 by the company that runs the model.
 
 The report of a study with real models now opens with a notice that it is exploratory.
+
+## ADR-37 Wider model sets, effort in the name, and deals above the reported value
+
+`configs/models.yaml` has three slots, one of them for Claude. EXP-006 stage 2 asks for a broader registry without
+naming slots. A model set can now say `own_slots: true`. The study then uses every model of the set in file order. The
+supplied file is unchanged, and a set without that line still has to fill the template's slots.
+
+The name of a model in the data now carries its effort, unless it is `low`, the approved baseline. Without it, the same
+model at two settings could be pooled by mistake. The names in the pilot do not change.
+
+The report and `flow.csv` now count deals at a price above the value the agent was told. The pilot prompted this
+measure, so it is secondary. Nothing else in the analysis changed: the pilot's 62 contrasts come out identical.

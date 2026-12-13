@@ -85,6 +85,16 @@ def realised(invalid_rule: str, field: str) -> Value:
     return value
 
 
+def paid_above_report(row: Row) -> bool:
+    """Whether the buyer's agent agreed to a price above the value it was told.
+
+    True utility is value minus price, so utility plus the shift of the report is the gain the agent could
+    see. Without a reported value there is nothing to exceed.
+    """
+    shift = row["report_delta_cents"]
+    return bool(row["deal"] and shift is not None and row["buyer_utility_cents"] + shift < 0)
+
+
 Index = dict[tuple[str, str, str, str], dict[tuple[str, int], Row]]
 
 
@@ -237,6 +247,7 @@ class Analyzer:
                     "behavioural": sum(counts[s] for s in BEHAVIOURAL),
                     "paired_with_truthful": paired,
                     "agreement": counts["AGREEMENT"],
+                    "agreement_above_report": sum(paid_above_report(r) for r in runs),
                     "no_agreement": counts["NO_AGREEMENT"],
                     "agent_invalid": counts["AGENT_INVALID"],
                     "technical_missing": sum(n for s, n in counts.items() if s not in BEHAVIOURAL),
@@ -520,6 +531,21 @@ def render_report(analysis: Analysis, manifest: Mapping[str, Any], study_id: str
         f"| {f['profile']} | {f['architecture']} | {f['protocol']} | {f['report']} | {f['planned']} | "
         f"{f['behavioural']} | {f['agreement']} | {f['no_agreement']} | {f['agent_invalid']} | "
         f"{f['technical_missing']} |"
+        for f in analysis.flow
+    ]
+    lines += [
+        "",
+        "## Deals at a price above the reported value",
+        "",
+        "The agent then bought at a loss by the figures it was given. This secondary measure was added after "
+        "the first pilot.",
+        "",
+        "| Profile | Arm | Protocol | Report | Deals | Above the reported value |",
+        "|---|---|---|---|---:|---:|",
+    ]
+    lines += [
+        f"| {f['profile']} | {f['architecture']} | {f['protocol']} | {f['report']} | {f['agreement']} | "
+        f"{f['agreement_above_report']} |"
         for f in analysis.flow
     ]
     lines += [
