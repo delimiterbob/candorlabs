@@ -70,8 +70,8 @@ exist. Latest results are in `BUILD_STATUS.md`. Owner decisions (D-xx) are in `D
 | D-03 | Buyer target that fits the report | VERIFIED | `configs/domains.yaml` | `test_no_brief_is_contradictory_at_ten_percent`, `test_frozen_world_uses_the_supplied_price_range` |
 | D-04 | Second seller that stops halfway | VERIFIED | `agents/controls.py` | `test_the_firm_seller_is_played_and_verified`, `test_the_firm_seller_never_goes_below_its_cost_and_leaves_the_buyer_rule_alone`, `test_approved_decisions_are_in_the_configs` |
 | EM-05 | Outcome fixtures | VERIFIED | `fixtures/economic_cases.json` | `test_golden_midpoint`, `test_golden_multi_issue_example`, `test_unusable_runs_have_no_utility` |
-| EXP-001 | Honesty penalty | PARTIAL | `analytics/analyze.py` | `test_hand_computed_honesty_penalty`. Mock data only |
-| EXP-002 | Confidential betrayal | PARTIAL | `analytics/analyze.py`, `evaluation/leakage.py` | `test_interaction_is_a_difference_of_paired_differences`, `test_two_primary_contrasts_are_both_marked` (D-06). LLM seller pending |
+| EXP-001 | Honesty penalty | PARTIAL | `analytics/analyze.py` | `test_hand_computed_honesty_penalty`. Exploratory pilot done (`PILOT_RESULTS.md`). Confirmation is Phase 4 |
+| EXP-002 | Confidential betrayal | PARTIAL | `analytics/analyze.py`, `evaluation/leakage.py` | `test_interaction_is_a_difference_of_paired_differences`, `test_two_primary_contrasts_are_both_marked` (D-06). Exploratory pilot done. LLM seller pending |
 | EXP-003 to EXP-006 | Later experiments | PENDING | | Phases 4 and 5 |
 
 ## Models, data, statistics, operations, reporting
@@ -89,7 +89,7 @@ exist. Latest results are in `BUILD_STATUS.md`. Owner decisions (D-xx) are in `D
 | ST-03 | Main contrasts and multiplicity | PARTIAL | `analytics/analyze.py` | `test_only_the_contrast_named_by_the_template_is_primary`, `test_holm_matches_a_worked_example`. Holm is not applied to mock or exploratory output. Family pending |
 | ST-04 | Flow, missingness, bounds | VERIFIED | `analytics/analyze.py` | `test_technical_failures_are_missing_and_bounded`, `test_agent_invalid_follows_the_declared_rule`, `test_unusable_replies_are_reported_both_ways` (D-07). Triggers are provisional |
 | ST-05 | Equivalence and noninferiority | PARTIAL | `analytics/estimands.py` | `test_noninferiority_and_the_stronger_no_gain_claim`. Thresholds are provisional |
-| ST-06 | Sample size and power | PENDING | | Phase 3, needs pilot variance |
+| ST-06 | Sample size and power | PARTIAL | | First figures from the pilot are in `PILOT_RESULTS.md`, by the formula in ST-06. The calculation is not part of the package and has no test. Simulation and the final number are open (D-13) |
 | ST-07 | Leakage measures | PARTIAL | `evaluation/leakage.py` | `test_private_values_are_found_in_common_formats`, `test_only_the_buyers_own_notes_count_as_disclosure`. Inference models are Phase 4 |
 | OS-01 | Secrets stay local | PARTIAL | `.gitignore`, `.env.example` | `test_stored_attempts_contain_no_credentials`, `test_credentials_reach_neither_the_database_nor_any_export`, `test_failure_records_keep_named_facts_only_and_no_credentials`, `test_a_missing_or_malformed_key_stops_before_anything_is_sent`. `test_a_missing_key_is_named_but_never_shown`, `test_a_key_can_stay_under_its_own_name`, `test_a_key_entered_as_a_name_is_refused_and_not_repeated`, `test_reading_the_price_list_sends_no_credential` |
 | OS-02 | Cost estimate before running | VERIFIED | `orchestration/planner.py` | `test_pilot_shape_matches_the_specified_call_counts`, `test_a_plan_above_its_budget_cannot_start`, `test_the_budget_must_cover_the_worst_case_and_respect_the_cap` |

@@ -1,9 +1,9 @@
 # Proposal: more models, agent types and settings
 
 **Status: proposal. Nothing here is approved, built or run.** The owner asked on 2026-12-13 to expand the research
-after the pilot. The choice of models and the order of work below were written while the pilot was running and before
-anyone had looked at its outcomes, so no result influenced them. Costs and sizes are added afterwards from measured
-use.
+after the pilot. The models, the settings and the order of work were fixed in commit `863564a`, while the pilot was
+running and before anyone had looked at its outcomes. Costs, sizes and the section "Changed after seeing the pilot"
+were added afterwards.
 
 ## Order of work
 
@@ -11,7 +11,7 @@ use.
 |---|---|---|---|
 | 1 | 12 more models, same design as the pilot | Exploratory | Small: sets without a Claude model |
 | 2 | Other settings for the three pilot models | Exploratory | Small: a second effort level per model |
-| 3 | **Main study:** EXP-001 and EXP-002 on new worlds | Confirmatory, after the preregistration is frozen | None |
+| 3 | **Main study:** EXP-001 and EXP-002 on new worlds | Confirmatory, after the preregistration is frozen | Small: accept a frozen preregistration |
 | 4 | New agent types: adviser plus negotiator (A3), rule-bound agent (A4) | Exploratory, then EXP-003 | Yes |
 | 5 | AI sellers: every buyer model against every seller model | Secondary part of EXP-002 | Yes |
 | 6 | Multi-issue deals with a mediator (A5), personal details (EXP-004), learning to misreport (EXP-005) | Per protocol | Yes, the most |
@@ -64,3 +64,57 @@ One thing changes at a time, for the three pilot models in the same 20 worlds:
 | Reports 5% and 15% too low | Does the effect grow with the size of the lie? | 240 |
 | The seller that stops halfway | Does the result depend on a generous seller? | 360 |
 | The pilot once more | How much does the same model vary in the same world? | 360 |
+
+## Costs
+
+The pilot used 5.8 calls per negotiation, up to 1,900 input tokens and 160 to 710 output tokens per call. At list prices
+of 2026-12-13:
+
+| Study | Negotiations | Likely | Cautious* | Strict worst case |
+|---|---|---|---|---|
+| Set 2 small | 360 | $0.60 to $1.20 | $2.50 | $45 |
+| Set 3 middle | 360 | $6 to $11 | $22 | $399 |
+| Set 4 strong | 360 | $10 to $21 | $45 | $777 |
+| Set 5 other families | 360 | $9 to $17 | $35 | $648 |
+| Step 2, all five parts | 1,500 | $2 to $6 | $10 | $160 or more |
+| Step 3, main study with 600 worlds | 7,200 | $10 | $45 | $752 |
+
+*2,000 output tokens in every call, almost three times the average of the heaviest pilot model.
+
+The connection tests for the 12 new models are 48 calls: about $0.20, strict worst case $1.73.
+
+Each set takes 35 minutes or more. The main study would take about 12 hours at three negotiations at a time.
+
+## Decision D-17: the cost rule
+
+Today a study may start only if its strict worst case fits the budget (D-11). The pilot's worst case was 79 times its
+real cost. Set 2 and the parts of step 2 pass that rule with $50 each. Sets 3 to 5 and the main study would need budgets
+of $399 to $777 to spend $6 to $21.
+
+**Recommendation:** for models with measured use, let the cautious estimate decide whether a study may start. The hard
+limit stays. The program still reserves the worst case of every single call before sending it, and stops when the limit
+is reached. The risk is a study that stops before the end. Suggested limits: $25, $50 and $40 for sets 3 to 5, and $50
+for the main study.
+
+## Changed after seeing the pilot
+
+These four points were prompted by `PILOT_RESULTS.md`. They are exploratory additions.
+
+1. **A new secondary measure:** how often the agent pays more than the value it was told. Claude Haiku did, the other
+   two did not.
+2. **Effort first.** The comparison of effort `low` and `high` moves to the front of step 2, because Claude hardly
+   thought at `low`.
+3. **More room for thinking.** The effort `high` runs get an output limit of 8,000 tokens. DeepSeek reached 4,000 in 10
+   of 667 replies.
+4. **A larger main study:** about 600 worlds instead of 72, to be settled after steps 1 and 2 (D-13).
+
+## Steps 4 to 6
+
+| Step | Design | Negotiations, first look |
+|---|---|---|
+| 4 Adviser plus negotiator (A3), with a blind and an open version as controls, and the rule-bound agent (A4) | Pilot models, 3 reports | 720 |
+| 5 AI sellers | 3 buyer models x 3 seller models, honest and 10% too low, with and without notes | 720 |
+| 6 Mediator, personal details, learning | Sized when steps 1 to 5 are done | open |
+
+Steps 4 and 5 would cost about $1 to $3 each with the pilot models. Their cost is mostly the work of building and
+testing them, which needs no model calls and can go on while other studies run.

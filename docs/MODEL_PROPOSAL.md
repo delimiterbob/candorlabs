@@ -1,7 +1,8 @@
 # Models, settings and budget (D-10, D-11)
 
 **Status: the owner approved the recommended models, settings and limits on 2026-12-13.** They are in
-`configs/model-sets/set-01-small.yaml`. The connection test has run. The pilot is not approved yet. Prices and limits come from the providers' public pages on that day, read without an account. They must be read
+`configs/model-sets/set-01-small.yaml`. The connection test and the pilot have run (`PILOT_RESULTS.md`). Further
+models are in `EXPANSION_PROPOSAL.md`. Prices and limits come from the providers' public pages on that day, read without an account. They must be read
 again if a paid call starts more than 14 days later.
 
 ## Recommendation

@@ -1,0 +1,10 @@
+# Added by the build. The fixed-rule buyers of controls.yaml in the pilot's own 20 worlds, so that every model
+# result can be shown beside them (docs/DECISIONS_REQUIRED.md, side effect of D-03).
+extends: controls.yaml
+study:
+  id: controls-pilot-worlds
+  partition: pilot
+  seed: 20261212
+design:
+  reports_pct: [0, -10, -25]
+  protocol: P1

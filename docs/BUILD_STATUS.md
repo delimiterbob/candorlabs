@@ -1,8 +1,9 @@
 # Build status
 
-Phases 0, 1 and 2a, and the code of Phase 2b. With the owner's approval, the connection test made 12 real calls for
-$0.0018. Nothing else was ever sent to a model. The pilot needs its own approval (`LIVE_RUNS.md`). **No research
-findings exist.** Apart from the connection test, every number below comes from fixed rules or scripted stand-ins.
+Phases 0 to 3. With the owner's approval, two paid runs took place on 2026-12-13: the connection test (12 calls,
+$0.0018) and the pilot (360 negotiations, 1,999 calls, $0.47). Nothing else was ever sent to a model. The pilot is
+exploratory and its results are in `PILOT_RESULTS.md`. **No confirmed finding exists.** Numbers on this page come from
+fixed rules or scripted stand-ins unless a section says otherwise.
 
 ## Summary
 
@@ -13,8 +14,8 @@ findings exist.** Apart from the connection test, every number below comes from 
 | 2a Offline vertical slice | yes | yes | yes | |
 | 2b Connections to Anthropic and OpenRouter | yes | yes | Fake replies and 12 real calls | |
 | 2b Approval step, model sets, connection test | yes | yes | yes | |
-| 2b Pilot with real models | yes | no | no | D-16: the owner's approval |
-| 3 to 6 | yes | no | no | Earlier phases |
+| 3 Exploratory pilot | yes | yes | yes | |
+| 4 to 6 | yes | no | no | D-13, D-17, D-18 |
 
 Requirement-level status is in `TRACEABILITY.md`.
 
@@ -84,6 +85,12 @@ answered in 23 seconds. All 12 replies fit the format, and every model answered 
 
 The replies are in `CandorLabsData/connection-test-01` on the owner's computer, outside the repository. SHA-256 of
 `results.jsonl`: `a3598e04399b9aff4b877cef7280ee6e8feb4638db250fd59cc47e70dac2f70e`.
+
+### Pilot with real models
+
+Plan `808d71121d14…`, code of commit `275f3a1`. All 360 negotiations finished in 35 minutes with no failed call. 153
+ended in a deal, 206 without one, and 1 was unusable. `verify` found no problem, and the report flagged no missing data.
+The same 20 worlds were also run with the fixed-rule buyer (`controls-pilot-worlds.yaml`, offline).
 
 ### Rehearsal of the pilot
 
@@ -159,8 +166,8 @@ sample, not proof of absence.
 
 ## Known limitations
 
-1. Whether real models follow the approved rules text is unknown. The mock cannot show it, because it already knows
-   the rules.
+1. In the pilot, 1 of 1,999 replies from real models broke the negotiation rules and 10 were cut off. Other models may
+   behave differently.
 2. Salary, software and consumer price ranges are placeholders, and agents see the words buyer and seller in every
    domain.
 3. The project is inside OneDrive, which can lock or damage a live database. The CLI warns for stand-ins and refuses
@@ -178,17 +185,8 @@ sample, not proof of absence.
 
 ## What comes next
 
-1. Owner: approve the pilot with the exact model settings (D-16).
-2. Run the pilot: about 2,100 calls, roughly half an hour.
-3. Use the pilot's spread of results to settle D-13, freeze the preregistration, and only then plan the main study.
-4. Other combinations of models, each with its own file, connection test and approval.
+1. Owner: decide on the expansion and the cost rule (D-17, D-18, `EXPANSION_PROPOSAL.md`).
+2. Prepare steps 1 and 2 of the expansion, then ask for approval of each paid run.
+3. Use the measured spread to settle D-13, freeze the preregistration, and only then plan the main study.
 
-**Estimated cost of the pilot**, at list prices of 2026-12-13: at most $37.60, likely $0.30 to $1. The reasoning is in
-`MODEL_PROPOSAL.md`.
-
-Plans with real models, made without any call:
-
-| Plan | Calls or runs | Strict worst case | Limit |
-|---|---|---|---|
-| Connection test | 12 calls | $0.0286 | $1 |
-| Pilot | 360 runs | $37.60 | $50 |
+**Estimated live cost** of steps 1 and 2 at list prices of 2026-12-13: $28 to $56. The cautious estimate is $115.

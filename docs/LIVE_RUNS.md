@@ -1,7 +1,7 @@
 # Running real models
 
 This page says what has to be true before a command can cost money, and which command does what. The reasons are in
-ADR-33 to ADR-36. So far only the connection test has run, on 2026-12-13.
+ADR-33 to ADR-36. The connection test and the pilot for set 01 ran on 2026-12-13 (`PILOT_RESULTS.md`).
 
 ## The order
 
