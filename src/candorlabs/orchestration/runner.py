@@ -143,7 +143,7 @@ class Runner:
                     bad.events,
                 )
             step = p1.apply(state, action, world.public, world.authority)
-            new_events += _events_for(step, role, action)
+            new_events += events_for(step, role, action)
             finish = None
             if not step.state.open:
                 outcome = score(world, [*events, *new_events], secrets)
@@ -321,7 +321,7 @@ def _contract_record(step: p1.Transition, state: p1.State) -> ContractRecord | N
     return None
 
 
-def _events_for(step: p1.Transition, role: Role, action: TypedAction) -> list[Event]:
+def events_for(step: p1.Transition, role: Role, action: TypedAction) -> list[Event]:
     """Public events carry terms and permitted notes only. Denials stay in the research log."""
     turn = step.state.turn_index
     if step.offer is not None:

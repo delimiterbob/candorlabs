@@ -67,7 +67,7 @@ def test_documented_workflow_end_to_end(small, tmp_path: Path) -> None:
     assert (tmp_path / "backup.sqlite").exists()
 
 
-def test_live_execution_is_always_refused(small, tmp_path: Path) -> None:
+def test_a_plan_with_stand_ins_never_goes_live(small, tmp_path: Path) -> None:
     config, db = small
     study = tmp_path / "study"
     assert cli("init-db", db=db).returncode == 0

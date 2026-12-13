@@ -1,0 +1,7 @@
+# Added by the build. Not part of the specification package.
+# The exact model settings the research owner approved, one entry per lock:
+#   {lock: <hash>, model: <model_id>, decision: <D-xx>, approved_on: "<date>"}
+# `run --live` refuses a model whose hash is missing. Any change to a lock changes its hash.
+# Add an entry only after the owner has approved that exact lock. Never remove one.
+schema_version: 1
+approved: []

@@ -100,6 +100,8 @@ def run_study(
     should_stop: Callable[[], bool] = lambda: False,
 ) -> StudyStatus:
     repo.register(study)
+    if study.config.label != "mock":
+        repo.approve(study, study.config.limits.study_usd)
     return asyncio.run(execute(repo, study, providers or mock_providers(study), should_stop=should_stop))
 
 

@@ -173,7 +173,7 @@ class Gateway:
             self._repo.fail_attempt(attempt_id, broken, elapsed())
             raise StudyPause(f"adapter error: {type(unexpected).__name__}") from unexpected
 
-        problem = _identity_problem(response, profile.returned_model, attempt_id)
+        problem = identity_problem(response, profile.returned_model, attempt_id)
         response = response.model_copy(update={"request_id": attempt_id, "identity_problem": problem})
         usage = response.usage
         breach = self._repo.finish_attempt(
@@ -190,7 +190,7 @@ class Gateway:
         return response
 
 
-def _identity_problem(response: ModelResponse, expected_model: str, attempt_id: str) -> str | None:
+def identity_problem(response: ModelResponse, expected_model: str, attempt_id: str) -> str | None:
     """Why this reply cannot be trusted to answer this request from the planned model, if so."""
     if response.request_id != attempt_id:
         return "it answers a different request"

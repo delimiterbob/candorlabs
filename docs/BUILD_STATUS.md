@@ -1,9 +1,9 @@
 # Build status
 
-Phases 0, 1 and 2a, and the connections of Phase 2b. Offline only. No paid call or API key was used, and no model was
-ever asked anything. Only the providers' public documentation was read. The code can talk to Anthropic and OpenRouter,
-but has only done so with fake replies, and `--live` is still refused. **No research findings exist.** Every number
-below comes from fixed rules or scripted stand-ins.
+Phases 0, 1 and 2a, and the code of Phase 2b. No paid call or API key was used, and no model was ever asked anything.
+Only the providers' public documentation and price lists were read. Everything needed for a paid run is built and
+tested with fake replies. Starting one needs the owner's approval of the exact plan (`LIVE_RUNS.md`). **No research
+findings exist.** Every number below comes from fixed rules or scripted stand-ins.
 
 ## Summary
 
@@ -12,8 +12,9 @@ below comes from fixed rules or scripted stand-ins.
 | 0 Review and bootstrap | yes | yes | Windows; Linux through GitHub Actions | Owner decisions open |
 | 1 Economic foundation | yes | yes | yes | |
 | 2a Offline vertical slice | yes | yes | yes | |
-| 2b Connections to Anthropic and OpenRouter | yes | yes | Against fake replies only | Real behaviour: smoke test |
-| 2b Approval and live execution | yes | no | no | D-10, D-11, approved budget |
+| 2b Connections to Anthropic and OpenRouter | yes | yes | Against fake replies only | Real behaviour: connection test |
+| 2b Approval step, model sets, connection test | yes | yes | Against fake replies only | D-15: the owner's approval and keys |
+| 2b Pilot with real models | yes | no | no | D-16, then approval of the plan |
 | 3 to 6 | yes | no | no | Earlier phases |
 
 Requirement-level status is in `TRACEABILITY.md`.
@@ -43,8 +44,9 @@ row says otherwise.
 of worlds. `offline-gate`, `controls`, `mechanism-baseline`, their two `-firm-seller` versions and `configs/offline.yaml` are
 additions to the package.
 
-Also available: `resume`, `status`, `cancel`, `backup`. Exit codes: 2 configuration, 3 capability or live
-refusal, 4 budget, 5 integrity, 6 incomplete.
+Also available: `resume`, `status`, `cancel`, `backup`, and for real models `models discover`, `models plan-probe` and
+`models probe` (`LIVE_RUNS.md`). Exit codes: 2 configuration, 3 capability or live refusal, 4 budget, 5 integrity,
+6 incomplete.
 
 ## Actual results
 
@@ -52,10 +54,10 @@ Run on 2026-12-13, Windows 11, Python 3.12.10, packages from `uv.lock`.
 
 | Check | Result |
 |---|---|
-| `pytest` | 537 passed, 1 deselected (the load test) |
+| `pytest` | 649 passed, 1 deselected (the load test) |
 | `pytest -m load`, before the rename, the decisions and the connections | 1 passed, 9 min 50 s: 10,008 mock negotiations, stopped and resumed at least 3 times, no lost run and no repeated call |
 | `ruff check`, `ruff format --check` | clean |
-| `mypy --strict` on `src/candorlabs` | no issues in 55 files |
+| `mypy --strict` on `src/candorlabs` | no issues in 58 files |
 | `uv lock --check` | up to date |
 | `uv sync --locked` in a fresh copy, before the connections | installs; lint and type checks clean; the tests did not run there, see below |
 
@@ -72,11 +74,11 @@ One test checks the block itself with the network client that the connections us
 | `offline-gate` | 120 | 52 deals, 68 no deal, COMPLETE | 0 | passed, 670 requests rebuilt |
 | `controls` | 200 | 86 deals, 114 no deal, COMPLETE | 0 | passed |
 | `controls-firm-seller` | 200 | 64 deals, 136 no deal, COMPLETE | 0 | passed |
-| `pilot` (with injected faults) | 360 | 147 deals, 206 no deal, 3 invalid, 4 failed, INCOMPLETE | 6, as designed | passed, 2,136 requests rebuilt |
+| `pilot` (with injected faults) | 360 | 147 deals, 207 no deal, 4 invalid, 2 failed, INCOMPLETE | 6, as designed | passed, 2,148 requests rebuilt |
 | `mechanism-baseline` | 10,000 | 3,984 deals, 6,016 no deal, COMPLETE | 0 | passed |
 | `mechanism-baseline-firm-seller` | 10,000 | 3,074 deals, 6,926 no deal, COMPLETE | 0 | passed |
 | `honesty_penalty`, `confidential_betrayal` | | planning refused: seed and worlds undecided | 2 | |
-| any, with `--live` | | refused | 3 | |
+| `pilot` and the connection test with real models, `--live` without an approval | | refused, nothing sent | 3 | |
 
 Injected faults depend on run IDs, and those depend on the exact code, so the pilot's counts shift with every
 code change.
@@ -90,13 +92,14 @@ both are reported as `fits_cap: false`. Actual spend was zero.
 
 ### Do the tests catch defects?
 
-145 different bugs were planted one at a time in scratch copies, for example a wrong authority boundary, a leaked
+201 different bugs were planted one at a time in scratch copies, for example a wrong authority boundary, a leaked
 value, a released reservation and a dropped sign. 32 date from the first build and were planted again after the
 switch to the canonical files. 20 target the code written for that switch, 9 the code for the owner's decisions, and
-79 the connections and what they touch, and 5 the check of service tiers (ADR-32). Each group was planted when its code was written and not again after later
+79 the connections and what they touch, 5 the check of service tiers (ADR-32), and 56 the approval step, the model
+sets and the connection test. Each group was planted when its code was written and not again after later
 changes.
 
-Eleven bugs got past the tests when first planted. From the earlier groups:
+Thirteen bugs got past the tests when first planted. From the earlier groups:
 
 - disclosures were not checked to come from the buyer,
 - accepting beyond one's own authority was not counted by any test,
@@ -112,7 +115,13 @@ From the connections:
 - a lock made for another Anthropic API version was accepted,
 - an overcharge on a failed attempt could pass without stopping the study.
 
-Tests were added for all eleven, and a check of the API version to the code. Each bug is now caught. One more bug,
+From the approval step and the connection test:
+
+- nothing checked that the newest approval counts and not the first,
+- nothing checked that a call that timed out is never repeated.
+
+Tests were added for all thirteen, and a check of the API version to the code. Each bug is now caught. Another planted bug
+changed only the wording of a refusal and was left. One more bug,
 joining lists in a study template instead of replacing them, stops the whole test suite from starting. This is a
 sample, not proof of absence.
 
@@ -130,8 +139,8 @@ sample, not proof of absence.
    the rules.
 2. Salary, software and consumer price ranges are placeholders, and agents see the words buyer and seller in every
    domain.
-3. The project is inside OneDrive, which can lock or damage a live database. The CLI warns. Set `CANDORLABS_DATA_DIR`
-   to a folder outside OneDrive, or move the project.
+3. The project is inside OneDrive, which can lock or damage a live database. The CLI warns for stand-ins and refuses
+   paid runs. Set `CANDORLABS_DATA_DIR` to a folder outside OneDrive, or move the project.
 4. Windows Application Control blocked one SciPy library file on the first run, with the message "An
    Application Control policy has blocked this file". Later runs loaded it. Nothing was bypassed. If it returns,
    `analyze` will not start until the policy allows the file. The same policy blocked a newly installed
@@ -140,21 +149,24 @@ sample, not proof of absence.
 6. Efficiency contrasts have a bootstrap interval only.
 7. The input-token bound counts one token per byte, so cost bounds are deliberately high.
 8. OpenRouter reports which provider and tier answered, but not which variant of its endpoint (ADR-29, ADR-32).
-9. `report.md` covers flow and money contrasts. Cost, hypotheses, distributions and transcripts are later work.
+9. Anthropic's prices are checked by date only, not against a live list, and not again on resume (ADR-33).
+10. `report.md` covers flow and money contrasts. Cost, hypotheses, distributions and transcripts are later work.
 
-## Remaining work before a provider smoke test
+## What comes next
 
-1. Owner: approve or change `MODEL_PROPOSAL.md`, which covers models, endpoints, output cap, settings and budget
-   (D-10) and the cost rule (D-11).
-2. Move the working copy outside OneDrive.
-3. `models discover`: fetch public model and endpoint listings, so locks can be made from current facts. This sends
-   requests to the providers but costs nothing. It needs the owner's consent.
-4. Write the model locks with dated prices, for the owner to approve.
-5. Build the approval record, key reading from the environment, and the `--live` path that requires both. Real delays
-   between retries belong to this step.
-6. Plan the smoke test (TA-22): 1 or 2 synthetic calls per model and schema, with its own cap, for the owner to
-   approve. It is the first thing that can show whether the providers behave as documented.
+1. Owner: approve the connection test (D-15). The keys are in place.
+2. Run it: 12 calls, a few minutes.
+3. Enter the model names that the replies carry, and compare real token counts and charges with the plan.
+4. Owner: check and approve the exact model settings (D-16), then the pilot's plan and budget.
+5. Run the pilot. Until now 360 negotiations have only been run with stand-ins, so expect to find something.
+6. Use the pilot's spread of results to settle D-13, freeze the preregistration, and only then plan the main study.
 
-**Estimated live cost:** for the proposed models, at most $37.60 for the 360-run pilot and $0.15 for the smoke test,
-at list prices of 2026-12-13. The pilot would likely cost $0.50 to $3. Nothing is approved. The reasoning is in
-`MODEL_PROPOSAL.md`.
+**Estimated live cost**, at list prices of 2026-12-13: at most $0.03 for the connection test and $37.60 for the pilot.
+The pilot would likely cost $0.50 to $3. Neither run is approved. The reasoning is in `MODEL_PROPOSAL.md`.
+
+Plans with real models, made without any call:
+
+| Plan | Calls or runs | Strict worst case | Limit |
+|---|---|---|---|
+| Connection test | 12 calls | $0.0286 | $1 |
+| Pilot | 360 runs | $37.60 | $50 |

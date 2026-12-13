@@ -22,7 +22,7 @@ from candorlabs.providers.base import ModelResponse, Usage, http_error
 from candorlabs.providers.mock import ScriptedProvider, mock_response
 from candorlabs.storage import db as db_module
 from candorlabs.storage.db import connect
-from candorlabs.storage.repository import Repository
+from candorlabs.storage.repository import SCHEMA_VERSION, Repository
 from conftest import action, make_study, raw_config, run_study, unlock
 from live_fakes import (
     ANTHROPIC_KEY,
@@ -140,7 +140,8 @@ def test_costs_come_from_the_right_source(repo) -> None:
 def test_the_planned_worst_case_uses_each_models_own_price(repo) -> None:
     def worst(**changes: Any) -> int:
         chosen = [{"id": "live-router", "lock": lock(ROUTER_LOCK, **changes).model_dump(mode="json")}]
-        return router_study(profiles=chosen).body["cost_bound"]["worst_case_microusd"]
+        wide = dict.fromkeys(("per_attempt_usd", "per_run_usd", "per_profile_usd"), "9999")
+        return router_study(profiles=chosen, limits=wide).body["cost_bound"]["worst_case_microusd"]
 
     price = ROUTER_LOCK["price"]
     tenfold = {k: str(float(v) * 10) if k.endswith("_mtok") else v for k, v in price.items()}
@@ -404,7 +405,7 @@ def test_an_older_database_gains_the_new_columns_and_keeps_its_rows(tmp_path: Pa
     with pytest.raises(ConfigError, match="init-db"):
         connect(path)
     new = connect(path, create=True)
-    assert new.execute("PRAGMA user_version").fetchone()[0] == len(every) == 2
+    assert new.execute("PRAGMA user_version").fetchone()[0] == len(every) == SCHEMA_VERSION
     assert new.execute("SELECT COUNT(*) FROM raw_responses").fetchone()[0] == 1
     columns = {r["name"] for r in new.execute("PRAGMA table_info(usage_ledger)")}
     assert {"cache_read_tokens", "cache_write_tokens", "reasoning_tokens", "cost_source"} <= columns

@@ -21,7 +21,7 @@ from candorlabs.scenarios.generator import truth_hash
 from candorlabs.storage.db import transaction
 from candorlabs.storage.events import VISIBILITY, Event, event_hash, genesis_hash, row_to_event
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 TERMINAL = ("AGREEMENT", "NO_AGREEMENT", "AGENT_INVALID", "PROVIDER_FAILED", "INTEGRITY_FAILED")
 OPEN = ("PLANNED", "RUNNING", "BUDGET_PAUSED")
 
@@ -81,7 +81,7 @@ class Repository:
 
     def register(self, study: FrozenStudy) -> None:
         """Store the manifest, worlds and full plan. Registering the same study again does nothing."""
-        if self.db.execute("SELECT 1 FROM studies WHERE study_id = ?", (study.study_id,)).fetchone():
+        if self.has_study(study.study_id):
             return
         body, config = study.body, study.config
         with transaction(self.db):
@@ -132,11 +132,38 @@ class Repository:
                 row["target_exceeds_report"] = int(run.target_exceeds_report)
                 self._insert("run_plan", study_id=study.study_id, status="PLANNED", **row)
 
+    def has_study(self, study_id: str) -> bool:
+        return bool(self.db.execute("SELECT 1 FROM studies WHERE study_id = ?", (study_id,)).fetchone())
+
     def study_state(self, study_id: str) -> str:
         row = self.db.execute("SELECT state FROM studies WHERE study_id = ?", (study_id,)).fetchone()
         if row is None:
             raise IntegrityError("this study is not in the database")
         return str(row["state"])
+
+    def approve(self, study: FrozenStudy, max_cost_microusd: int) -> None:
+        """Record a paid start or resume. Nothing can be sent to a real model without such a row."""
+        locks = {p.id: p.lock.hash for p in study.config.profiles if isinstance(p, LiveProfile)}
+        with transaction(self.db):
+            self._insert(
+                "approvals",
+                study_id=study.study_id,
+                approved_at=self._clock(),
+                max_cost_microusd=max_cost_microusd,
+                lock_hashes_json=canonical_json(locks),
+            )
+            self.db.execute(
+                "UPDATE studies SET state = 'APPROVED' WHERE study_id = ? AND state = 'PLANNED'",
+                (study.study_id,),
+            )
+
+    def approved_microusd(self, study_id: str) -> int:
+        """The latest approved budget, or zero if there is none."""
+        row = self.db.execute(
+            "SELECT max_cost_microusd FROM approvals WHERE study_id = ? ORDER BY approval_id DESC LIMIT 1",
+            (study_id,),
+        ).fetchone()
+        return 0 if row is None else int(row[0])
 
     def set_study_state(self, study_id: str, state: str, reason: str | None = None) -> None:
         self.db.execute(
@@ -333,7 +360,12 @@ class Repository:
                 status="IN_FLIGHT",
             )
             basis = config.price_of(config.profile(request.profile_id)).basis
-            ledger.reserve(self.db, reservation, config.limits, basis)
+            limits = config.limits
+            if config.label != "mock":
+                # The last barrier before a paid request: without an approval the budget is zero.
+                approved = self.approved_microusd(study.study_id)
+                limits = limits.model_copy(update={"study_usd": min(limits.study_usd, approved)})
+            ledger.reserve(self.db, reservation, limits, basis)
 
     def finish_attempt(
         self, response: ModelResponse, *, latency_ms: int, charged: int | None, quarantined: bool

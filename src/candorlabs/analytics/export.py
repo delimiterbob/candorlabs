@@ -250,6 +250,11 @@ def _transcripts(repo: Repository, study: FrozenStudy, *, restricted: bool) -> s
     return "".join(line + "\n" for line in lines)
 
 
+def _lines(repo: Repository, study_id: str, table: str, key: str) -> str:
+    rows = repo.db.execute(f"SELECT * FROM {table} WHERE study_id = ? ORDER BY {key}", (study_id,))
+    return "".join(canonical_json(dict(row)) + "\n" for row in rows)
+
+
 def _dictionary(counts: dict[str, int], restricted: bool) -> str:
     descriptions = {n: d for n, (d, _) in {**QUERIES, **RESTRICTED_QUERIES}.items()}
     lines = [
@@ -294,12 +299,8 @@ def export_study(
         texts = {
             "manifest.json": canonical_json({"study_id": study.study_id, "body": study.body}) + "\n",
             "transcripts_public.jsonl": _transcripts(repo, study, restricted=False),
-            "deviations.jsonl": "".join(
-                canonical_json(dict(r)) + "\n"
-                for r in repo.db.execute(
-                    "SELECT * FROM deviations WHERE study_id = ? ORDER BY deviation_id", (study.study_id,)
-                )
-            ),
+            "deviations.jsonl": _lines(repo, study.study_id, "deviations", "deviation_id"),
+            "approvals.jsonl": _lines(repo, study.study_id, "approvals", "approval_id"),
             "data_dictionary.md": _dictionary(counts, include_restricted),
         }
         if include_restricted:

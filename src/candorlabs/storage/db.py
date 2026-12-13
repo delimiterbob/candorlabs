@@ -20,11 +20,11 @@ def resolve_db(option: Path | None) -> Path:
 
 
 def synced_folder_warning(path: Path) -> str | None:
-    """Warn when a live database would sit inside a file-sync folder."""
+    """Warn when results would sit inside a file-sync folder."""
     if any(part.lower().startswith(("onedrive", "dropbox")) for part in path.resolve().parts):
         return (
-            f"{path} is inside a synced folder. Sync tools can lock or damage a live SQLite database. "
-            "Set CANDORLABS_DATA_DIR to a folder outside it."
+            f"{path} is inside a synced folder. Sync tools can lock or damage a file that is in use. "
+            "Choose a folder outside it. CANDORLABS_DATA_DIR sets it for the database."
         )
     return None
 

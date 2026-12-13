@@ -1,8 +1,9 @@
-# Proposal: models, settings and budget (D-10, D-11)
+# Models, settings and budget (D-10, D-11)
 
-**Status: proposed on 2026-12-13, not approved.** No model was asked anything and nothing was spent. Prices and limits
-come from the providers' public pages on that day, read without an account. They must be read again before any paid
-call.
+**Status: the owner approved the recommended models, settings and limits on 2026-12-13.** They are in
+`configs/model-sets/set-01-small.yaml`. No paid call is approved yet, no model was asked anything and nothing was
+spent. Prices and limits come from the providers' public pages on that day, read without an account. They must be read
+again if a paid call starts more than 14 days later.
 
 ## Recommendation
 
@@ -43,11 +44,12 @@ Why these three:
 | Per model | $20 | $14.12, $14.12 and $9.35 |
 | Per run | $0.25 | $0.14 |
 | Per attempt | $0.01 | $0.005 |
-| Smoke test, separate | $1 | $0.15 |
+| Connection test, separate | $1 | $0.03 |
 
 The strict worst case assumes that every turn is used, repaired and tried three times, with the longest possible text
-and one token per byte. The planner calculated it with the prices above. The smoke test is 12 calls: 2 for each of 3
-models and 2 reply formats, with up to three attempts each and no repairs.
+and one token per byte. The planner calculated it with the prices above. The connection test, called smoke test in the
+specification, is 12 calls: 2 for each of 3 models and 2 reply formats. Each call is made once, without retries or
+repairs.
 
 The likely cost is far lower. A mock run of the pilot, without injected faults, made 2,033 calls of about 3,900 bytes
 each. At 4 bytes per token plus 350 tokens for the reply format, the pilot would cost about:

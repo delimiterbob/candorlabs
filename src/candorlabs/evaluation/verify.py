@@ -50,6 +50,7 @@ def verify_study(repo: Repository, study: FrozenStudy) -> Verification:
     warnings: list[str] = []
     _check_database(repo.db, study, problems)
     _check_ledger(repo.db, study, problems, warnings)
+    _check_approval(repo.db, study, problems)
     _check_identity(repo.db, study, problems, warnings)
     rows = {
         r["run_id"]: r
@@ -133,6 +134,26 @@ def _check_ledger(
     ).fetchone()[0]
     if uncertain:
         warnings.append(f"{uncertain} attempts have uncertain cost and keep their full reservation")
+
+
+def _check_approval(db: sqlite3.Connection, study: FrozenStudy, problems: list[str]) -> None:
+    """No request to a real model may be older than its approval, or approved for other settings."""
+    if study.config.label == "mock":
+        return
+    rows = db.execute(
+        "SELECT * FROM approvals WHERE study_id = ? ORDER BY approval_id", (study.study_id,)
+    ).fetchall()
+    locks = {p.id: p.lock.hash for p in study.config.profiles if isinstance(p, LiveProfile)}
+    if any(json.loads(row["lock_hashes_json"]) != locks for row in rows):
+        problems.append("an approval names other model settings than the manifest")
+    if any(row["max_cost_microusd"] > study.config.limits.study_usd for row in rows):
+        problems.append("an approval exceeds the frozen study cap")
+    first = db.execute(
+        "SELECT MIN(a.started_at) FROM attempts a JOIN run_plan p USING (run_id) WHERE p.study_id = ?",
+        (study.study_id,),
+    ).fetchone()[0]
+    if first is not None and (not rows or rows[0]["approved_at"] > first):
+        problems.append("a request was sent before the study was approved")
 
 
 def _check_identity(

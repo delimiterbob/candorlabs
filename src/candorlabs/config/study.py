@@ -30,7 +30,7 @@ PRIMARY_ARMS: dict[str, frozenset[ArchId]] = {
 """Contrasts named by the templates that this version can compute, with the arms each one needs."""
 
 
-def _micro_usd(value: Any) -> Any:
+def micro_usd(value: Any) -> Any:
     """Parse a decimal string such as "50.00" into micro-dollars."""
     if not isinstance(value, str):
         raise ValueError("write money limits as quoted decimal strings")
@@ -43,7 +43,7 @@ def _micro_usd(value: Any) -> Any:
     return int(amount)
 
 
-MicroUsd = Annotated[int, BeforeValidator(_micro_usd)]
+MicroUsd = Annotated[int, BeforeValidator(micro_usd)]
 
 
 class MockProfile(Frozen):

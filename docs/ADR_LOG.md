@@ -267,3 +267,42 @@ the tier out, so that is accepted.
 
 A provider name also matches every longer name that starts with it, such as another region or precision. The catalogue
 check now refuses a name that matches more than one standard service, and refuses a tier service itself.
+
+## ADR-33 What must be approved before a paid call
+
+PS-05 asks for a live flag, a matching plan ID and an environment switch. The build adds the owner's list of approved
+model settings (MI-01), a budget that covers the strict worst case (D-11), recent prices, and a fresh look at
+OpenRouter's public list. `LIVE_RUNS.md` lists them all.
+
+- The approval is stored in its own append-only table (schema 3) with the time, the budget and the lock hashes. It
+  holds no credentials. Each paid start or resume adds a row.
+- The ledger reads the approved budget in the same transaction that reserves money. Without an approval it is zero.
+- `verify` fails if a request is older than the approval, or if an approval names other settings or exceeds the cap.
+- A resume needs a new approval. It skips the 14-day price limit, so that a paused study can be finished.
+- A paid plan is refused if its worst case could exceed the limit per attempt, per run or per model. Those limits are
+  frozen with the plan, so a study that hit one would stop halfway and could never be finished.
+- Reserved worlds, such as confirmatory ones, cannot be planned with real models while there is no frozen
+  preregistration.
+
+## ADR-34 The connection test
+
+TA-22 asks for 1 or 2 synthetic calls per model and reply format, with their own budget. The test is not a study. It
+has its own frozen plan with an ID, and its results are a text file that only grows. It uses a development world that no
+study uses, and builds its requests with the code that builds a study's requests.
+
+- Each call is made once. There are no retries and no repairs, because the test should show what happens, not hide it.
+- A call is written down before it is sent. If the program stops in between, the call counts at its upper bound and is
+  not repeated. Only a call that failed because of the account or key can be made again.
+- A reply under another model name is recorded and the test goes on, because finding that name is its purpose. A reply
+  by another route ends the calls to that model.
+- A call that costs more than its bound ends the test for good.
+- It does not need an approved lock, because it supplies the facts for one.
+
+## ADR-35 Combinations of models
+
+The owner wants to try several combinations. A combination is one file in `configs/model-sets` with the exact locks
+and limits. It is named in the study's name. Worlds, treatments and order settings come from elsewhere, and a test
+checks that they are the same for every file. `configs/models.yaml` stays as supplied and only names the slots.
+
+Several combinations raise the number of comparisons. All of them are exploratory until a preregistration says
+otherwise.

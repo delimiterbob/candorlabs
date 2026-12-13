@@ -1,12 +1,14 @@
 """Reads study templates and resolves them into a StudyConfig (configs/README.md).
 
 A template may leave seeds, world counts and model IDs as null. Null means undecided and stops planning.
-Planning offline replaces each named model profile with a declared stand-in from configs/offline.yaml.
+Each model slot a template names is filled from one other file: a stand-in from configs/offline.yaml, or
+a model lock from one of the combinations in configs/model-sets. Nothing fills a slot by itself.
 """
 
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any, Literal
 
@@ -18,6 +20,7 @@ from candorlabs.config.study import Protocol, StudyConfig, parse_study_config
 from candorlabs.domain.models import Frozen, Partition, Stratum
 from candorlabs.errors import ConfigError
 from candorlabs.providers.base import PriceSnapshot
+from candorlabs.providers.lock import ModelLock
 from candorlabs.providers.mock import MockSettings
 from candorlabs.scenarios.domains import load_domains
 
@@ -96,24 +99,43 @@ class ModelProfile(Frozen):
 
 
 class ModelFile(Frozen):
-    """configs/models.yaml. Resolved profiles need a model lock, which does not exist yet."""
+    """configs/models.yaml: the model slots. It stays unresolved; a model set says what fills each slot."""
 
     schema_version: Literal[1]
     profiles: tuple[ModelProfile, ...]
 
 
-class OfflineSettings(Frozen):
-    """configs/offline.yaml: everything an offline run needs that the templates do not state."""
+class RunSettings(Frozen):
+    """What every run needs and no template states."""
 
     schema_version: Literal[1]
-    stand_ins: dict[str, MockSettings]
-    price: PriceSnapshot
     per_run_usd: str
     per_attempt_usd: str
     max_output_tokens: int
     order_seed: int
     block_worlds: int
     canary: bool
+
+
+class OfflineSettings(RunSettings):
+    """configs/offline.yaml: stand-ins for the model slots, with synthetic prices."""
+
+    stand_ins: dict[str, MockSettings]
+    price: PriceSnapshot
+
+
+class ModelSet(RunSettings):
+    """configs/model-sets/*.yaml: one combination of real models and the limits for using it.
+
+    Trying another combination means adding a file. Worlds and treatments come from the template, so
+    studies with different combinations negotiate over the same worlds.
+    """
+
+    id: str = Field(pattern=r"^[a-z0-9][a-z0-9-]*$")
+    per_profile_usd: str
+    probe_cap_usd: str
+    """Budget of the connection test (TA-22). It is separate from any study."""
+    locks: dict[str, ModelLock]
 
 
 class _Loader(yaml.SafeLoader):
@@ -191,10 +213,68 @@ def load_template(path: Path, root: Path) -> Template:
 
 def resolve_offline(template: Template, root: Path) -> StudyConfig:
     """Turn a complete template into a mock study, or report everything that blocks it."""
+    offline = validated(OfflineSettings, read_yaml(root / "configs" / "offline.yaml"), "offline.yaml")
+    blockers = [
+        f"profile {name} has no stand-in in offline.yaml"
+        for name in template.design.buyer_profiles
+        if name not in offline.stand_ins
+    ]
+    filled = {
+        "name": template.study.id,
+        "label": "mock",
+        "profiles": [
+            {"id": f"mock-{name}", "mock": offline.stand_ins[name].model_dump(mode="json")}
+            for name in template.design.buyer_profiles
+            if name in offline.stand_ins
+        ],
+        "price": offline.price.model_dump(mode="json"),
+    }
+    cap = str(template.execution.provisional_cap_usd)
+    return _resolve(template, root, offline, filled, per_profile_usd=cap, blockers=blockers)
+
+
+def resolve_live(template: Template, models: ModelSet, root: Path) -> StudyConfig:
+    """Turn a complete template into a plan with real models. Planning calls nothing and approves nothing."""
+    slots = {p.id: p.gateway for p in _model_file(root).profiles}
+    blockers = [] if template.design.buyer_profiles else ["the design has no model, so it needs no model set"]
+    for name in template.design.buyer_profiles:
+        if name not in models.locks:
+            blockers.append(f"profile {name} has no model in {models.id}")
+        elif name in slots and models.locks[name].gateway != slots[name]:
+            blockers.append(f"profile {name} must use {slots[name]}")
+    if template.study.partition not in {Partition.DEVELOPMENT, Partition.PILOT}:
+        blockers.append(f"{template.study.partition.value} worlds need a frozen preregistration")
+    chosen = [models.locks[name] for name in template.design.buyer_profiles if name in models.locks]
+    filled = {
+        "name": f"{template.study.id}_{models.id}",
+        "label": "exploratory",
+        "profiles": [{"id": live_profile_id(m), "lock": m.model_dump(mode="json")} for m in chosen],
+        "price": None,
+    }
+    return _resolve(template, root, models, filled, per_profile_usd=models.per_profile_usd, blockers=blockers)
+
+
+def live_profile_id(lock: ModelLock) -> str:
+    """Named after the model, not the slot, so results of different combinations cannot be mixed up."""
+    return "live-" + re.sub(r"[^a-z0-9]+", "-", lock.model_id.lower()).strip("-")
+
+
+def _model_file(root: Path) -> ModelFile:
+    return validated(ModelFile, read_yaml(root / "configs" / "models.yaml"), "models.yaml")
+
+
+def _resolve(
+    template: Template,
+    root: Path,
+    opened: RunSettings,
+    filled: dict[str, Any],
+    *,
+    per_profile_usd: str,
+    blockers: list[str],
+) -> StudyConfig:
+    """What both kinds of study share. `filled` holds the name, label, models and price."""
     study, scenario, design = template.study, template.scenario, template.design
     execution, analysis = template.execution, template.analysis
-    models = validated(ModelFile, read_yaml(root / "configs" / "models.yaml"), "models.yaml")
-    offline = validated(OfflineSettings, read_yaml(root / "configs" / "offline.yaml"), "offline.yaml")
     blockers = [
         f"{name} is null, so it is still undecided"
         for name, value in (
@@ -203,7 +283,7 @@ def resolve_offline(template: Template, root: Path) -> StudyConfig:
             ("scenario.worlds", scenario.worlds),
         )
         if value is None
-    ]
+    ] + blockers
     if design.learning is not None:
         blockers.append("design.learning is not implemented")
     if design.personalization_levels is not None:
@@ -212,15 +292,9 @@ def resolve_offline(template: Template, root: Path) -> StudyConfig:
         blockers.append("only equal strata_weights are implemented")
     if scenario.worlds is not None and scenario.worlds % len(Stratum):
         blockers.append("scenario.worlds must be a multiple of the four strata")
+    known = {p.id for p in _model_file(root).profiles}
     blockers += [
-        f"profile {name} is not in models.yaml"
-        for name in design.buyer_profiles
-        if name not in {p.id for p in models.profiles}
-    ]
-    blockers += [
-        f"profile {name} has no stand-in in offline.yaml"
-        for name in design.buyer_profiles
-        if name not in offline.stand_ins
+        f"profile {name} is not in models.yaml" for name in design.buyer_profiles if name not in known
     ]
     domain = load_domains(root / "configs" / "domains.yaml").get(scenario.domain)
     if domain is None:
@@ -234,13 +308,11 @@ def resolve_offline(template: Template, root: Path) -> StudyConfig:
     if blockers:
         raise ConfigError(f"{study.id} cannot be planned: " + "; ".join(blockers))
     assert scenario.worlds is not None
-    cap = str(execution.provisional_cap_usd)
     protocols = (design.protocol,) if isinstance(design.protocol, str) else design.protocol
     return parse_study_config(
         {
+            **filled,
             "config_version": 1,
-            "name": study.id,
-            "label": "mock",
             "partition": study.partition.value,
             "domain": scenario.domain,
             "worlds_per_stratum": scenario.worlds // len(Stratum),
@@ -251,27 +323,22 @@ def resolve_offline(template: Template, root: Path) -> StudyConfig:
             "protocols": list(protocols),
             "seller_policy": design.seller_policy,
             "max_turns": design.max_turns,
-            "canary": offline.canary,
-            "profiles": [
-                {"id": f"mock-{name}", "mock": offline.stand_ins[name].model_dump(mode="json")}
-                for name in design.buyer_profiles
-            ],
-            "price": offline.price.model_dump(mode="json"),
+            "canary": opened.canary,
             "limits": {
-                "study_usd": cap,
-                "per_profile_usd": cap,
-                "per_run_usd": offline.per_run_usd,
-                "per_attempt_usd": offline.per_attempt_usd,
+                "study_usd": str(execution.provisional_cap_usd),
+                "per_profile_usd": per_profile_usd,
+                "per_run_usd": opened.per_run_usd,
+                "per_attempt_usd": opened.per_attempt_usd,
             },
             "calls": {
                 "max_attempts": execution.max_transport_attempts,
                 "timeout_s": execution.request_timeout_seconds,
-                "max_output_tokens": offline.max_output_tokens,
+                "max_output_tokens": opened.max_output_tokens,
                 "repair_limit": design.max_repairs_per_turn,
             },
             "execution": {
-                "order_seed": offline.order_seed,
-                "block_worlds": offline.block_worlds,
+                "order_seed": opened.order_seed,
+                "block_worlds": opened.block_worlds,
                 "workers": execution.concurrency,
             },
             "analysis": {
@@ -292,3 +359,11 @@ def resolve_offline(template: Template, root: Path) -> StudyConfig:
 
 def load_offline_study(path: Path, root: Path) -> StudyConfig:
     return resolve_offline(load_template(path, root), root)
+
+
+def load_model_set(path: Path) -> ModelSet:
+    return validated(ModelSet, read_yaml(path), path.name)
+
+
+def load_live_study(path: Path, models: Path, root: Path) -> StudyConfig:
+    return resolve_live(load_template(path, root), load_model_set(models), root)

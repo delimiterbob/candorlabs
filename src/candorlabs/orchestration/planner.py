@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Mapping, Sequence
 
 from numpy.random import PCG64, Generator, SeedSequence
@@ -10,7 +11,7 @@ from candorlabs.agents.context import messages, system_prompt
 from candorlabs.agents.controls import SellerPolicy
 from candorlabs.architectures.registry import ARCHITECTURES, ArchId, Architecture
 from candorlabs.canonical import sha256_json
-from candorlabs.config.study import LiveProfile, Profile, StudyConfig
+from candorlabs.config.study import Limits, LiveProfile, Profile, StudyConfig
 from candorlabs.disclosures.engine import (
     AgentView,
     ReportCondition,
@@ -177,6 +178,21 @@ def _attempt_bound(config: StudyConfig, profile: Profile, request_bytes: int) ->
     return max_cost_microusd(config.price_of(profile), tokens_in, tokens_out)
 
 
+def _require_room(limits: Limits, *, attempt: int, run: int, profile: int) -> None:
+    """Refuse a paid plan that could run into one of its own smaller limits.
+
+    Those limits are frozen with the plan. A study that hits one stops halfway, after real spending, and
+    cannot be finished. The study limit is compared when the owner approves the plan (D-11).
+    """
+    for name, worst, limit in (
+        ("per_attempt_usd", attempt, limits.per_attempt_usd),
+        ("per_run_usd", run, limits.per_run_usd),
+        ("per_profile_usd", profile, limits.per_profile_usd),
+    ):
+        if worst > limit:
+            raise ConfigError(f"{name} is ${limit / 1e6:.4f}, but the worst case needs ${worst / 1e6:.4f}")
+
+
 def bound_cost(
     config: StudyConfig, worlds: Sequence[World], runs: Sequence[PlannedRun], prompts: Mapping[str, str]
 ) -> CostBound:
@@ -199,14 +215,23 @@ def bound_cost(
             ]
             for arch in {r.architecture for r in model_runs}
         }
-        per_run = {
-            (profile.id, arch): sum(_attempt_bound(config, profile, size) for size in turns)
-            * calls_per_turn
-            * attempts
+        single = {
+            (profile.id, arch): [_attempt_bound(config, profile, size) for size in turns]
             for profile in config.profiles
             for arch, turns in sizes.items()
         }
-        worst = sum(per_run[r.profile_id, r.architecture] for r in model_runs)
+        per_run = {key: sum(bounds) * calls_per_turn * attempts for key, bounds in single.items()}
+        per_profile: Counter[str] = Counter()
+        for r in model_runs:
+            per_profile[r.profile_id] += per_run[r.profile_id, r.architecture]
+        worst = per_profile.total()
+        if config.label != "mock":
+            _require_room(
+                config.limits,
+                attempt=max(map(max, single.values())),
+                run=max(per_run.values()),
+                profile=max(per_profile.values()),
+            )
     normal = len(model_runs) * own
     return CostBound(
         model_runs=len(model_runs),

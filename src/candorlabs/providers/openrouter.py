@@ -7,6 +7,7 @@ did. A reply that came by any other way is marked, and the study pauses on it.
 from __future__ import annotations
 
 import json
+import re
 from decimal import Decimal
 from math import ceil
 from typing import Any, Literal
@@ -111,6 +112,27 @@ class _Reply(_Open):
     usage: _Usage | None = None
     service_tier: str | None = None
     openrouter_metadata: _Route | None = None
+
+
+def listing_url(model_id: str) -> str:
+    return f"{BASE_URL}/models/{model_id}/endpoints"
+
+
+def fetch_listing(model_id: str, transport: httpx2.BaseTransport | None = None) -> dict[str, Any]:
+    """Read the public list of endpoints for one model. It needs no key and none is sent."""
+    if not re.fullmatch(r"[a-z0-9][a-z0-9._-]*/[a-z0-9][a-z0-9._-]*", model_id):
+        raise ConfigError(f"{model_id!r} is not an OpenRouter model name")
+    try:
+        with httpx2.Client(
+            transport=transport, trust_env=False, follow_redirects=False, timeout=30
+        ) as client:
+            reply = client.get(listing_url(model_id))
+        data = reply.json() if reply.status_code == 200 else None
+    except (httpx2.RequestError, ValueError) as error:
+        raise CapabilityError(f"cannot read the listing of {model_id}: {type(error).__name__}") from None
+    if not isinstance(data, dict):
+        raise CapabilityError(f"cannot read the listing of {model_id}: status {reply.status_code}")
+    return data
 
 
 class OpenRouterProvider:

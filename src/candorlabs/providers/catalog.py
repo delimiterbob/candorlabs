@@ -124,6 +124,16 @@ def endpoint_facts(listing: dict[str, Any], tag: str, source: str) -> EndpointFa
     )
 
 
+def endpoint_prices(listing: dict[str, Any]) -> dict[str, Any]:
+    """Every endpoint of one model with its prices as listed, for choosing one."""
+    try:
+        return {e["tag"]: e["pricing"] for e in listing["data"]["endpoints"]}
+    except (KeyError, TypeError) as error:
+        raise CapabilityError(
+            f"the endpoint listing has an unexpected form: {type(error).__name__}"
+        ) from None
+
+
 def drift(lock: ModelLock, facts: EndpointFacts) -> tuple[str, ...]:
     """What has changed since the lock was made. Any entry means a new lock and a new approval."""
     changed = [

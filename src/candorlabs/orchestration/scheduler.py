@@ -13,7 +13,7 @@ from typing import IO
 from candorlabs.config.manifest import FrozenStudy
 from candorlabs.config.study import MockProfile
 from candorlabs.domain.models import Frozen
-from candorlabs.errors import ConfigError, IntegrityError
+from candorlabs.errors import CapabilityError, ConfigError, IntegrityError
 from candorlabs.orchestration.gateway import Gateway, Sleep, StudyPause
 from candorlabs.orchestration.runner import Runner
 from candorlabs.providers.base import ModelProvider
@@ -53,6 +53,10 @@ async def execute(
     state = repo.study_state(study.study_id)
     if state == "ABORTED":
         raise ConfigError("this study was cancelled; create a new plan")
+    if study.config.label != "mock" and not repo.approved_microusd(study.study_id):
+        raise CapabilityError("this plan has real models and no approval is recorded for it")
+    if set(providers) != {p.id for p in study.config.profiles}:
+        raise ConfigError("there must be exactly one connection for each model in the plan")
     if repo.unresolved_breaches(study.study_id):
         raise IntegrityError("a cost breach is unresolved; review it and resume with --acknowledge-breach")
     runs = {r.run_id: r for r in study.runs}

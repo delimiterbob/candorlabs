@@ -1,7 +1,8 @@
 # Decisions by the research owner
 
 On 2026-12-13 the owner approved the recommendations in this document ("Go with your recommendations") and then the
-wording of the rules text ("Yes, I approve the wording"). Nothing real had been collected, so no result influenced
+wording of the rules text ("Yes, I approve the wording"). The same day the owner approved the three small models, their
+settings and the $50 pilot limit ("Yes, approve them"). Nothing real had been collected, so no result influenced
 any choice. This page shows what was decided, how it was carried out, and what is still open. Reasons and figures are in `SPEC_REVIEW.md`. Where a decision changes the supplied
 specification, this page takes precedence (ADR-23).
 
@@ -9,8 +10,8 @@ specification, this page takes precedence (ADR-23).
 
 | ID | Decision | What happens until then |
 |---|---|---|
-| D-10 | **Live settings.** Model IDs, endpoints, output cap, sampling settings, budget. Approved so far: choose them after checking what each provider supports, with an output cap well above 256 tokens. Found while building the connections (ADR-28): Anthropic's current API accepts no temperature on any model, thinking counts against the output cap, and some models cannot switch it off. So temperature cannot be held equal across providers, and the cap must leave room for thinking. **Proposal ready: `MODEL_PROPOSAL.md`.** | None set. Live runs are refused. |
-| D-11 | **Which cost limit counts?** OS-02 forbids starting a study whose strict worst case exceeds the budget. At the example prices of $3 and $15, that is $393 for the 360-run pilot against a $50 cap. The alternative is a stated planning estimate, with the hard cap as the backstop. With the models proposed in `MODEL_PROPOSAL.md` the strict worst case is $38, so the rule can stay as written. | OS-02 applies as written. |
+| D-15 | **Run the connection test.** 12 single calls to the three approved models, at most $1, strict worst case about $0.03 (`LIVE_RUNS.md`). | No model is asked anything. |
+| D-16 | **Approve the exact model settings** in `configs/model-sets/set-01-small.yaml`, after the connection test has shown the names the models answer with. | `configs/approved-locks.yaml` is empty, so no study can run with real models. |
 | D-13 | **Thresholds and size of the main study.** See the last section. | Values are provisional. The pilot is a rehearsal and supports no conclusion. |
 
 ## Approved and in place
@@ -24,6 +25,8 @@ specification, this page takes precedence (ADR-23).
 | D-05 | **Equal strata and the $300,000 to $650,000 range** | As supplied. Uniform weights are reported beside the equal ones. A +10% arm is refused for buyers who value the property above about $590,900. |
 | D-06 | **EXP-002 gets a second primary contrast** | The recommendation offered two ways. The build uses the one that leaves H2 unchanged: the penalty within A2 (`minus10_vs_truth_A2`) is now primary beside the supplied difference. Any claim that a seller exploits the buyer needs the LLM-seller study. |
 | D-07 | **Unusable replies** count as $0, refusals get no repair call, and a note in a typed arm is an error | As before. The report now also shows the result with those runs excluded, whenever there are any. |
+| D-10 | **Live settings**, as proposed in `MODEL_PROPOSAL.md` | Claude Haiku 5.5, GPT-6 Luna and DeepSeek V4.1 Flash, effort `low`, output cap 4,000, no temperature, top_p or seed. Limits: $50 for the pilot, $20 per model, $0.25 per run, $0.01 per attempt, and $1 for the connection test. In `configs/model-sets/set-01-small.yaml`. **This approves no paid call:** see D-15 and D-16. The owner plans to try other combinations later. Each one is its own file, plan and approval (ADR-35). |
+| D-11 | **The strict worst case decides** | As OS-02 is written: a study does not start if its strict worst case exceeds the approved budget. The pilot's is $37.60 against $50. |
 | D-12 | **The stratified t interval decides** | Verdicts use it. The bootstrap is reported beside it. Efficiency contrasts have only a bootstrap interval. |
 | D-14 | **Tell every agent the rules of the negotiation** | `prompts/NEGOTIATION_RULES.md`, the same words at the end of every arm's system prompt. Reasons are in `NEGOTIATION_RULES.md`. |
 
