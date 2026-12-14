@@ -26,6 +26,8 @@ count as agreed. The brackets show the 97.5% interval, so that both together kee
 - **"No difference seen" has a range too.** Without thinking, messages could still add up to about 4 points of overpaying.
   The last study found about 19 points on the usual setting. An effect of that size does not fit here.
 
+![Share of negotiations in which Claude Haiku 5.5 agreed to overpay, by thinking setting](figures/thinking.svg)
+
 ## All six versions
 
 | Thinking | Messages | Answers with thinking | Agreed above the value | Good deals closed, of 120 possible | Owner's gain, average |

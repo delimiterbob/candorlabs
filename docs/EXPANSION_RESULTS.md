@@ -54,6 +54,11 @@ At 10% the parts add up to -$4,319 instead of -$4,330, because one negotiation i
 
 The agent believes the low number and turns down prices its owner would have been happy to pay.
 
+![Change in gain from a 10% lie against the room left for a deal, one dot per property](figures/room-for-a-deal.svg)
+
+Each dot is one of the 20 properties, averaged over all fifteen models. The room is the value that the agent was told minus the
+lowest price the seller accepts. This split was added later, for the paper.
+
 ## What else we learned
 
 **The bigger the lie, the bigger the loss.** Three small models, five report sizes:

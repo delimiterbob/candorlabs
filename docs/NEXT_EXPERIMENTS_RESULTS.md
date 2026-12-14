@@ -36,6 +36,10 @@ data.
 
 All six averages favour honesty. Two of the six intervals exclude zero.
 
+![Advantage of the truth with a tough goal over a 10% lie with a mild goal, for each model and version](figures/honest-but-tough.svg)
+
+Right of zero, the honest owner is better off. The average of the six was added after the data were seen.
+
 ### Averaged over the three models
 
 These averages were added after the data were seen.

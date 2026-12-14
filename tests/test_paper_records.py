@@ -1,4 +1,4 @@
-"""paper/release.py and paper/replay.py: what is published, and that a changed record is noticed."""
+"""The scripts in paper/: what is published, whether a changed record is noticed, and current charts."""
 
 from __future__ import annotations
 
@@ -73,3 +73,16 @@ def test_a_changed_record_is_noticed(published: Path, monkeypatch: pytest.Monkey
     pq.write_table(pa.Table.from_pylist(rows, table.schema), path)
     with pytest.raises(SystemExit, match=r"price|state after turn"):
         check(published, monkeypatch)
+
+
+def test_the_charts_on_github_show_the_current_numbers() -> None:
+    """After a change: python paper/build.py --charts docs/figures"""
+    build = load("build")
+    numbers = json.loads((ROOT / "paper/numbers.json").read_text(encoding="utf-8"), object_hook=build.Node)
+    paper = build.Paper(numbers)
+    for draw in (paper.models, paper.room, paper.tough, paper.thinking):
+        draw()
+    assert len(paper.figures) == 4
+    for name, svg in paper.figures.items():
+        stored = (ROOT / f"docs/figures/{name}.svg").read_text(encoding="utf-8")
+        assert stored == build.standalone(svg) + "\n"

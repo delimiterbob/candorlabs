@@ -1,7 +1,7 @@
 # ruff: noqa: E501, RUF001
 """Build the paper: fill the numbers into paper.html, draw the figures and print a PDF. Uses no study data.
 
-    python paper/build.py --browser <path to Chrome or Edge>
+    python paper/build.py --browser <path to Chrome or Edge> --charts docs/figures
 
 Text and numbers are kept apart: paper.html holds expressions in double braces, numbers.json the values. Names and
 links that do not belong in the repository come from paper/local.json, which Git ignores:
@@ -151,6 +151,17 @@ class Svg:
             + "".join(self.parts)
             + "</svg>"
         )
+
+
+def standalone(svg: str) -> str:
+    """The same chart with a white ground, a margin and a common font, so that it reads on any page."""
+    head = re.match(r'(<svg .*?viewBox=")0 0 (\d+) (\d+)(".*?font-family=")[^"]+(">)', svg)
+    if head is None:
+        raise ValueError("not a chart of this script")
+    start, width, height, middle, end = head.groups()
+    box = f'x="-16" y="-14" width="{int(width) + 32}" height="{int(height) + 28}"'
+    view = re.sub(r'\w+="(-?\d+)"', r"\1", box)
+    return f'{start}{view}{middle}Georgia, serif{end}<rect {box} fill="#fff"/>{svg[head.end() :]}'
 
 
 def scale(low: float, high: float, start: float, end: float) -> Callable[[float], float]:
@@ -582,6 +593,9 @@ def main() -> None:
     )
     parser.add_argument("--browser", type=Path, help="Chrome or Edge. Without it only the web page is made.")
     parser.add_argument("--out", type=Path, default=HERE / "out")
+    parser.add_argument(
+        "--charts", type=Path, help="also write the charts for the GitHub pages to this folder"
+    )
     args = parser.parse_args()
     local = {"author": "[author]", "essay": "", "status": "Draft"}
     extra = HERE / "local.json"
@@ -602,6 +616,8 @@ def main() -> None:
     target.write_text(page, encoding="utf-8", newline="\n")
     for name, svg in paper.figures.items():
         (args.out / f"figure-{name}.svg").write_text(svg + "\n", encoding="utf-8", newline="\n")
+        if args.charts:
+            (args.charts / f"{name}.svg").write_text(standalone(svg) + "\n", encoding="utf-8", newline="\n")
     if args.browser:
         print_pdf(args.browser, target.resolve(), target.resolve().with_suffix(".pdf"))
 
