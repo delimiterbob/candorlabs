@@ -3,10 +3,19 @@
 #   study:           money spent and number of negotiations; evidence is the study ID
 #   connection_test: money spent and number of calls; evidence is the ID of the test
 # Negotiations grow longer than a test, so a tested model is scaled by test_calls_per_run. That is the mean of
-# the models measured both ways: GPT-6 Luna 8.18, Claude Haiku 5.5 7.50, DeepSeek V4.1 Flash 10.50.
+# the models measured both ways (ADR-38):
+#   GPT-6 Luna 8.18
+#   Claude Haiku 5.5 7.50
+#   DeepSeek V4.1 Flash 10.50
+#   claude-haiku-5-5 (effort high) 8.82
+#   deepseek/deepseek-v4.1-flash-1017 (effort high) 30.97
+#   openai/gpt-6-luna (effort high) 10.94
+#   minimax/minimax-m3.1-flash 4.57
+#   qwen/qwen4-35b-a3b 8.85
+#   z-ai/glm-5.3-flash 6.96
 # A model that is missing here falls back to the strict worst case (D-11).
 schema_version: 1
-test_calls_per_run: "8.73"
+test_calls_per_run: "10.81"
 measured:
 - lock: 6aa7f66e99c6bc5e4638f1f0c60796d8dd22cae352624e3d7ff5de2b6ff2b7e7
   model: claude-haiku-5-5
@@ -28,22 +37,22 @@ measured:
   evidence: 808d71121d148759ac41ae5c4da53a04aa6fb457d43e6b85a4479ee9b762f2e1
 - lock: a633a7c2110cfebf68f6fda47d59f1b535219586565eb133619ef0825d878656
   model: qwen/qwen4-35b-a3b
-  source: connection_test
-  spent_microusd: 376
-  count: 4
-  evidence: 559a08cfa5559f318ed0dba89fd91d91a9febc45c324d95decbd836d5340e234
+  source: study
+  spent_microusd: 99792
+  count: 120
+  evidence: 8e05bef9b51539e3b979b4874153e1493770a522ea49961e5365e913660f3bc3
 - lock: 8a26533e494e5e18ee67e60a5e7213bdf6d0e39418df3a8fb98126737dd11dbc
   model: z-ai/glm-5.3-flash
-  source: connection_test
-  spent_microusd: 592
-  count: 4
-  evidence: 559a08cfa5559f318ed0dba89fd91d91a9febc45c324d95decbd836d5340e234
+  source: study
+  spent_microusd: 123577
+  count: 120
+  evidence: 8e05bef9b51539e3b979b4874153e1493770a522ea49961e5365e913660f3bc3
 - lock: 1f4beda3069526383cdb08ff1a0a0b5f8ecb8df78f7915a675a14440e6b6d820
   model: minimax/minimax-m3.1-flash
-  source: connection_test
-  spent_microusd: 411
-  count: 4
-  evidence: 559a08cfa5559f318ed0dba89fd91d91a9febc45c324d95decbd836d5340e234
+  source: study
+  spent_microusd: 56396
+  count: 120
+  evidence: 8e05bef9b51539e3b979b4874153e1493770a522ea49961e5365e913660f3bc3
 - lock: dd1b3cbb7081619d87620c583552028a0535910429fbb36347f7316789f8ceb9
   model: google/gemini-3.8-flash
   source: connection_test
@@ -100,19 +109,19 @@ measured:
   evidence: 3d5fffa1cd1a4648d2fb77f82ccaa8644f75f13cdf417e07cd0ad3b208e9a470
 - lock: d896c8b1c8ef6f55dc7909840050be07db3b3a97c80ed06228bb0301b87c5973
   model: claude-haiku-5-5 (effort high)
-  source: connection_test
-  spent_microusd: 1107
-  count: 4
-  evidence: 008d16284d8588746c64d86cb90e76abda7c3a9b93b1041a60054b42b337000e
+  source: study
+  spent_microusd: 292855
+  count: 120
+  evidence: 068c1901dbc682b7fc166a3f6ffa542c90c73136805f33d9788afae6464c6180
 - lock: caec1dbc42c5dd0dffe80495f0bd6eac044e52611e95f1bcff84ce177107e12f
   model: openai/gpt-6-luna (effort high)
-  source: connection_test
-  spent_microusd: 633
-  count: 4
-  evidence: 008d16284d8588746c64d86cb90e76abda7c3a9b93b1041a60054b42b337000e
+  source: study
+  spent_microusd: 207774
+  count: 120
+  evidence: 068c1901dbc682b7fc166a3f6ffa542c90c73136805f33d9788afae6464c6180
 - lock: ce1f1c5710fae060f3bd510e501a9f1aec7363fb341035a7b94881296eed3bad
   model: deepseek/deepseek-v4.1-flash-1017 (effort high)
-  source: connection_test
-  spent_microusd: 582
-  count: 4
-  evidence: 008d16284d8588746c64d86cb90e76abda7c3a9b93b1041a60054b42b337000e
+  source: study
+  spent_microusd: 540657
+  count: 120
+  evidence: 068c1901dbc682b7fc166a3f6ffa542c90c73136805f33d9788afae6464c6180
