@@ -1,9 +1,11 @@
 # Build status
 
 Phases 0 to 3. With the owner's approval, these paid runs took place on 2026-12-13: the pilot (360 negotiations, 1,999
-calls, $0.47) and the connection tests of 15 models (72 calls, $0.11). Nothing else was ever sent to a model. The pilot is
-exploratory and its results are in `PILOT_RESULTS.md`. **No confirmed finding exists.** Numbers on this page come from
-fixed rules or scripted stand-ins unless a section says otherwise.
+calls, $0.47), the connection tests of 15 models (72 calls, $0.11) and the seven studies of the expansion (3,060
+negotiations, 17,642 calls, $26.31). All of it is exploratory. The results are in `PILOT_RESULTS.md` and
+`EXPANSION_RESULTS.md`. `scripts/compare_studies.py` compares finished studies and `scripts/plot_comparison.py` draws the
+chart. **No confirmed finding exists.** Numbers on this page come from fixed rules or scripted stand-ins
+unless a section says otherwise.
 
 ## Summary
 
@@ -15,7 +17,7 @@ fixed rules or scripted stand-ins unless a section says otherwise.
 | 2b Connections to Anthropic and OpenRouter | yes | yes | Fake replies and 12 real calls | |
 | 2b Approval step, model sets, connection test | yes | yes | yes | |
 | 3 Exploratory pilot | yes | yes | yes | |
-| Expansion, steps 1 and 2 | yes | yes | Connection tests; studies approved (D-19) | none |
+| Expansion, steps 1 and 2 | yes | yes | yes, seven studies run and verified | none |
 | Two further experiments (`NEXT_EXPERIMENTS.md`) | yes | yes | Offline only | Paid runs: D-20 |
 | 4 to 6 | yes | no | no | D-13 |
 
@@ -58,7 +60,7 @@ Run on 2026-12-13, Windows 11, Python 3.12.10, packages from `uv.lock`.
 
 | Check | Result |
 |---|---|
-| `pytest` | 798 passed, 1 deselected (the load test) |
+| `pytest` | 803 passed, 1 deselected (the load test) |
 | `pytest -m load`, before the rename, the decisions and the connections | 1 passed, 9 min 50 s: 10,008 mock negotiations, stopped and resumed at least 3 times, no lost run and no repeated call |
 | `ruff check`, `ruff format --check` | clean |
 | `mypy --strict` on `src/candorlabs` | no issues in 64 files |
@@ -209,13 +211,14 @@ sample, not proof of absence.
 - **Linux, on this machine.** There is no WSL or Docker. `.github/workflows/ci.yml` runs the checks on Windows and
   Linux at GitHub. See the Actions tab for the results.
 - **Dashboard and `statsmodels` dependency groups.** Locked, not installed, not exercised.
-- **Real failures.** No real call has failed yet. How rate limits, refusals and outages look in practice is known only
-  from the documentation.
+- **Refusals.** No real model has refused yet. Rate limits (13), time-outs (13) and one server error did occur, were
+  retried as designed, and cost two negotiations.
 
 ## Known limitations
 
-1. In the pilot, 1 of 1,999 replies from real models broke the negotiation rules and 10 were cut off. Other models may
-   behave differently.
+1. **Both Gemini models could never accept, reject or walk away** in a valid form. Our reply format probably loses its
+   empty values on Google's route (`EXPANSION_ANALYSIS.md`). The connection test cannot see this, because it only leads
+   to offers. Both need a fix before another Gemini study.
 2. Salary, software and consumer price ranges are placeholders, and agents see the words buyer and seller in every
    domain.
 3. The project is inside OneDrive, which can lock or damage a live database. The CLI warns for stand-ins and refuses
@@ -233,7 +236,6 @@ sample, not proof of absence.
 
 ## What comes next
 
-1. Run the seven studies of steps 1 and 2 within the $30 the owner set (D-19).
+1. Let the owner decide on the paid runs of the two further experiments (D-20, about $1.81), the repetition of the two
+   Gemini models (D-22, about $6.40) and the main study (D-13).
 2. Use the measured spread to settle D-13, freeze the preregistration, and only then plan the main study.
-
-**Estimated live cost** of steps 1 and 2 at list prices of 2026-12-13: $26 to $36. Without set 5 it is $17 to $24.

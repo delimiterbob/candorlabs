@@ -1,6 +1,7 @@
 # Proposal: more models, agent types and settings
 
-**Status:** steps 1 and 2 are built, and the 12 new models passed their connection tests (D-18). On 2026-12-13 the owner
+**Status:** steps 1 and 2 are done. All seven studies ran on 2026-12-13 for $26.31, and the results are in
+`EXPANSION_RESULTS.md`. Steps 3 to 6 are open. The 12 new models had passed their connection tests (D-18). On 2026-12-13 the owner
 approved the cost rule below and the seven studies, within $30 in total (D-17, D-19). The owner asked on 2026-12-13 to expand the research
 after the pilot. The models, the settings and the order of work were fixed in commit `863564a`, while the pilot was
 running and before anyone had looked at its outcomes. Costs, sizes and the section "Changed after seeing the pilot"
@@ -99,6 +100,8 @@ fits the budget. The pilot's worst case was 79 times its real cost, so none of t
 **Approved rule:** for models with measured use, a study may start if twice its estimate fits its limit. The limit
 stays hard: the program still reserves the worst case of every single call before sending it, and stops when the limit
 is reached. The risk is a study that stops before the end, not a higher bill.
+
+**Update, 2026-12-13:** the owner raised the total to $50 before `set-04-strong` started (D-21).
 
 With $30 in total, the studies run in the order of the table. Every limit counts against the $30, and money that
 a study leaves unspent passes to the next. Sets 2 to 4 and step 2 should fit. Set 5 runs only if enough is left.

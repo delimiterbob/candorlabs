@@ -57,6 +57,16 @@ OUTCOMES: dict[str, Callable[[Row], float | None]] = {
 }
 
 
+def select(rows: Iterable[Row], leave_out: Iterable[str] = (), skip_unusable: bool = False) -> list[Row]:
+    """The two checks on unusable replies: without a model, or with unusable runs as missing instead of $0."""
+    kept = [row for row in rows if row["profile_id"] not in set(leave_out)]
+    if skip_unusable:
+        kept = [
+            {**r, "status": "SKIPPED", "deal": None} if r["status"] == "AGENT_INVALID" else r for r in kept
+        ]
+    return kept
+
+
 def index_studies(studies: Mapping[str, Iterable[Row]]) -> Index:
     """(study, model, arm, report) -> world -> run. Refuses studies that do not share their worlds."""
     index: Index = defaultdict(dict)
@@ -305,10 +315,16 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("studies", nargs="+", help="name=export folder")
+    parser.add_argument("--leave-out", action="append", default=[], metavar="MODEL", help="profile ID")
+    parser.add_argument("--skip-unusable", action="store_true", help="unusable runs are missing, not $0")
     given = parser.parse_args()
     folders = dict(item.split("=", 1) for item in given.studies)
+    rows = {n: pq.read_table(Path(f) / "runs.parquet").to_pylist() for n, f in folders.items()}
+    unknown = set(given.leave_out) - {row["profile_id"] for study in rows.values() for row in study}
+    if unknown:
+        raise SystemExit(f"no such model: {', '.join(sorted(unknown))}")
     comparison = Comparison(
-        index_studies({n: pq.read_table(Path(f) / "runs.parquet").to_pylist() for n, f in folders.items()})
+        index_studies({n: select(r, given.leave_out, given.skip_unusable) for n, r in rows.items()})
     )
     given.out.mkdir(parents=True, exist_ok=True)
     write_csv(given.out / "comparisons.csv", comparison.run())
