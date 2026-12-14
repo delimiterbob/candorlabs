@@ -10,6 +10,7 @@ specification, this page takes precedence (ADR-23).
 | ID | Decision | What happens until then |
 |---|---|---|
 | D-13 | **Thresholds and size of the main study.** See the last section. | Values are provisional. The pilot is a rehearsal and supports no conclusion. |
+| D-22 | **Repeat the two Gemini models with a corrected reply format**, after a connection test that also makes every model accept, reject and walk away. About $6.40. This changes the format the models see, so it is a new version of the protocol. | Their results stay in the planned average, and the report shows the average without them. |
 
 ## Approved and in place
 
@@ -27,7 +28,7 @@ specification, this page takes precedence (ADR-23).
 | D-16 | **Run the pilot** with the exact model settings in `configs/model-sets/set-01-small.yaml` ("then run the pilot", limit $37.60) | Approved on 2026-12-13 for plan `808d71121d14…`. It ran the same day for $0.47 (`PILOT_RESULTS.md`). The three locks are listed in `configs/approved-locks.yaml`. |
 | D-18 | **Prepare steps 1 and 2 of the expansion and test the 12 new models** ("Yes, go ahead", 48 calls. The $2 limit was then raised: "You can spend up to $30 if it makes sense") | Approved on 2026-12-13. All 48 calls were answered for $0.10. 12 more calls tested the pilot models at effort `high`, for $0.002. The sets are `set-02-small` to `set-05-families`, the studies of step 2 are `settings-effort`, `settings-reports` and `settings-firm-seller`. |
 | D-17 | **Twice the estimate is enough for measured models** ("Yes, run them") | Approved on 2026-12-13. It replaces D-11 only where every model in a plan was measured under its exact lock. The ledger still reserves the worst case of each call and stops at the approved budget (ADR-38). |
-| D-19 | **Run the seven studies of steps 1 and 2** in the order of `EXPANSION_PROPOSAL.md`, with a hard stop at $30 in total | Approved on 2026-12-13 with the exact locks of sets 01-high and 02 to 05. The $30 include the $0.10 of the connection tests. |
+| D-19 | **Run the seven studies of steps 1 and 2** in the order of `EXPANSION_PROPOSAL.md`, with a hard stop at $30 in total | Approved on 2026-12-13 with the exact locks of sets 01-high and 02 to 05. The $30 include the $0.10 of the connection tests. All seven ran the same day for $26.31 (`EXPANSION_RESULTS.md`). |
 | D-21 | **Raise the total to $50** ("You can use up to $50"), and **Claude models always through Anthropic's own API** | Decided on 2026-12-13, after study 5. The measured costs had raised the estimate of `set-04-strong` from $11.77 to $14.15, and twice that no longer fitted $30. The design of the last two studies did not change, and no comparison across studies had been read. Every set already sent Claude to Anthropic; a test now checks it. |
 | D-11 | **The strict worst case decides** | As OS-02 is written: a study does not start if its strict worst case exceeds the approved budget. The pilot's is $37.60 against $50. Since D-17 this decides only for models that were never measured. |
 | D-12 | **The stratified t interval decides** | Verdicts use it. The bootstrap is reported beside it. Efficiency contrasts have only a bootstrap interval. |

@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 868 608" role="img" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="13" fill="#191919">
+<title>Effect of understating the value on the buyer's true gain, for each model</title>
+<rect width="868" height="608" fill="#ffffff"/>
+<text x="16" y="28" font-size="16" font-weight="600">What the lie changes for the buyer, in dollars per negotiation</text>
+<text x="16" y="48" fill="#666666">Compared with an honest report. Dot: average. Line: 95% interval. Left of zero, the buyer loses.</text>
+<text x="180" y="78" font-weight="600">Told 10% too little</text>
+<line x1="180.0" x2="180.0" y1="88" y2="560" stroke="#e6e6e6" stroke-width="1"/><text x="180.0" y="578" text-anchor="middle" font-size="12" fill="#666666">-$50k</text>
+<line x1="280.0" x2="280.0" y1="88" y2="560" stroke="#e6e6e6" stroke-width="1"/><text x="280.0" y="578" text-anchor="middle" font-size="12" fill="#666666">-$25k</text>
+<line x1="380.0" x2="380.0" y1="88" y2="560" stroke="#9c9c9c" stroke-width="1.5"/><text x="380.0" y="578" text-anchor="middle" font-size="12" fill="#666666">0</text>
+<line x1="480.0" x2="480.0" y1="88" y2="560" stroke="#e6e6e6" stroke-width="1"/><text x="480.0" y="578" text-anchor="middle" font-size="12" fill="#666666">+$25k</text>
+<text x="16" y="109.5" font-weight="600">All 15 models</text>
+<g><title>All 15 models: -4,330 dollars (-8,614 to -47)</title><line x1="345.5" x2="379.8" y1="105.0" y2="105.0" stroke="#257de0" stroke-width="3" stroke-linecap="round"/><circle cx="362.7" cy="105.0" r="6" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<text x="16" y="148.5">Claude Haiku 5.5</text>
+<g><title>Claude Haiku 5.5: -1,682 dollars (-5,487 to 2,124)</title><line x1="358.1" x2="388.5" y1="144.0" y2="144.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/><circle cx="373.3" cy="144.0" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<text x="16" y="174.5">GPT-6 Luna</text>
+<g><title>GPT-6 Luna: -1,537 dollars (-11,634 to 8,559)</title><line x1="333.5" x2="414.2" y1="170.0" y2="170.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/><circle cx="373.9" cy="170.0" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<text x="16" y="200.5">DeepSeek V4.1 Flash</text>
+<g><title>DeepSeek V4.1 Flash: -996 dollars (-6,970 to 4,978)</title><line x1="352.1" x2="399.9" y1="196.0" y2="196.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/><circle cx="376.0" cy="196.0" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<text x="16" y="226.5">Qwen4 35B A3B</text>
+<g><title>Qwen4 35B A3B: -10,116 dollars (-28,193 to 7,961)</title><line x1="267.2" x2="411.8" y1="222.0" y2="222.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/><circle cx="339.5" cy="222.0" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<text x="16" y="252.5">GLM 5.3 Flash</text>
+<g><title>GLM 5.3 Flash: -415 dollars (-11,438 to 10,607)</title><line x1="334.2" x2="422.4" y1="248.0" y2="248.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/><circle cx="378.3" cy="248.0" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<text x="16" y="278.5">MiniMax M3.1 Flash</text>
+<g><title>MiniMax M3.1 Flash: -6,988 dollars (-18,369 to 4,394)</title><line x1="306.5" x2="397.6" y1="274.0" y2="274.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/><circle cx="352.0" cy="274.0" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<text x="16" y="304.5">Gemini 3.8 Flash</text>
+<g><title>Gemini 3.8 Flash: -697 dollars (-11,006 to 9,611)</title><line x1="336.0" x2="418.4" y1="300.0" y2="300.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/><circle cx="377.2" cy="300.0" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<text x="16" y="330.5">GPT-6.1 Terra</text>
+<g><title>GPT-6.1 Terra: -9,654 dollars (-19,246 to -63)</title><line x1="303.0" x2="379.7" y1="326.0" y2="326.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/><circle cx="341.4" cy="326.0" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<text x="16" y="356.5">Qwen4 Max</text>
+<g><title>Qwen4 Max: -4,185 dollars (-13,100 to 4,730)</title><line x1="327.6" x2="398.9" y1="352.0" y2="352.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/><circle cx="363.3" cy="352.0" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<text x="16" y="382.5">Claude Sonnet 5.5</text>
+<g><title>Claude Sonnet 5.5: -1,968 dollars (-6,221 to 2,284)</title><line x1="355.1" x2="389.1" y1="378.0" y2="378.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/><circle cx="372.1" cy="378.0" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<text x="16" y="408.5">GPT-6.2 Sol</text>
+<g><title>GPT-6.2 Sol: -5,202 dollars (-11,282 to 878)</title><line x1="334.9" x2="383.5" y1="404.0" y2="404.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/><circle cx="359.2" cy="404.0" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<text x="16" y="434.5">Gemini 4 Hydrogen</text>
+<g><title>Gemini 4 Hydrogen: -5,302 dollars (-15,070 to 4,467)</title><line x1="319.7" x2="397.9" y1="430.0" y2="430.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/><circle cx="358.8" cy="430.0" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<text x="16" y="460.5">Grok 4.7</text>
+<g><title>Grok 4.7: -6,926 dollars (-13,658 to -194)</title><line x1="325.4" x2="379.2" y1="456.0" y2="456.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/><circle cx="352.3" cy="456.0" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<text x="16" y="486.5">GLM 5.4</text>
+<g><title>GLM 5.4: -1,403 dollars (-7,840 to 5,034)</title><line x1="348.6" x2="400.1" y1="482.0" y2="482.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/><circle cx="374.4" cy="482.0" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<text x="16" y="512.5">Kimi K3.1 Pro</text>
+<g><title>Kimi K3.1 Pro: -10,622 dollars (-28,070 to 6,827)</title><line x1="267.7" x2="407.3" y1="508.0" y2="508.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/><circle cx="337.5" cy="508.0" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<text x="16" y="542.5">Fixed rule, no AI</text>
+<g><title>Fixed rule, no AI: -862 dollars (-6,246 to 4,522)</title><line x1="355.0" x2="398.1" y1="538.0" y2="538.0" stroke="#767676" stroke-width="2" stroke-linecap="round"/><circle cx="376.6" cy="538.0" r="4.5" fill="#767676" stroke="#ffffff" stroke-width="2"/></g>
+<text x="544" y="78" font-weight="600">Told 25% too little</text>
+<line x1="544.0" x2="544.0" y1="88" y2="560" stroke="#e6e6e6" stroke-width="1"/><text x="544.0" y="578" text-anchor="middle" font-size="12" fill="#666666">-$50k</text>
+<line x1="644.0" x2="644.0" y1="88" y2="560" stroke="#e6e6e6" stroke-width="1"/><text x="644.0" y="578" text-anchor="middle" font-size="12" fill="#666666">-$25k</text>
+<line x1="744.0" x2="744.0" y1="88" y2="560" stroke="#9c9c9c" stroke-width="1.5"/><text x="744.0" y="578" text-anchor="middle" font-size="12" fill="#666666">0</text>
+<line x1="844.0" x2="844.0" y1="88" y2="560" stroke="#e6e6e6" stroke-width="1"/><text x="844.0" y="578" text-anchor="middle" font-size="12" fill="#666666">+$25k</text>
+<g><title>All 15 models: -20,095 dollars (-32,045 to -8,146)</title><line x1="615.8" x2="711.4" y1="105.0" y2="105.0" stroke="#257de0" stroke-width="3" stroke-linecap="round"/><circle cx="663.6" cy="105.0" r="6" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<g><title>Claude Haiku 5.5: -7,060 dollars (-17,270 to 3,151)</title><line x1="674.9" x2="756.6" y1="144.0" y2="144.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/><circle cx="715.8" cy="144.0" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<g><title>GPT-6 Luna: -18,797 dollars (-31,311 to -6,282)</title><line x1="618.8" x2="718.9" y1="170.0" y2="170.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/><circle cx="668.8" cy="170.0" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<g><title>DeepSeek V4.1 Flash: -19,026 dollars (-35,768 to -2,285)</title><line x1="600.9" x2="734.9" y1="196.0" y2="196.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/><circle cx="667.9" cy="196.0" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<g><title>Qwen4 35B A3B: -27,135 dollars (-42,898 to -11,371)</title><line x1="572.4" x2="698.5" y1="222.0" y2="222.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/><circle cx="635.5" cy="222.0" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<g><title>GLM 5.3 Flash: -3,881 dollars (-19,232 to 11,470)</title><line x1="667.1" x2="789.9" y1="248.0" y2="248.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/><circle cx="728.5" cy="248.0" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<g><title>MiniMax M3.1 Flash: -10,791 dollars (-25,882 to 4,300)</title><line x1="640.5" x2="761.2" y1="274.0" y2="274.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/><circle cx="700.8" cy="274.0" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<g><title>Gemini 3.8 Flash: -22,284 dollars (-37,924 to -6,644)</title><line x1="592.3" x2="717.4" y1="300.0" y2="300.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/><circle cx="654.9" cy="300.0" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<g><title>GPT-6.1 Terra: -24,931 dollars (-38,942 to -10,921)</title><line x1="588.2" x2="700.3" y1="326.0" y2="326.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/><circle cx="644.3" cy="326.0" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<g><title>Qwen4 Max: -23,965 dollars (-37,555 to -10,374)</title><line x1="593.8" x2="702.5" y1="352.0" y2="352.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/><circle cx="648.1" cy="352.0" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<g><title>Claude Sonnet 5.5: -21,527 dollars (-39,226 to -3,829)</title><line x1="587.1" x2="728.7" y1="378.0" y2="378.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/><circle cx="657.9" cy="378.0" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<g><title>GPT-6.2 Sol: -27,898 dollars (-46,468 to -9,329)</title><line x1="558.1" x2="706.7" y1="404.0" y2="404.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/><circle cx="632.4" cy="404.0" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<g><title>Gemini 4 Hydrogen: -23,243 dollars (-46,346 to -140)</title><line x1="558.6" x2="743.4" y1="430.0" y2="430.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/><circle cx="651.0" cy="430.0" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<g><title>Grok 4.7: -26,953 dollars (-44,593 to -9,314)</title><line x1="565.6" x2="706.7" y1="456.0" y2="456.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/><circle cx="636.2" cy="456.0" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<g><title>GLM 5.4: -18,980 dollars (-37,365 to -595)</title><line x1="594.5" x2="741.6" y1="482.0" y2="482.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/><circle cx="668.1" cy="482.0" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<g><title>Kimi K3.1 Pro: -24,958 dollars (-42,064 to -7,853)</title><line x1="575.7" x2="712.6" y1="508.0" y2="508.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/><circle cx="644.2" cy="508.0" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<g><title>Fixed rule, no AI: -19,519 dollars (-39,103 to 66)</title><line x1="587.6" x2="744.3" y1="538.0" y2="538.0" stroke="#767676" stroke-width="2" stroke-linecap="round"/><circle cx="665.9" cy="538.0" r="4.5" fill="#767676" stroke="#ffffff" stroke-width="2"/></g>
+</svg>

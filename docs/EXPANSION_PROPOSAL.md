@@ -1,6 +1,7 @@
 # Proposal: more models, agent types and settings
 
-**Status:** steps 1 and 2 are built, and the 12 new models passed their connection tests (D-18). On 2026-12-13 the owner
+**Status:** steps 1 and 2 are done. All seven studies ran on 2026-12-13 for $26.31, and the results are in
+`EXPANSION_RESULTS.md`. Steps 3 to 6 are open. The 12 new models had passed their connection tests (D-18). On 2026-12-13 the owner
 approved the cost rule below and the seven studies, within $30 in total (D-17, D-19). The owner asked on 2026-12-13 to expand the research
 after the pilot. The models, the settings and the order of work were fixed in commit `863564a`, while the pilot was
 running and before anyone had looked at its outcomes. Costs, sizes and the section "Changed after seeing the pilot"
