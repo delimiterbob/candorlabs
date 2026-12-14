@@ -4,6 +4,8 @@ A small study, drafted on 2026-12-14. The owner approved building it and the new
 of plan `b6367896c3ad…` with a limit of $3.81 (D-23). Looking at the old data was free. The draft was written after seeing
 those data, so the study is exploratory and uses new properties.
 
+It ran the same day for $1.73. **The results are in `OVERPAYING_RESULTS.md`.** This page is the design as it was before the run.
+
 ## The problem
 
 For honest owners, Claude Haiku 5.5 agreed to 32 of 129 prices above what the property was worth to them

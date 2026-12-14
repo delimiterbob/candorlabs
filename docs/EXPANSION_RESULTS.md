@@ -80,6 +80,9 @@ The low number was wrong, so this habit often saved a good deal. The three model
 that do it most lose the least at 25%. With an owner who tells the truth, the same habit would mean buying at a loss. There, the program's
 spending limit stops the purchase.
 
+Part of this came from our wording, which never said what the value means. A later study added one explanation, and GLM 5.3
+Flash then overpaid far less often. Claude Haiku and MiniMax hardly changed (`OVERPAYING_RESULTS.md`).
+
 **More thinking stopped that habit in Claude Haiku.** With the thinking setting on `high` instead of `low`, 2 of its 22
 deals were above the told value, instead of more than half. In money, no clear difference showed. The `high` setting
 also allowed longer answers, so either change could be the reason.

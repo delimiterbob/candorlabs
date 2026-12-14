@@ -3,8 +3,9 @@
 Phases 0 to 3. With the owner's approval, these paid runs took place on 2026-12-13: the pilot (360 negotiations, 1,999
 calls, $0.47), the connection tests of 15 models (72 calls, $0.11) and the seven studies of the expansion (3,060
 negotiations, 17,642 calls, $26.31). Two further experiments followed that night (960 negotiations and 3,600 single
-questions, 8,663 calls, $1.52). All of it is exploratory. The results are in `PILOT_RESULTS.md`, `EXPANSION_RESULTS.md`
-and `NEXT_EXPERIMENTS_RESULTS.md`. `scripts/compare_studies.py` compares finished studies and `scripts/plot_comparison.py` draws the
+questions, 8,663 calls, $1.52), and on 2026-12-14 the study of overpaying (1,920 negotiations, 9,984 calls, $1.73). All of it is
+exploratory. The results are in `PILOT_RESULTS.md`, `EXPANSION_RESULTS.md`, `NEXT_EXPERIMENTS_RESULTS.md` and
+`OVERPAYING_RESULTS.md`. `scripts/compare_studies.py` compares finished studies and `scripts/plot_comparison.py` draws the
 chart. **No confirmed finding exists.** Numbers on this page come from fixed rules or scripted stand-ins
 unless a section says otherwise.
 
@@ -20,7 +21,7 @@ unless a section says otherwise.
 | 3 Exploratory pilot | yes | yes | yes | |
 | Expansion, steps 1 and 2 | yes | yes | yes, seven studies run and verified | none |
 | Two further experiments (`NEXT_EXPERIMENTS.md`) | yes | yes | yes, run and verified | none |
-| Study of overpaying (`OVERPAYING_STUDY.md`) | yes | yes | offline, with stand-ins | D-23: the paid run |
+| Study of overpaying (`OVERPAYING_STUDY.md`) | yes | yes | yes, run and verified | none |
 | 4 to 6 | yes | no | no | D-13 |
 
 Requirement-level status is in `TRACEABILITY.md`.
@@ -62,7 +63,7 @@ Run on 2026-12-14, Windows 11, Python 3.12.10, packages from `uv.lock`.
 
 | Check | Result |
 |---|---|
-| `pytest` | 847 passed, 1 deselected (the load test) |
+| `pytest` | 850 passed, 1 deselected (the load test) |
 | `pytest -m load`, before the rename, the decisions and the connections | 1 passed, 9 min 50 s: 10,008 mock negotiations, stopped and resumed at least 3 times, no lost run and no repeated call |
 | `ruff check`, `ruff format --check` | clean |
 | `mypy --strict` on `src/candorlabs` | no issues in 64 files |
@@ -141,6 +142,10 @@ On 2026-12-14 the complete design ran offline with stand-ins and injected faults
 without a deal, 19 unusable and 8 failed. `verify` rebuilt all 10,790 requests and found no problem, and the analysis gave
 its three comparisons for each of the three stand-ins. The plan with the real models was made as well. It estimates $1.90,
 so it needs a limit of $3.81. Nothing was sent and nothing was spent.
+
+**The paid run** followed the same day, after the owner's approval: 1,920 of 1,920 negotiations in 97 minutes for $1.73,
+with no failed call. `verify` rebuilt all 9,984 requests and found no problem. The three main results were calculated a
+second time from the raw tables, without the project's code, and are identical.
 
 The new code was also compared with the code before it. The plans of all earlier study files are the same for every model
 set, and so are the contrasts, the counts and the text of the report for all 21 stored exports.
@@ -255,6 +260,7 @@ sample, not proof of absence.
 
 ## What comes next
 
-1. Let the owner decide on the paid run of the study of why Claude Haiku 5.5 agrees to prices above the value (D-23, built,
-   about $1.90), the repetition of the two Gemini models (D-22, about $6.40) and the main study (D-13).
+1. Let the owner decide on a small study of thinking and overpaying (suggested in `OVERPAYING_RESULTS.md`, not designed yet),
+   the explanation of the value in the main study (D-24), the repetition of the two Gemini models (D-22, about $6.40) and the
+   main study (D-13).
 2. Use the measured spread to settle D-13, freeze the preregistration, and only then plan the main study.
