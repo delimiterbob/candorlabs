@@ -286,4 +286,7 @@ sample, not proof of absence.
 
 1. Let the owner decide on the main study (D-13), and for it on strong thinking for Claude Haiku (D-26) and the explanation
    of the value (D-24). The repetition of the two Gemini models (D-22, about $6.40) is open as well.
-2. Use the measured spread to settle D-13, freeze the preregistration, and only then plan the main study.
+2. Use the measured spread to settle D-13, freeze the preregistration, and only then plan the main study. A draft is in
+   `MAIN_STUDY.md`. It is not approved.
+3. The draft of the preprint is in `paper/`. Its intervals were calculated a second time from the exported records: 87 of 93 are
+   identical to a stored table. Four are new (the split by room), and two for the scripted buyer have no stored interval.

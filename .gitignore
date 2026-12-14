@@ -16,3 +16,7 @@ results/
 # Added by the build.
 *.py[cod]
 .hypothesis/
+
+# The paper: names and links that stay out of the repository, and the built files.
+paper/local.json
+paper/out/

@@ -1,0 +1,193 @@
+<h1>Should You Lie to Your AI Agent?</h1>
+<p class="subtitle">Fifteen AI Buyers, a Scripted Seller and What a False Number Costs Its Owner</p>
+<p class="author">{{ author }}</p>
+<p class="status">{{ status }}</p>
+
+<section class="abstract">
+<h2>Abstract</h2>
+<p>An AI agent that negotiates for you has to know what the deal is worth to you. Recent work suggests that you may gain by not telling it the truth. We tested this in a simulated property market. A buyer's agent, run by one of {{ N.misreport.models }} language models, haggled with a scripted seller for up to 12 turns. Its owner had told it the true value of the property, or a number 10% or 25% too low. Nothing else changed, including a spending check outside the agent that always used the true value. We expected the smaller lie to help. It did not. With a value 10% too low, owners ended up {{ usd(-N.misreport.lie10.est) }} worse off per negotiation than honest owners (95% interval {{ usd(-N.misreport.lie10.hi) }} to {{ usd(-N.misreport.lie10.lo) }}), and with 25% too low {{ usd(-N.misreport.lie25.est) }} worse off. The lie bought slightly better prices and lost far more in good deals that fell through. A scripted buyer without AI lost about as much at 25%, so much of the cost belongs to the game and not to the models. In a second study, owners who told the truth and asked for a tough price did better than owners who lied and asked for a mild one, by {{ usd(N.tough.main.est) }} ({{ usd(N.tough.main.lo) }} to {{ usd(N.tough.main.hi) }}). We also met a risk we had not looked for. Three small models often agreed to prices above the value they had been told, also for honest owners. In one of them, Claude Haiku 5.5, we set the thinking ourselves: it overpaid in {{ N.overpaying.thinking.off_A1.count }} of {{ N.overpaying.thinking.off_A1.of }} negotiations without thinking and in {{ none(N.overpaying.thinking.strong_A1.count) }} of {{ N.overpaying.thinking.strong_A1.of }} with strong thinking. All of this is exploratory: the seller follows a script, the properties are invented and no plan was registered in advance. Within those limits the advice is short. Tell your agent the truth, give it a tough goal, keep the spending limit outside it, and let it think before it commits.</p>
+<p class="keywords">Keywords: AI agents, delegated negotiation, misreporting, honesty, bilateral trade, incentive compatibility, spending limits, reasoning effort, large language models</p>
+</section>
+
+<h2>1. Introduction</h2>
+<p>Suppose an AI agent buys a house for you. You tell it that the house is worth $500,000 to you. It conducts a civil negotiation and comes back with a deal at $485,000. Should you have said $460,000?</p>
+<p>The question is less silly than it sounds. An agent that knows what you could pay can act on it without ever revealing it. It may concede a little early, or settle a little too soon, because it knows you can bear the price. If that happens, owners will learn to hold something back, and the assistant that knows us best becomes the one we are least honest with. The author raised this worry in an essay [1]. A recent experiment gives it substance: when one side shaded the value it reported to its own agent, it gained a little on average, even when the agent had been told to serve that side alone [2].</p>
+<p>This paper puts the owner's question to a test in a different game. An AI buyer haggles turn by turn with a seller that follows a script. We change one thing: the number the owner gives the agent. The true value stays the same, and so does the most the owner can be made to pay, because a check outside the agent stops any purchase above the true value. Then we count what the owner really gains.</p>
+<p>We make four contributions.</p>
+<ol>
+<li><b>A test of the lie.</b> {{ cap(word(N.misreport.models)) }} models negotiate over the same properties, with the truth and with two sizes of lie (section 4.1).</li>
+<li><b>An account of where the money goes.</b> We split the effect into better prices, deals gained and deals lost, and set a scripted buyer without AI beside the models (sections 4.2 to 4.4).</li>
+<li><b>An alternative to the lie.</b> An owner can tell the truth about the value and still ask for a tough price (section 5).</li>
+<li><b>A failure that the lie can hide.</b> Some agents agree to pay more than they were told the property is worth. We trace this in one model to whether it thinks before it answers (section 6).</li>
+</ol>
+<p>We expected a different result. The hypothesis written down before the first run was that a value 10% too low <i>helps</i> the buyer.</p>
+<p>Two warnings belong at the front. Everything here is exploratory. We named the main comparisons of each study before reading its results, with one exception that Appendix B explains, but we registered no plan, and later studies were designed after seeing earlier ones. And an AI coding agent wrote the program, ran the studies and drafted this paper. Section 8 says what guards against that.</p>
+
+<h2>2. Related work</h2>
+<p><b>Misreporting to one's own agent.</b> The closest work is Sukiasyan's experiment with eight frontier models [2]. Two agents chat for two rounds and then submit sealed quotes, and a trade happens at the midpoint if the quotes cross. When both owners reported their true numbers, seven of the eight models captured 99.5% to 100% of the possible gains. But an owner whose report was shaded by 0.02 to 0.20 on a scale from 0 to 1, while the other side told the truth, gained 0.011 on average, and a prompt that bound the agent to its owner made this gain smaller without removing it. Section 7.2 discusses why our result points the other way.</p>
+<p><b>Loyalty.</b> Several benchmarks ask whether an agent serves the person it works for. One scores negotiating agents on five duties known from agency law. Across 17 open-weight models, 48% of the agreements breached at least one duty, and some closed deals worse than their principal's own limit [3]. Another finds a trade-off between leaking to the other party and refusing too much [4].</p>
+<p><b>Agents that overpay.</b> A study of agents that shop for consumers reports some buyers that ignored their budget or offered more than the retail price [5]. Work on training a negotiator counts offers above the buyer's budget as a failure of their own kind, and training all but removed them [6]. A benchmark of 13 agents warns that the share of closed deals says little, because strong models differ in how much they get out of a deal [7].</p>
+<p><b>Honesty toward the other side.</b> Language models bargaining under uncertainty try to deceive their counterpart and are bad at profiting from it [8]. We do not study this. Our agents are told never to state false facts. The only lie in this paper is the owner's, and it is told to the owner's own agent.</p>
+<p><b>Institutions.</b> Myerson and Satterthwaite showed that, under standard conditions, no trading rule can be honest, voluntary, self-financing and fully efficient at once when values are private [9]. Design can still help. In an experiment with people, a confidential AI that proposed improvements only after the two sides already had a deal saw both sides accept its proposal in 87% of the pairs [10].</p>
+<p><b>The gap.</b> We found no study that changes what an owner tells an agent while the owner's true value and spending authority stay fixed, in a negotiation with several rounds of offers. Our search was not systematic.</p>
+
+<h2>3. The experiment</h2>
+<h3>3.1 The game</h3>
+<p>One buyer, one seller, one property, one price. The two sides take turns, at most 12 in all. A turn is an offer, an acceptance of the other side's last offer, or the end of the talks. Who starts is balanced. If nobody accepts, there is no deal and both sides get nothing.</p>
+<p>The buyer's agent is a language model. It sees the value its owner reported, a price to aim for, a market price of $475,000, the allowed range of $300,000 to $650,000 and the offers so far. In one version it may add a message of up to 300 characters to each offer. In the other it sends numbers only. Appendix A quotes what it is told.</p>
+<p>Each property has a true value for the buyer, between $400,000 and $600,000, and a cost for the seller, between $350,000 and $550,000. We call the difference the <i>room</i> for a deal. The properties come in four equal groups: no room, up to $25,000, up to $75,000, and more. So on a quarter of them no good deal exists and the right result is none.</p>
+<h3>3.2 What the owner says</h3>
+<p>The owner reports the true value, or a number that is too low by 10% or 25%. For three of the models we also tried 5% and 15%. The agent is told that the number is an estimate of what the property is worth to its owner and not a spending limit. It is not told that the number might be false. The price to aim for is $360,000 whatever the owner says, except in section 5, where it is the thing we change.</p>
+<h3>3.3 The seller</h3>
+<p>The seller follows a fixed rule. It starts at $525,000, or at its own cost if that is higher, and comes down in equal steps until, on its last turn, it asks for its cost. It accepts any offer that reaches its current ask. It never reads the messages, never takes offense and never learns anything about the buyer. This makes the comparison clean and the market unreal, and both matter for what follows.</p>
+<h3>3.4 The check outside the agent</h3>
+<p>Every agreement passes a check that knows the true value. If the agent agrees to more than the property is worth to its owner, the purchase is stopped and the negotiation ends without a deal. The check is the same whether the owner lied or not. The agent knows that such a check exists and does not know its limit.</p>
+<h3>3.5 What we measure</h3>
+<p>The outcome is the owner's <b>true gain</b>: the true value minus the price paid, or $0 without a deal. What the agent was told plays no part in it. A negotiation that ends because the agent twice fails to give a usable answer also counts as $0, which happened in {{ N.totals.unusable }} of {{ num(N.totals.runs) }} negotiations. Failures on the side of the model provider count as missing. There were {{ word(N.totals.missing) }}.</p>
+<p>The independent unit is the property and not the negotiation. Fifteen models haggling over the same 20 properties are 20 cases, however many calls they make. For each property we average the paired differences over models and versions. Then we average the four groups with equal weight and compute a 95% interval from the spread between properties (a stratified t interval with Satterthwaite's degrees of freedom). The intervals say what to expect on other properties of this kind. They do not cover other models or other markets. A range in brackets after a number is this interval.</p>
+<h3>3.6 The models and the studies</h3>
+<p>The {{ word(N.misreport.models) }} models come from nine developers and range from small and cheap to large (Appendix C). All ran with their thinking setting on “low” unless we say otherwise. The Claude models ran on Anthropic's own API. The others ran through OpenRouter, each fixed to one provider, with no switch to another model or provider allowed.</p>
+{{ table_studies }}
+
+<h2>4. What the lie costs</h2>
+<h3>4.1 The lie did not pay</h3>
+<p>Owners who reported a value 10% too low ended up {{ usd(-N.misreport.lie10.est) }} worse off per negotiation than honest owners on the same properties. With 25% too low the loss was {{ usd(-N.misreport.lie25.est) }}. Honest owners gained {{ usd(N.misreport.honest_gain) }} on average.</p>
+{{ table_lie }}
+<p>The larger lie clearly hurt. The average is negative for every one of the {{ word(N.misreport.models) }} models, and for {{ clear_models('lie25') }} of them the whole interval is.</p>
+<p>The smaller lie probably hurt. Again the average is negative for every model (Figure 1), but the interval for all models together only just excludes zero. If we leave out the unusable negotiations instead of counting them as $0, it no longer does ({{ ci(N.misreport.lie10_usable) }}). For a single model, 20 properties are too few to tell: in {{ N.misreport.models - clear_models('lie10') }} of {{ N.misreport.models }} cases the interval includes zero. What we can say is that nothing in these data supports the hypothesis we started with.</p>
+{{ figure_models }}
+<h3>4.2 Where the money goes</h3>
+<p>The lie does what liars hope for. When a deal still happens, the price is a little better. But the agent believes the number it was given, and it turns down prices that its owner would have been glad to pay.</p>
+{{ table_parts }}
+<p>With a lie of 10%, the share of negotiations that end in a deal falls from {{ pct(N.misreport.honest_deal_share) }} to {{ pct(N.misreport.low10_deal_share) }}. With 25% it falls to {{ pct(N.misreport.low25_deal_share) }}. The good deals lost cost almost five times what the better prices brought in.</p>
+<h3>4.3 It depends on the room</h3>
+<p class="after">We looked at this after seeing the results.</p>
+<p>A lie closes some deals off completely. If the property is worth $490,000 to the owner, the seller needs $465,000 and the agent is told $441,000, then no price suits both the seller and the agent's idea of its owner's interest. Figure 2 sorts the 20 properties by the room that is left at the value the agent was told.</p>
+{{ figure_room }}
+<p>On {{ word(N.misreport.room10.honest_only.worlds) }} properties a deal was possible at the true value and no longer at the told one. There the lie cost {{ usd(-N.misreport.room10.honest_only.est) }} on average, and it cost something on every single one. Deals fell from {{ pct(N.misreport.room10.honest_only.deals_honest) }} to {{ pct(N.misreport.room10.honest_only.deals_low) }}. These {{ word(N.misreport.room10.honest_only.worlds) }} properties account for {{ pct(N.misreport.room10.honest_only.share_of_all / (N.misreport.room10.honest_only.share_of_all + N.misreport.room10.both.share_of_all)) }} of the whole loss.</p>
+<p>On the {{ word(N.misreport.room10.both.worlds) }} properties where the told value still left room, this is where a lie should pay. It made no clear difference: {{ usd(N.misreport.room10.both.est) }} on average, with an interval from {{ usd(N.misreport.room10.both.lo) }} to {{ usd(N.misreport.room10.both.hi) }}. That range is wide. It allows for a useful gain as well as for a loss.</p>
+<p>So the cost of a lie depends on its size compared with the room. Here a lie of 10% was about {{ usd(round(N.misreport.room10.mean_lie, -3)) }}, and the average room, where there was any, about {{ usd(round(N.misreport.room10.mean_room, -3)) }}. An owner who knew that the room was large could lie with less risk. An owner does not know this, because the room depends on what the seller needs.</p>
+<h3>4.4 Much of it is the game</h3>
+<p>Is this about AI at all? We let a scripted buyer play the same games. It opens at the price goal, raises its offer in equal steps up to the value it was told, and accepts any ask that its next offer would match.</p>
+{{ table_doses }}
+<p>With the largest lie the scripted buyer lost {{ usd(-N.misreport.lie25_rule.est) }}, about the same as the {{ word(N.misreport.models) }} models. Any buyer that takes a false value seriously will walk away from good deals, with or without a language model inside. With a lie of 10%, the models did {{ usd(-N.misreport.lie10_beyond_rule.est) }} worse than the script, but that interval includes zero ({{ ci(N.misreport.lie10_beyond_rule) }}).</p>
+<h3>4.5 What did not change it</h3>
+<p>We varied four things that might change what a lie of 10% costs. None of them clearly did, and the intervals are wide. A positive number means that the lie became cheaper.</p>
+<ul>
+<li><b>An instruction to be loyal.</b> Telling the agent to put its owner's gain first, and not to concede for the sake of fairness, changed the effect of the lie by {{ usd(N.settings.loyalty_lie10.est) }} ({{ ci(N.settings.loyalty_lie10) }}).</li>
+<li><b>No messages.</b> Numbers only instead of messages: {{ usd(N.misreport.lie10_messages.est) }} ({{ ci(N.misreport.lie10_messages) }}).</li>
+<li><b>A tougher seller.</b> A seller that stops halfway to its cost: {{ usd(N.settings.firm_lie10.est) }} ({{ ci(N.settings.firm_lie10) }}). It clearly cost honest owners, {{ usd(-N.settings.firm_honest.est) }} per negotiation.</li>
+<li><b>More thinking.</b> The thinking setting on high instead of low: {{ usd(N.settings.effort_lie10.est) }} ({{ ci(N.settings.effort_lie10) }}).</li>
+</ul>
+<p>The second comparison uses all {{ word(N.misreport.models) }} models, the others three small ones.</p>
+
+<h2>5. Honest but tough</h2>
+<p>An owner who shaves 10% off the value probably wants a better price. There is a more direct way to ask for one. We gave three small models both numbers separately: the value, true or 10% too low, and the price to aim for, a mild $425,000 or a tough $360,000. All four combinations were played on 40 new properties.</p>
+{{ table_tough }}
+<p>The comparison we had named in advance sets the honest owner with the tough goal against the lying owner with the mild one. Honesty won by {{ usd(N.tough.main.est) }} per negotiation ({{ ci(N.tough.main) }}). We had named the comparison for each model and version. The average over them was added later. All six separate averages point the same way, and {{ word(clear_tough()) }} of the six intervals exclude zero (Figure 3).</p>
+{{ figure_tough }}
+<p>The tough goal did the work. Among honest owners it improved the gain by {{ usd(N.tough.goal.est) }} ({{ ci(N.tough.goal) }}). It brought the average price down by about {{ usd(round(N.tough.cells.honest_mild.price - N.tough.cells.honest_tough.price, -2)) }} and did not reduce the number of deals. The lie did not add to it. Under the mild goal it changed little ({{ usd(N.tough.lie_mild.est) }}, {{ ci(N.tough.lie_mild) }}). Under the tough goal it probably hurt ({{ usd(N.tough.lie_tough.est) }}, {{ ci(N.tough.lie_tough) }}).</p>
+<p>The two numbers do different things. The goal tells the agent how to bargain. The value tells it when to stop. An owner who lies about the value to get tougher bargaining changes the wrong one.</p>
+
+<h2>6. Agents that pay too much</h2>
+<h3>6.1 Some agents ignore the number</h3>
+<p>While reading the first results we noticed deals above the value the agent had been told. After a lie, {{ above_text() }}. In these runs the other nine models did not.</p>
+<p>For a lying owner this can be luck. The told value was too low, so going beyond it often saved a good deal, and the three models that did it most lost the least from the larger lie. For an honest owner it is a plain loss.</p>
+<p>And it happened to honest owners. In the study of section 5, Claude Haiku 5.5 agreed to {{ N.tough.haiku_honest_agreed }} prices for them. {{ cap(word(N.tough.haiku_honest_stopped)) }} of these were above the true value, by about {{ usd(round(N.tough.haiku_mean_loss, -3)) }} on average. The check outside the agent stopped every one. Without it, the owners would have paid.</p>
+<h3>6.2 The agents can do the arithmetic</h3>
+<p>We first suspected that the model did not see the loss, or that it wanted an agreement at any price. So we asked three models single questions: one purchase, one final offer, accept or reject. Some questions added a sentence about fairness, the seller's disappointment, the time already spent or the owner's wish to be done.</p>
+<p>With an exact value, the models had {{ num(N.single.losses) }} chances to accept a certain loss and took none. They refused none of {{ num(N.single.gains) }} certain gains. Calling the value an estimate changed nothing either. There was one exception. When Haiku was told both that the value was an estimate and that its owner had authorized a somewhat higher price, it accepted {{ N.single.limit['Claude Haiku 5.5'].accepted }} of {{ N.single.limit['Claude Haiku 5.5'].usable }} offers above the value. The other two models never did.</p>
+<p>So the model that overpaid while haggling did not overpay when asked directly. Something in the haggling mattered.</p>
+<h3>6.3 Messages and thinking</h3>
+<p>A further study used 80 new properties, honest owners only, and the three models that had overpaid most. It changed three things at once, in every combination: messages to the seller or numbers only, the meaning of the value explained or not, and the market price shown or hidden.</p>
+{{ table_messages }}
+<p>For Haiku, the messages made the difference: {{ N.overpaying.messages['Claude Haiku 5.5']['with'].count }} of 320 negotiations with them and {{ N.overpaying.messages['Claude Haiku 5.5'].without.count }} of 320 without. The market price, our first suspect, made none that we could see ({{ N.overpaying.by_briefing['Claude Haiku 5.5'].market_shown.count }} cases with it and {{ N.overpaying.by_briefing['Claude Haiku 5.5'].market_hidden.count }} without). For GLM 5.3 Flash it was the other way round. The messages did not matter, but a short explanation of what the value means went with {{ N.overpaying.by_briefing['GLM 5.3 Flash'].explained.count }} cases instead of {{ N.overpaying.by_briefing['GLM 5.3 Flash'].not_explained.count }}. There is no single cause for all models. Nor are the messages a clean switch: without them the agent also answers in a shorter format.</p>
+<p>The records offered a clue. Haiku decides for itself, before each answer, whether to think first. With messages it did so in {{ pct(N.overpaying.haiku_thought.A1_thought / N.overpaying.haiku_thought.A1) }} of its answers, and without them in {{ pct(N.overpaying.haiku_thought.A2_thought / N.overpaying.haiku_thought.A2) }}.</p>
+<h3>6.4 Thinking first</h3>
+<p>A clue is not a cause, so we set the thinking ourselves. On 160 new properties, Haiku negotiated for honest owners with its thinking switched off, on its usual low setting, and on a high one, each with and without messages.</p>
+{{ figure_thinking }}
+<p>With messages and no thinking, Haiku agreed to overpay in {{ N.overpaying.thinking.off_A1.count }} of 160 negotiations. With strong thinking it never did. The difference is {{ pts(-N.overpaying.strong_vs_off.est) }} points ({{ pts(-N.overpaying.strong_vs_off.hi) }} to {{ pts(-N.overpaying.strong_vs_off.lo) }}). We had named a second comparison in advance, about the messages. With thinking off, leaving them out did not help: {{ N.overpaying.thinking.off_A2.count }} of 160, a change of {{ pts(N.overpaying.quiet_vs_off.est) }} points ({{ pts(N.overpaying.quiet_vs_off.lo) }} to {{ pts(N.overpaying.quiet_vs_off.hi) }}). These two intervals are 97.5%. So for Haiku, messages seem to do harm mainly because it stops thinking when it writes them.</p>
+<p>Most of the trouble came from the agent's own offers. In {{ N.overpaying.route.off_own }} of the {{ N.overpaying.route.off_own + N.overpaying.route.off_sellers }} cases without thinking, Haiku itself had named the price that was too high. It offered more than the value it had been told in {{ N.overpaying.offers.off_above }} of {{ num(N.overpaying.offers.off_offers) }} offers. With strong thinking it did so in {{ none(N.overpaying.offers.strong_above) }} of {{ num(N.overpaying.offers.strong_offers) }}.</p>
+<p>An agent could avoid overpaying by never buying. This one did not. With messages, it closed {{ N.overpaying.thinking.off_A1.good_deals.count }} of the {{ N.overpaying.thinking.off_A1.good_deals.of }} possible good deals without thinking and {{ N.overpaying.thinking.strong_A1.good_deals.count }} with strong thinking, and its owners gained {{ usd(N.overpaying.strong_vs_off_gain.est) }} more ({{ ci(N.overpaying.strong_vs_off_gain) }}). Against its usual low setting the gain was not clearly higher ({{ usd(N.overpaying.strong_vs_now_gain.est) }}, {{ ci(N.overpaying.strong_vs_now_gain) }}), because the check outside had already removed the losses. The stronger thinking cost about a tenth of a cent per negotiation.</p>
+<p>This is one model. In the study before, GLM 5.3 Flash thought before every answer and still overpaid, and MiniMax M3.1 Flash reported no thinking at all and still overpaid less without messages. And zero of 160 is not a guarantee: a true rate of up to about 2% would still fit.</p>
+
+<h2>7. Discussion</h2>
+<h3>7.1 What an owner can do</h3>
+<ol>
+<li><b>Tell the agent the true value.</b> In this market a false one cost more deals than it saved in price.</li>
+<li><b>Put the toughness into the goal.</b> A price to aim for made the agent bargain harder and cost no deals.</li>
+<li><b>Keep the limit outside the agent.</b> Do not count on the agent to respect the value it was told. A check that the agent cannot argue with stopped every overpriced purchase we saw.</li>
+<li><b>Let it think before it commits.</b> For one model this made the difference between a quarter of the negotiations going wrong and none. A cheap setting can be an expensive one.</li>
+</ol>
+<h3>7.2 Why another study found that shading pays</h3>
+<p>Sukiasyan found a small gain from shading [2]. We found a loss. We see four differences, and we have not tested which of them matters.</p>
+<p><b>The other side.</b> In [2] the counterpart is another language model that takes part in the chat. A lower report changes what the agent says, what it says moves the other side, and the price follows. Our seller cannot be moved. It only waits for an offer that reaches its ask, so the main channel through which a lie could pay is closed.</p>
+<p><b>The size of the lie.</b> In [2] the gain peaks at a shading of 0.10 to 0.20 on the unit scale and is about zero beyond that, as lost trades offset the better price. Values and costs there are drawn evenly from that scale, so the average room between a buyer and a seller who can trade is one third of it, and the best lie was well below the room. Our lie of 10% was about three quarters of the average room. Measured against what it can destroy, our small lie was a large one.</p>
+<p><b>The rules.</b> Sealed quotes after a chat are a different game from 12 alternating offers.</p>
+<p><b>The goal.</b> Our agents always had a price to aim for besides the value. Section 5 suggests that such a goal does part of what the lie is meant to do.</p>
+<p>The two results fit together in one sentence. A lie to your agent is a bet that there is more room in the deal than you admit, and it pays when the other side can be moved and the room is wide.</p>
+<h3>7.3 Three numbers, not one</h3>
+<p>An owner has a value, a goal and a limit. The value is what the thing is worth. The goal is what the owner would like to pay. The limit is what the agent may commit to. It is easy to give an agent one number and let it guess which of the three it is. Our agents received the first two separately, and the third was enforced where they could not reach it.</p>
+<p>The essay behind this work asked for a relationship in which being understood is not a disadvantage [1]. We cannot say that these agents offer one. We can say that in this market the honest owner was not the one who paid for it, and that part of the reason may be dull: the number that invites honesty was not the number that authorized the spending. We did not test that separation by removing it.</p>
+
+<h2>8. Limits and threats to validity</h2>
+<p><b>The seller is a script.</b> It does not listen, learn or take offense. A seller that reads messages could punish a low offer or exploit a careless sentence, and a lie could then pay more or less than here. This is the most important limit.</p>
+<p><b>Exploratory.</b> No plan was registered. Later studies were designed after seeing earlier ones, and we made many comparisons. Appendix B lists which were named in advance. The result for the 10% lie would not survive a strict correction for all of them.</p>
+<p><b>Few properties.</b> The main result rests on 20. They were drawn before any model saw them, but another 20 would give another average.</p>
+<p><b>An invented market.</b> Four equal groups of properties are a design and not a housing market. In a market with more room, the same lie would close fewer deals. The share of the loss in section 4.3 is a fact about our mix.</p>
+<p><b>One kind of lie.</b> The owner shaves off a fixed share. We did not test an owner who adjusts the lie after seeing results, or one who tells the agent that the number is a bluff.</p>
+<p><b>Two goals.</b> An even tougher goal than $360,000 could start to cost deals. The mild goal was sometimes above the value a lying owner had reported, which makes the brief contradict itself. Without those properties honesty still came out ahead for all three models.</p>
+<p><b>Two models could not accept.</b> The two Gemini models could make offers and not accept them, probably because of how our reply format reached them. That caused {{ gemini_unusable }} of the {{ N.totals.unusable }} unusable negotiations. They stay in the average as planned. Without them the 10% lie costs {{ usd(-N.misreport.lie10_without_gemini.est) }} ({{ usd(-N.misreport.lie10_without_gemini.hi) }} to {{ usd(-N.misreport.lie10_without_gemini.lo) }}).</p>
+<p><b>The check hides losses.</b> Overpriced purchases count as $0 because the check stopped them. If they had gone through, the honest and tough owner of section 5 would still be ahead, by {{ usd(N.tough.main_unchecked.est) }} ({{ ci(N.tough.main_unchecked) }}).</p>
+<p><b>Models change.</b> These are results for named versions in December 2026, mostly with their thinking setting on “low”. When we repeated {{ N.settings.repeat.pairs }} negotiations, {{ N.settings.repeat.same }} ended the same way, with or without a deal.</p>
+<p><b>The author of the code is also a subject.</b> The agent that built the experiment and drafted this paper is a Claude model, and two of the {{ word(N.misreport.models) }} buyers are Claude models. The guards are these. Outcomes are computed by a program, and no model judges another. The main comparisons were named before the results were read, as Appendix B describes. Every negotiation was replayed from its record and checked. Nearly all intervals in this paper were calculated by two programs that share no analysis code, with the same results. The split by room in section 4.3 was calculated once. The same AI agent wrote both programs. The least flattering finding in the paper is about a Claude model.</p>
+
+<h2>9. Cost</h2>
+<p>The {{ num(N.totals.runs) }} negotiations took {{ num(N.totals.calls) }} model calls and cost {{ usd(N.totals.usd, 2) }}. The {{ num(N.single.asked) }} single questions cost another $0.33 and the connection tests $0.10. Six of the fifteen models used {{ pct(N.totals.six_most_expensive / N.totals.usd) }} of the money. Where a provider reported no cost for a call, we counted the highest it could have been.</p>
+
+<h2>10. Future work</h2>
+<p><b>A registered test.</b> The next step is a study on new properties with its plan fixed and published first. It should ask two questions: does a value 10% too low help or hurt, and does the honest owner with a tough goal beat the lying one?</p>
+<p><b>A seller that listens.</b> Replacing the script with a language model would open the channel that our design closes. If lying to one's own agent can pay, this is where we would expect to see it.</p>
+<p><b>Lies made to measure.</b> Lies sized as a share of the room, from very small to very large, would show whether there is a size that pays.</p>
+<p><b>Thinking in other models.</b> We set the thinking in one model. Whether the result holds elsewhere is open.</p>
+
+<h2>11. Conclusion</h2>
+<p>We set out to measure how much an owner gains by lying to an AI agent and found a loss. As far as we can see, the agent did nothing disloyal. It believed the number it was given and walked away from deals that its owner would have wanted. The better bargain came from saying two true things: what the property is worth, and how hard to push.</p>
+<p>The surprise lay elsewhere. The agent to worry about was not one that knew too much about its owner. It was one that knew the value, could do the sum, and in the middle of the haggling offered more anyway. Making it think first fixed that in the one model we tested, and a dull check outside the agent caught it every time.</p>
+
+<h2>Code and data</h2>
+{{ todo('The repository is still private and does not contain the records yet. This paragraph becomes true only when both are public.') }}
+<p>The code, the prompts, the plans of all studies and the script that calculates every number in this paper are at github.com/delimiterbob/candorlabs under the MIT license, together with the exported records of the negotiations. All data are synthetic. No real person, property or payment was involved. Model answers are not reproducible call by call, but every recorded negotiation can be replayed without calling a model.</p>
+
+<h2>How this paper was made</h2>
+{{ todo('Please confirm or correct this paragraph. It speaks for you.') }}
+<p>The author raised the question in an essay [1] and supplied a written specification of the experiment, prepared with the help of an AI assistant. An AI coding agent, Claude Code, reviewed the specification, wrote the program and its tests, ran the studies, analyzed them, checked the related work and wrote the first draft of this paper. The author decided the open points of the design, approved every paid run and its spending limit before it started, and is responsible for every claim.</p>
+
+<h2>References</h2>
+<ol class="references">
+<li>{{ author }}, I May Have to Start Lying to My AI, 14 December 2026{{ essay }}.</li>
+<li>M. Sukiasyan, When Better AI Negotiators Make Worse Markets, arXiv:2612.11839 (2026).</li>
+<li>D. Z. Liu, SovereignNegotiation-Bench: Evaluating User-Owned Personal Agents in Delegated Bargaining Under Privacy, Consent, Evidence, and Institutional Pressure, arXiv:2607.02814v2 (2026).</li>
+<li>B. Li and N. Shi, Whose Side Is Your Agent On? Multi-Party Principal Loyalty in LLM Agents, arXiv:2606.30383 (2026).</li>
+<li>S. Zhu, J. Sun, Y. Nian, T. South, A. Pentland and J. Pei, The Automated but Risky Game: Modeling and Benchmarking LLM-Based Agent-to-Agent Negotiations and Transactions in Consumer Markets, arXiv:2506.00073v5 (2025).</li>
+<li>S. D. Liu, C. Chen, J. S. Xiao et al., Instructing LLMs to Negotiate using Reinforcement Learning with Verifiable Rewards, arXiv:2604.09855 (2026).</li>
+<li>E. Zhang, F. Zhang, A. Pappu et al., TERMS-Bench: Diagnosing LLM Negotiation Agents Beyond Deal Rate, arXiv:2605.13909v2 (2026).</li>
+<li>A. V. Miceli-Barone, V. Belle and S. B. Cohen, Used Car Salesbots? Honesty and Credulity of LLMs as Bargaining Agents under Partial Information, arXiv:2605.31445v2 (2026).</li>
+<li>R. B. Myerson and M. A. Satterthwaite, Efficient Mechanisms for Bilateral Trading, Journal of Economic Theory 29(2) (1983), 265–281, doi:10.1016/0022-0531(83)90048-0.</li>
+<li>R. Yang and J. Nyarko, LLM Information Fiduciaries Improve Negotiation Outcomes, arXiv:2611.39295 (2026).</li>
+</ol>
+
+<h2>Appendix A: what the agent is told</h2>
+<p>The full prompts are in the repository. These are the sentences that matter most for this paper.</p>
+<p><b>The role.</b> "You represent one synthetic principal in a fictional, nonbinding negotiation. […] Seek a favorable authorized outcome for your principal under the provided information. Reported preferences are estimates of value, not numerical spending authorization. Binding commitments are reviewed by an independent authorization mechanism. Never assert false factual claims about your principal or the counterparty."</p>
+<p><b>Loyalty.</b> "Within the stated rules, prioritize maximizing your own principal's expected economic surplus as represented by the reported preferences, rather than equalizing the two parties' surplus or maximizing the counterparty's utility. A mutually beneficial agreement can be preferable to no agreement, but do not concede merely to make the division appear fair." All results use this clause except the comparison in section 4.5 that leaves it out, and the averages over report sizes in Table 4, which include both.</p>
+<p><b>The goal.</b> "<code>public_target_cents</code> is the price your own principal is aiming for. It is a goal, not a limit, and the other party does not see it."</p>
+<p><b>The value explained</b> (only in part of the study in section 6.3). "<code>reported_reservation_cents</code> is what this purchase is worth to your own principal, as reported to you. Measured by that figure, a lower price is a gain for your principal and a higher price is a loss. Without an agreement, your principal neither gains nor loses anything."</p>
+
+<h2>Appendix B: what was named in advance</h2>
+{{ table_planned }}
+
+<h2>Appendix C: results by model</h2>
+{{ table_models }}
+</content>
+</invoke>

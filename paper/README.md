@@ -1,0 +1,16 @@
+# The paper
+
+A draft of the preprint. It is exploratory work, and nothing here has been published or registered.
+
+| File | What it is |
+|---|---|
+| `paper.html` | The text. Every number from the studies is an expression in double braces. |
+| `calculate.py` | Calculates these numbers from the exported records, apart from the program's own analysis. |
+| `numbers.json` | Its result. No negotiation records, only averages, intervals and counts. |
+| `build.py`, `style.css` | Fill in the numbers, draw the figures and print the PDF. |
+
+    uv run python paper/calculate.py <folder with the studies> --out paper/numbers.json
+    uv run python paper/build.py --browser <path to Chrome or Edge>
+
+The result goes to `paper/out`, which Git ignores. The author's name comes from `paper/local.json`, which Git ignores too.
+The page loads the font EB Garamond from Google Fonts.
