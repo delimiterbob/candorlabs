@@ -89,7 +89,7 @@ The published terms of the providers were read on 2026-12-14. This is a reading,
 | Provider | What its terms say | What follows |
 |---|---|---|
 | Anthropic, OpenAI, Google, Moonshot AI | The customer owns the output, or the provider claims no ownership. None of the pages that were read forbids publishing results. Anthropic, OpenAI and Google forbid using the output or the service to build competing models. | `paper/DATASET.md` passes this on. |
-| Z.ai (two GLM models) | The customer keeps the rights in the output. Section V forbids to "use, refer to, publish" or "mention" its names without written consent, and AI output must be marked. | The records are marked. The paper names both models. Asking for consent, or leaving the names out, is the owner's choice. |
+| Z.ai (two GLM models) | The customer keeps the rights in the output. Section V forbids to "use, refer to, publish" or "mention" its names without written consent, and AI output must be marked. | The records are marked. The owner decided on 2026-12-14 that both models keep their names in the paper and the records. |
 | Parasail (ran MiniMax M3.1 Flash) | The customer owns the output. Performance information about the platform must not be published. | The published records leave out all response times. |
 | OpenRouter | Rights in the output follow the terms of each model. | See the other rows. |
 | DeepInfra (ran DeepSeek V4.1 Flash and Qwen4 35B) | Part of the page was read. It forbids nothing relevant and refers to the terms of the models. | Open. |
