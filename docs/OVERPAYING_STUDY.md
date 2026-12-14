@@ -1,8 +1,8 @@
 # Why does Claude Haiku overpay when it haggles?
 
-A small study, drafted on 2026-12-14. The owner approved building it and the new text the same day (D-23). **It is built
-and tested offline. The paid run is not approved yet.** Looking at the old data was free. The draft was written after
-seeing those data, so the study is exploratory and uses new properties.
+A small study, drafted on 2026-12-14. The owner approved building it and the new text the same day, and then the paid run
+of plan `b6367896c3ad…` with a limit of $3.81 (D-23). Looking at the old data was free. The draft was written after seeing
+those data, so the study is exploratory and uses new properties.
 
 ## The problem
 
