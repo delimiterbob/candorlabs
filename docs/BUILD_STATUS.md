@@ -260,7 +260,7 @@ sample, not proof of absence.
 
 ## What comes next
 
-1. Let the owner decide on a small study of thinking and overpaying (suggested in `OVERPAYING_RESULTS.md`, not designed yet),
+1. Let the owner decide on the study of thinking and overpaying (D-25, drafted in `THINKING_STUDY.md`, about $1.65),
    the explanation of the value in the main study (D-24), the repetition of the two Gemini models (D-22, about $6.40) and the
    main study (D-13).
 2. Use the measured spread to settle D-13, freeze the preregistration, and only then plan the main study.

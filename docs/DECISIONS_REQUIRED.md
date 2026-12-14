@@ -12,6 +12,7 @@ specification, this page takes precedence (ADR-23).
 | D-13 | **Thresholds and size of the main study.** See the last section. | Values are provisional. The pilot is a rehearsal and supports no conclusion. |
 | D-22 | **Repeat the two Gemini models with a corrected reply format**, after a connection test that also makes every model accept, reject and walk away. About $6.40. This changes the format the models see, so it is a new version of the protocol. | Their results stay in the planned average, and the report shows the average without them. |
 | D-24 | **Explain the value in the rules of the main study?** The text of D-23 made GLM 5.3 Flash overpay far less often, and no model did clearly worse with it (`OVERPAYING_RESULTS.md`). It changes the approved rules, so later studies would not be directly comparable with the earlier ones. | The rules stay as approved, without the explanation. |
+| D-25 | **Build the study of thinking and overpaying** (`THINKING_STUDY.md`), and run a connection test of Claude Haiku 5.5 with thinking switched off (4 calls, at most 5 cents). The paid run of 960 negotiations, about $1.65 and at most about $3.30, is a separate decision after that. | It is a draft. Nothing is built and no call was made. |
 
 ## Approved and in place
 

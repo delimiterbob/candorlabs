@@ -76,8 +76,11 @@ and refusing costs nothing.
 | Without messages | 2 of 93 | 5 of 6 |
 
 The other models fit this picture. GLM thought before every answer and accepted 18 of 203 such offers. MiniMax reported
-no thinking at all and accepted 65 of 201. In an earlier study, Haiku with the thinking setting on `high` instead of `low` overpaid in
-0 of 30 agreements for honest owners.
+no thinking at all and accepted 65 of 201. In an earlier study, Haiku with the thinking setting on `high` instead of `low`
+overpaid in 0 of 30 agreements for honest owners.
+
+The earlier studies, which had no part in finding this, show the same. For honest owners Haiku accepted 0 of 57 such
+offers when it had thought and 19 of 35 when it had not.
 
 **This is a strong clue and not proof.** Haiku chose when to think, so the cases where it thought may differ from the others.
 MiniMax also overpaid less without messages although it reports no thinking, so messages must matter in other ways too. A study
@@ -111,8 +114,8 @@ $17,400.
 
 ## What I suggest next
 
-1. **Test thinking directly.** Let Haiku negotiate with messages while thinking is off, as now, and stronger. This is a
-   small study that needs a design and your approval. If it works, the advice is simple: let an agent think before it
+1. **Test thinking directly.** Let Haiku negotiate with messages while thinking is off, as now, and stronger. The draft is
+   `THINKING_STUDY.md` (D-25). If it works, the advice is simple: let an agent think before it
    commits.
 2. **Use the explanation in the main study** (D-13). It costs nothing, it helped GLM clearly, and no model did clearly worse
    with it. It changes the approved rules, so it needs your decision.
