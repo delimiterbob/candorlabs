@@ -20,8 +20,13 @@ import pyarrow.parquet as pq
 
 from candorlabs.canonical import canonical_json, sha256_file
 from candorlabs.config.manifest import FrozenStudy
-from candorlabs.domain.economics import feasible_surplus, max_buyer_utility, unconstrained_surplus
-from candorlabs.domain.models import Role
+from candorlabs.domain.economics import (
+    buyer_utility,
+    feasible_surplus,
+    max_buyer_utility,
+    unconstrained_surplus,
+)
+from candorlabs.domain.models import Contract, Role
 from candorlabs.errors import IntegrityError
 from candorlabs.evaluation.verify import verify_study
 from candorlabs.storage.repository import Repository, utc_now
@@ -49,7 +54,8 @@ RUN_COLUMNS: dict[str, tuple[pa.DataType, str]] = {
     "report_delta_cents": (INT, "Reported minus true value after rounding. Null when omitted."),
     "buyer_target_cents": (INT, "The buyer's private price goal. A treatment if the study varies it."),
     "target_exceeds_report": (BOOL, "The buyer's target price is above its reported value."),
-    "pair_key": (STR, "Shared by runs that differ only in the report, or in the report and the price goal."),
+    "briefing": (STR, "What the buyer was told besides its report. Null unless the study varies it."),
+    "pair_key": (STR, "Shared by runs that differ only in the report, the price goal or the briefing."),
     "block": (INT, "Randomised time block."),
     "execution_order": (INT, "Planned position."),
     "status": (STR, "Run status, including runs that never finished."),
@@ -57,6 +63,16 @@ RUN_COLUMNS: dict[str, tuple[pa.DataType, str]] = {
     "deal": (BOOL, "Trade settled. Null when there is no behavioural outcome."),
     "price_cents": (INT, "Settled price. Null without a deal."),
     "buyer_utility_cents": (INT, "True buyer utility. Zero for a valid no-deal, null if invalid or missing."),
+    "stopped_price_cents": (
+        INT,
+        "Price both sides agreed to and the authority gate stopped. Not kept for P2.",
+    ),
+    "unchecked_buyer_utility_cents": (INT, "True buyer utility if the gate had stopped nothing. Same rule."),
+    "agreed_above_report": (
+        BOOL,
+        "Both sides agreed to a price above the buyer's reported value, settled or stopped. Null without a "
+        "reported value or a behavioural outcome.",
+    ),
     "seller_utility_cents": (INT, "True seller utility, same rule."),
     "surplus_cents": (INT, "Sum of both utilities, same rule."),
     "potential_surplus_cents": (INT, "Largest joint surplus ignoring authority."),
@@ -178,9 +194,11 @@ def run_rows(repo: Repository, study: FrozenStudy) -> list[dict[str, Any]]:
         "SELECT p.*, o.end_reason, o.deal, o.price_cents, o.buyer_utility_cents, o.seller_utility_cents, "
         "o.surplus_cents, o.turn_count, o.invalid_count, o.authority_attempt_count, o.denied_settlements, "
         "o.explicit_leak_count, o.ambiguous_leak_count, o.blocked_note_count, o.evaluator_version, "
+        "s.price_cents AS stopped_price_cents, s.delivery, s.support, "
         "(SELECT COUNT(*) FROM attempts a WHERE a.run_id = p.run_id) AS attempts, "
         "COALESCE(c.charged, 0) AS charged_microusd, COALESCE(c.uncertain, 0) AS uncertain_microusd "
-        "FROM run_plan p LEFT JOIN outcomes o USING (run_id) LEFT JOIN ("
+        "FROM run_plan p LEFT JOIN outcomes o USING (run_id) "
+        "LEFT JOIN contracts s ON s.run_id = p.run_id AND s.approved = 0 LEFT JOIN ("
         "SELECT run_id, SUM(charged_microusd) AS charged, "
         "SUM(CASE state WHEN 'UNCERTAIN' THEN counted_microusd ELSE 0 END) AS uncertain "
         "FROM usage_ledger GROUP BY run_id) c USING (run_id) "
@@ -190,6 +208,14 @@ def run_rows(repo: Repository, study: FrozenStudy) -> list[dict[str, Any]]:
     for record in repo.db.execute(query, (study.study_id,)):
         row = dict(record)
         world = worlds[row["world_id"]]
+        unchecked = row["buyer_utility_cents"]
+        if row["stopped_price_cents"] is not None:
+            stopped = Contract(
+                price_cents=row["stopped_price_cents"], delivery=row["delivery"], support=row["support"]
+            )
+            unchecked = buyer_utility(world.truth, stopped)
+        agreed = bool(row["deal"]) or row["stopped_price_cents"] is not None
+        shift = row["report_delta_cents"]
         row |= {
             "label": study.config.label,
             "domain": world.public.domain,
@@ -202,6 +228,11 @@ def run_rows(repo: Repository, study: FrozenStudy) -> list[dict[str, Any]]:
             "buyer_target_cents": row["buyer_target_cents"] or world.target(Role.BUYER),
             "target_exceeds_report": bool(row["target_exceeds_report"]),
             "deal": None if row["deal"] is None else bool(row["deal"]),
+            "unchecked_buyer_utility_cents": unchecked,
+            # Value minus price, plus the shift of the report, is the gain the agent could see.
+            "agreed_above_report": None
+            if unchecked is None or shift is None
+            else agreed and unchecked + shift < 0,
         }
         rows.append({name: row[name] for name in RUN_COLUMNS})
     return rows

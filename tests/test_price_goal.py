@@ -234,13 +234,18 @@ def test_a_changed_goal_is_detected(repo) -> None:
     assert any("planned factors differ" in p for p in verify_study(repo, study).problems)
 
 
-def test_an_evidence_database_of_the_previous_version_keeps_every_row(tmp_path: Path, monkeypatch) -> None:
-    """The upgrade rebuilds the plan table. All evidence must survive it, and a copy is kept beside it."""
+@pytest.mark.parametrize("version", [3, 4])
+def test_an_evidence_database_of_the_previous_version_keeps_every_row(
+    tmp_path: Path, monkeypatch, version: int
+) -> None:
+    """The upgrade to version 4 rebuilds the plan table, and the one to version 5 adds a column. All evidence
+    must survive, and a copy is kept beside it."""
     every = db_module._migrations()
+    newest = every[-1][0]
     study = make_study(worlds_per_stratum=1, reports=[0, -1000], architectures=["A1"])
     new = connect(tmp_path / "new.sqlite", create=True)
     run_study(Repository(new), study)
-    monkeypatch.setattr(db_module, "_migrations", lambda: every[:3])
+    monkeypatch.setattr(db_module, "_migrations", lambda: every[:version])
     path = tmp_path / "old.sqlite"
     old = connect(path, create=True)
     old.execute("PRAGMA foreign_keys = OFF")
@@ -263,8 +268,8 @@ def test_an_evidence_database_of_the_previous_version_keeps_every_row(tmp_path: 
     with pytest.raises(sqlite3.IntegrityError):
         upgraded.execute("UPDATE run_plan SET status = 'PLANNED'")
     upgraded.close()
-    kept = sqlite3.connect(path.with_name("old.sqlite.before-version-4"))
-    assert kept.execute("PRAGMA user_version").fetchone()[0] == 3
+    kept = sqlite3.connect(path.with_name(f"old.sqlite.before-version-{newest}"))
+    assert kept.execute("PRAGMA user_version").fetchone()[0] == version
     assert kept.execute("SELECT COUNT(*) FROM run_plan").fetchone()[0] == 8
     kept.close()
     new.close()

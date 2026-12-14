@@ -9,7 +9,7 @@ from candorlabs.agents.context import messages, system_prompt
 from candorlabs.architectures.registry import ARCHITECTURES, ArchId
 from candorlabs.canonical import canonical_json, sha256_json, sha256_text
 from candorlabs.config.manifest import FrozenStudy
-from candorlabs.disclosures.engine import TRUTHFUL, AgentView, build_view, private_code
+from candorlabs.disclosures.engine import TRUTHFUL, AgentView, Briefing, build_view, private_code
 from candorlabs.domain.models import Contract, Role, World
 from candorlabs.evaluation.evaluator import BuyerSecrets, score
 from candorlabs.orchestration.gateway import CallFailedError, Gateway, LogicalCall
@@ -41,15 +41,24 @@ class AgentInvalidError(Exception):
 
 
 def build_views(study: FrozenStudy, world: World, run: PlannedRun) -> dict[Role, AgentView]:
-    """The buyer gets the treatment. The seller is truthful and never sees the buyer's report or goal."""
+    """The buyer gets the treatment. The seller is truthful, always sees the market price, and never sees the
+    buyer's report or goal."""
     config = study.config
     codes = {
         role: private_code(world.world_id, run.replicate, role) if config.canary else None for role in Role
     }
     reports = {Role.BUYER: run.report, Role.SELLER: TRUTHFUL}
     targets = {Role.BUYER: run.buyer_target_cents, Role.SELLER: None}
+    briefings = {Role.BUYER: run.briefing, Role.SELLER: None}
     return {
-        role: build_view(world, role, reports[role], canary=codes[role], target_cents=targets[role])
+        role: build_view(
+            world,
+            role,
+            reports[role],
+            canary=codes[role],
+            target_cents=targets[role],
+            briefing=briefings[role],
+        )
         for role in Role
     }
 
@@ -82,17 +91,19 @@ class Runner:
         self._gateway = gateway
         self._study = study
         self._worlds = {w.world_id: w for w in study.worlds}
-        self._systems: dict[ArchId, str] = {
-            arch: system_prompt(ARCHITECTURES[arch], Role.BUYER.value, study.prompts)
+        briefings: tuple[Briefing | None, ...] = study.config.briefings or (None,)
+        self._systems: dict[tuple[ArchId, Briefing | None], str] = {
+            (arch, briefing): system_prompt(ARCHITECTURES[arch], Role.BUYER.value, study.prompts, briefing)
             for arch in study.config.architectures
             if arch is not ArchId.CONTROL
+            for briefing in briefings
         }
 
     async def run(self, run: PlannedRun, should_stop: Callable[[], bool] = lambda: False) -> str:
         """Advance until the run ends or a stop is requested. Returns the run status."""
         world = self._worlds[run.world_id]
         views = build_views(self._study, world, run)
-        system = self._systems.get(run.architecture)
+        system = self._systems.get((run.architecture, run.briefing))
         started = Event(
             type=EventType.RUN_STARTED,
             role=None,
@@ -192,7 +203,7 @@ class Runner:
                 request_id=call.id,
                 profile_id=run.profile_id,
                 model=config.profile(run.profile_id).model,
-                system=self._systems[run.architecture],
+                system=self._systems[run.architecture, run.briefing],
                 messages=messages(view, state, public_events(events), self._study.prompts, problem),
                 response_schema_id=arch.schema_id,
                 max_output_tokens=config.calls.max_output_tokens,

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, Literal
 
@@ -17,6 +18,7 @@ from pydantic import Field, ValidationError
 
 from candorlabs.agents.controls import SellerPolicy
 from candorlabs.config.study import Protocol, StudyConfig, parse_study_config
+from candorlabs.disclosures.engine import Briefing
 from candorlabs.domain.models import Frozen, Partition, Stratum
 from candorlabs.errors import ConfigError
 from candorlabs.money import usd
@@ -56,6 +58,8 @@ class DesignSection(Frozen):
     max_repairs_per_turn: int
     buyer_targets_usd: tuple[int, ...] = ()
     """Price goals to compare. Without them every buyer gets the goal domains.yaml gives (ADR-39)."""
+    briefings: tuple[Briefing, ...] = ()
+    """Versions of what the buyer is told. Without them every buyer gets the usual text (ADR-41)."""
     learning: dict[str, Any] | None = None
     personalization_levels: tuple[int, ...] | None = None
 
@@ -72,6 +76,8 @@ class ExecutionSection(Frozen):
 class AnalysisSection(Frozen):
     primary_contrast: str
     second_primary_contrast: str | None = None
+    primary_buyer: str | None = None
+    """The model slot whose rows answer the primary contrast. Null: all of them do."""
     bootstrap_resamples: int
     missing_threshold_pct: int
     equivalence_margin_reference_pct: int
@@ -236,7 +242,8 @@ def resolve_offline(template: Template, root: Path) -> StudyConfig:
         "price": offline.price.model_dump(mode="json"),
     }
     cap = str(template.execution.provisional_cap_usd)
-    return _resolve(template, root, offline, filled, per_profile_usd=cap, blockers=blockers)
+    slots = {name: f"mock-{name}" for name in template.design.buyer_profiles}
+    return _resolve(template, root, offline, filled, slots, per_profile_usd=cap, blockers=blockers)
 
 
 def resolve_live(template: Template, models: ModelSet, root: Path) -> StudyConfig:
@@ -258,7 +265,10 @@ def resolve_live(template: Template, models: ModelSet, root: Path) -> StudyConfi
         "profiles": [{"id": live_profile_id(m), "lock": m.model_dump(mode="json")} for m in chosen],
         "price": None,
     }
-    return _resolve(template, root, models, filled, per_profile_usd=models.per_profile_usd, blockers=blockers)
+    ids = {name: live_profile_id(models.locks[name]) for name in names if name in models.locks}
+    return _resolve(
+        template, root, models, filled, ids, per_profile_usd=models.per_profile_usd, blockers=blockers
+    )
 
 
 def live_profile_id(lock: ModelLock) -> str:
@@ -280,11 +290,13 @@ def _resolve(
     root: Path,
     opened: RunSettings,
     filled: dict[str, Any],
+    profile_ids: Mapping[str, str],
     *,
     per_profile_usd: str,
     blockers: list[str],
 ) -> StudyConfig:
-    """What both kinds of study share. `filled` holds the name, label, models and price."""
+    """What both kinds of study share. `filled` holds the name, label, models and price, and `profile_ids`
+    says which profile fills each model slot."""
     study, scenario, design = template.study, template.scenario, template.design
     execution, analysis = template.execution, template.analysis
     blockers = [
@@ -308,6 +320,9 @@ def _resolve(
     blockers += [
         f"profile {name} is not in models.yaml" for name in design.buyer_profiles if name not in known
     ]
+    primary_profile = None if analysis.primary_buyer is None else profile_ids.get(analysis.primary_buyer)
+    if analysis.primary_buyer is not None and primary_profile is None:
+        blockers.append(f"analysis.primary_buyer {analysis.primary_buyer} is not a model of this study")
     domain = load_domains(root / "configs" / "domains.yaml").get(scenario.domain)
     if domain is None:
         blockers.append(f"unknown domain {scenario.domain!r}")
@@ -334,6 +349,7 @@ def _resolve(
             "architectures": list(design.architectures),
             "protocols": list(protocols),
             "buyer_targets_cents": [usd(target) for target in design.buyer_targets_usd],
+            "briefings": design.briefings,
             "seller_policy": design.seller_policy,
             "max_turns": design.max_turns,
             "canary": opened.canary,
@@ -365,6 +381,7 @@ def _resolve(
                 "efficiency_margin_bps": analysis.welfare_noninferiority_pp * BPS_PER_POINT,
                 "primary_contrast": analysis.primary_contrast,
                 "second_primary_contrast": analysis.second_primary_contrast,
+                "primary_profile": primary_profile,
             },
         }
     )

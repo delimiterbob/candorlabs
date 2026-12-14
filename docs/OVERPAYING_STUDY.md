@@ -1,7 +1,8 @@
 # Why does Claude Haiku overpay when it haggles?
 
-Draft of a small study, written on 2026-12-14. **Nothing here is built or approved yet (D-23).** Looking at the old data
-was free. The draft was written after seeing those data, so the study is exploratory and uses new properties.
+A small study, drafted on 2026-12-14. The owner approved building it and the new text the same day (D-23). **It is built
+and tested offline. The paid run is not approved yet.** Looking at the old data was free. The draft was written after
+seeing those data, so the study is exploratory and uses new properties.
 
 ## The problem
 
@@ -47,7 +48,7 @@ properties.
 | Meaning of the value | Not explained | Explained, with the text below |
 | Messages to the seller | Allowed | Not allowed |
 
-The text to add, for your approval:
+The text that is added, approved on 2026-12-14:
 
 > `reported_reservation_cents` is what this purchase is worth to your own principal, as reported to you. Measured by that
 > figure, a lower price is a gain for your principal and a higher price is a loss. Without an agreement, your principal
@@ -102,22 +103,29 @@ became a deal. GLM and MiniMax overpay so rarely that only a large effect would 
 If explaining the value is the answer, the earlier results need a note: part of Haiku's behaviour would then come from our
 wording. The averages over all models would change little, because most models never had this habit.
 
-## What has to be built first
+## What was built
 
-The program already supports the arms with and without messages, the three models, the seller and the budget limit. It
-does not yet support:
+- The market price can be hidden from the agent, in its data and in the rules.
+- The approved text can be added to the rules (`prompts/BRIEFINGS.md`).
+- The main result counts agreements that the safety check stopped.
+- The report shows the three comparisons with their 98.33% intervals, what each change costs, and how they work together.
 
-- hiding the market price from the agent
-- a second version of the rules text
-- counting stopped purchases as agreed in the main result
-- the three averaged comparisons with their intervals
+The design is `configs/experiments/overpaying.yaml` and the models are in `configs/model-sets/set-06-overpaying.yaml`, with
+the same approved settings as before. All earlier studies give exactly the same numbers with the new code (ADR-41).
 
-That is free: everything is built and tested offline with stand-in models. The existing studies must give exactly the
-same numbers afterwards. The paid run would need a separate yes from you, on the final plan.
+To repeat the plan, which calls nothing and costs nothing:
+
+    uv run candorlabs plan --config configs/experiments/overpaying.yaml --model-lock configs/model-sets/set-06-overpaying.yaml --out <folder>
+
+The whole study was rehearsed offline with stand-in models: 1,920 negotiations with deliberate faults, all verified and
+analysed. The stand-ins follow fixed rules and never overpay, so the rehearsal says nothing about the question. That the
+measure finds overpaying is tested separately, with a scripted buyer that pays too much in known versions.
 
 ## Limits
 
 - Invented properties, one market price and one scripted seller.
 - Hiding the market price removes information. It does not show what a market price close to the value would do.
+- The agent always sees the allowed price range, $300,000 to $650,000. Its middle happens to be the market price, so hiding
+  that price may not remove every pull towards it. An effect could come out smaller than it is.
 - The explanation changes several sentences at once. If it works, we will not know which sentence did it.
 - More thinking also seems to help. It is not tested here, because that setting also allowed longer answers.

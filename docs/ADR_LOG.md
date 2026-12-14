@@ -380,3 +380,25 @@ the negotiation engine would have meant empty fields and special cases in the co
 - The progress display shows no answers, so nobody can stop a run because of what it seems to find.
 - The wording is versioned apart from the supplied prompts. It quotes the approved loyalty clause and, for the
   condition `estimate`, the sentences every study used. The owner approved the other sentences later (D-20).
+
+## ADR-41 What the buyer is told, as a treatment
+
+`OVERPAYING_STUDY.md` switches three things on and off. Messages already existed (A1 and A2). The other two, the market
+price and the meaning of the value, are one new factor with four versions: `briefings`.
+
+- A hidden market price leaves the buyer's data and the one sentence that explains it leaves the rules. The seller still
+  sees the price. The approved explanation is added where the rules explain the price goal. All other words stay the same.
+- Both texts are in `prompts/BRIEFINGS.md`, apart from the rules every other study uses. The code holds the hash of the
+  approved file. Only a study with `briefings` loads it, so the prompts and their hashes in other studies do not change.
+- Only the complete design can be planned: all four versions, A1 and A2, honest reports and one price goal. Nothing else
+  was tested, so everything else is refused.
+- Like the price goal, the version is part of the cell and the run ID only in a study that varies it.
+- **Overpaying** now has one definition for all studies: both sides agreed to a price above the value the agent was told,
+  whether the deal settled or the authority gate stopped it. The export gained the stopped price, the buyer's gain without
+  the gate, and this yes or no. `verify` checks every stopped agreement against the offer that was accepted.
+- Each comparison uses all eight cells of a world, so a world with a technical failure in one of them drops out of it.
+  The bounds for missing runs are shown beside it. The three named comparisons share one error rate: 98.33% intervals.
+
+The database gains one column (version 5). Checked on 2026-12-14: the plans of all earlier study files, for every model
+set, and the analysis of all 21 stored exports are the same with the old and the new code. A copy of the latest evidence
+database was upgraded and verified, and its old columns came out unchanged.

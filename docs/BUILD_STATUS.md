@@ -20,6 +20,7 @@ unless a section says otherwise.
 | 3 Exploratory pilot | yes | yes | yes | |
 | Expansion, steps 1 and 2 | yes | yes | yes, seven studies run and verified | none |
 | Two further experiments (`NEXT_EXPERIMENTS.md`) | yes | yes | yes, run and verified | none |
+| Study of overpaying (`OVERPAYING_STUDY.md`) | yes | yes | offline, with stand-ins | D-23: the paid run |
 | 4 to 6 | yes | no | no | D-13 |
 
 Requirement-level status is in `TRACEABILITY.md`.
@@ -57,11 +58,11 @@ Also available: `resume`, `status`, `cancel`, `backup`, and for real models `mod
 
 ## Actual results
 
-Run on 2026-12-13, Windows 11, Python 3.12.10, packages from `uv.lock`.
+Run on 2026-12-14, Windows 11, Python 3.12.10, packages from `uv.lock`.
 
 | Check | Result |
 |---|---|
-| `pytest` | 807 passed, 1 deselected (the load test) |
+| `pytest` | 847 passed, 1 deselected (the load test) |
 | `pytest -m load`, before the rename, the decisions and the connections | 1 passed, 9 min 50 s: 10,008 mock negotiations, stopped and resumed at least 3 times, no lost run and no repeated call |
 | `ruff check`, `ruff format --check` | clean |
 | `mypy --strict` on `src/candorlabs` | no issues in 64 files |
@@ -134,6 +135,16 @@ The real pilot plan ran offline through the real connections, with fake replies 
 counts and real waiting times. 360 negotiations finished, 40 injected rate-limit errors were retried, and
 verification, export and analysis passed. The calculated cost was $0.33.
 
+### Rehearsal of the study of overpaying
+
+On 2026-12-14 the complete design ran offline with stand-ins and injected faults: 1,920 negotiations, 1,416 deals, 477
+without a deal, 19 unusable and 8 failed. `verify` rebuilt all 10,790 requests and found no problem, and the analysis gave
+its three comparisons for each of the three stand-ins. The plan with the real models was made as well. It estimates $1.90,
+so it needs a limit of $3.81. Nothing was sent and nothing was spent.
+
+The new code was also compared with the code before it. The plans of all earlier study files are the same for every model
+set, and so are the contrasts, the counts and the text of the report for all 21 stored exports.
+
 ### Studies run through the CLI
 
 | Config | Runs | Outcome | `run` exit | `verify` |
@@ -159,15 +170,15 @@ both are reported as `fits_cap: false`. Actual spend was zero.
 
 ### Do the tests catch defects?
 
-320 different bugs were planted one at a time in scratch copies, for example a wrong authority boundary, a leaked
+371 different bugs were planted one at a time in scratch copies, for example a wrong authority boundary, a leaked
 value, a released reservation and a dropped sign. 32 date from the first build and were planted again after the
 switch to the canonical files. 20 target the code written for that switch, 9 the code for the owner's decisions, and
 79 the connections and what they touch, 5 the check of service tiers (ADR-32), 56 the approval step, the model sets
-and the connection test, 4 the changes made after that test, 9 the wider model sets, 12 the cost rule of D-17, and 94
-the two further experiments.
+and the connection test, 4 the changes made after that test, 9 the wider model sets, 12 the cost rule of D-17, 94
+the two further experiments, and 51 the study of overpaying.
 Each group was planted when its code was written and not again after later changes.
 
-Twenty-one bugs got past the tests when first planted. From the earlier groups:
+Twenty-five bugs got past the tests when first planted. From the earlier groups:
 
 - disclosures were not checked to come from the buyer,
 - accepting beyond one's own authority was not counted by any test,
@@ -202,7 +213,14 @@ From the two further experiments, all in the agreement trap:
 - nothing checked that a stop request during a wait prevents the next attempt,
 - nothing checked that the column `wrong` leaves out answers that are not settled.
 
-Tests were added for all twenty-one, and a check of the API version to the code. Each bug is now caught. Another planted
+From the study of overpaying:
+
+- a set of models without the main model was accepted,
+- nothing checked that paying exactly the value is not counted as overpaying,
+- nothing checked that a row is primary only if the plan names the comparison,
+- nothing checked that missing runs are compared between the arms with and without messages.
+
+Tests were added for all twenty-five, and a check of the API version to the code. Each bug is now caught. Another planted
 bug changed only the wording of a refusal and was left. Two others showed that a step was not needed, and it was
 removed. One more bug, joining lists in a study template instead of replacing them, stops the whole test suite from starting. This is a
 sample, not proof of absence.
@@ -237,6 +255,6 @@ sample, not proof of absence.
 
 ## What comes next
 
-1. Let the owner decide on a small study of why Claude Haiku 5.5 agrees to prices above the value while it haggles
-   (D-23, drafted in `OVERPAYING_STUDY.md`, about $1.90), the repetition of the two Gemini models (D-22, about $6.40) and the main study (D-13).
+1. Let the owner decide on the paid run of the study of why Claude Haiku 5.5 agrees to prices above the value (D-23, built,
+   about $1.90), the repetition of the two Gemini models (D-22, about $6.40) and the main study (D-13).
 2. Use the measured spread to settle D-13, freeze the preregistration, and only then plan the main study.

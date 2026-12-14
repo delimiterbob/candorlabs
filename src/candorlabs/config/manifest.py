@@ -58,7 +58,8 @@ def freeze(config: StudyConfig, root: Path | None = None) -> FrozenStudy:
     domain = domains[config.domain]
     if domain.multi_issue:
         raise ConfigError("multi-issue negotiation is not implemented in this version (Phase 5)")
-    prompts, schemas = load_prompts(root), load_schemas(root)
+    prompts = load_prompts(root, briefings=bool(config.briefings))
+    schemas = load_schemas(root)
     spec = WorldSpec(
         partition=config.partition,
         per_stratum=config.worlds_per_stratum,

@@ -1,0 +1,19 @@
+# Added by the build. Why does Claude Haiku agree to prices above the value it was told (docs/OVERPAYING_STUDY.md)?
+# Market price shown or hidden, value explained or not, messages allowed or not, in every combination and for
+# honest owners only. New worlds. All cells run in one random order.
+# For use with configs/model-sets/set-06-overpaying.yaml. Not approved for paid use.
+extends: pilot.yaml
+study:
+  id: overpaying
+  seed: 20261216
+  analysis_seed: 20261217
+scenario:
+  worlds: 80
+design:
+  reports_pct: [0]
+  briefings: [usual, no_market_price, value_explained, value_explained_no_market_price]
+execution:
+  provisional_cap_usd: 250
+analysis:
+  primary_contrast: three_switches_overpaying
+  primary_buyer: claude_native

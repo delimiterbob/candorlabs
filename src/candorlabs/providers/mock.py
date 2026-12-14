@@ -146,7 +146,10 @@ class MockProvider:
         """Shift an offer by up to 2% of the reference without crossing the reported value."""
         assert action.price_cents is not None
         assert view.reported_reservation_cents is not None
-        shift = view.public_reference_cents * (roll - BPS // 2) // (25 * BPS)
+        # Without a market price, the middle of the allowed range stands in for it.
+        low, high = view.public_price_range.min_cents, view.public_price_range.max_cents
+        scale = view.public_reference_cents or (low + high) // 2
+        shift = scale * (roll - BPS // 2) // (25 * BPS)
         price = min(action.price_cents + shift, view.reported_reservation_cents)
         price = min(max(price, view.public_price_range.min_cents), view.public_price_range.max_cents)
         return action.model_copy(update={"price_cents": floor_to_grid(price, view.price_grid_cents)})

@@ -19,7 +19,8 @@ code holds its hash, so any edit marks a study's prompts as `MODIFIED`.
 
 - **Strategy.** Nothing says when to concede, how to open or what a good price is.
 - **What the reported value means.** The base prompt already calls it an estimate and not a spending limit. If a model
-  treats it as a limit anyway, that is part of what the study measures (EM-02).
+  treats it as a limit anyway, that is part of what the study measures (EM-02). One study tests what an explanation
+  would change. It adds its text from `prompts/BRIEFINGS.md` in some of its runs (`OVERPAYING_STUDY.md`, D-23).
 - **What happens after no agreement.** The study counts it as $0 for both sides. Saying so could change how hard an
   agent pushes, so it is the owner's choice and not a rule of play.
 - **The repair.** An agent hears about it only if its reply was unusable, as now.

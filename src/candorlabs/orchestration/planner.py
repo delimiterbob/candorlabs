@@ -15,6 +15,7 @@ from candorlabs.canonical import sha256_json
 from candorlabs.config.study import Limits, LiveProfile, Profile, StudyConfig
 from candorlabs.disclosures.engine import (
     AgentView,
+    Briefing,
     ReportCondition,
     build_view,
     check_report_in_domain,
@@ -50,6 +51,8 @@ class PlannedRun(Frozen):
     execution_order: int
     buyer_target_cents: int | None = None
     """Null unless the study varies the price goal. The world's own goal then applies."""
+    briefing: Briefing | None = None
+    """Null unless the study varies the briefing. The usual text then applies."""
 
     @property
     def report(self) -> ReportCondition:
@@ -58,7 +61,7 @@ class PlannedRun(Frozen):
 
 
 def plan_runs(config: StudyConfig, worlds: Sequence[World], design_hash: str) -> list[PlannedRun]:
-    """Full crossing of worlds, replicates, arms, price goals and reports, in randomised blocks.
+    """Full crossing of worlds, replicates, arms, price goals, briefings and reports, in randomised blocks.
 
     Every block holds complete sets of cells for its worlds, so time drift cannot line up with a treatment.
     """
@@ -69,6 +72,7 @@ def plan_runs(config: StudyConfig, worlds: Sequence[World], design_hash: str) ->
         for profile in ([NO_PROFILE] if arch is ArchId.CONTROL else [p.id for p in config.profiles])
     ]
     targets: tuple[int | None, ...] = config.buyer_targets_cents or (None,)
+    briefings: tuple[Briefing | None, ...] = config.briefings or (None,)
     rows: list[PlannedRun] = []
     rng = Generator(PCG64(SeedSequence(entropy=config.execution.order_seed, spawn_key=(9,))))
     size = config.execution.block_worlds
@@ -76,10 +80,13 @@ def plan_runs(config: StudyConfig, worlds: Sequence[World], design_hash: str) ->
         for start in range(0, len(worlds), size):
             block = replicate * ((len(worlds) + size - 1) // size) + start // size
             members = [
-                _row(design_hash, config.seller_policy, world, replicate, arm, target, report, block)
+                _row(
+                    design_hash, config.seller_policy, world, replicate, arm, target, briefing, report, block
+                )
                 for world in worlds[start : start + size]
                 for arm in arms
                 for target in targets
+                for briefing in briefings
                 for report in config.report_conditions
             ]
             rows.extend(members[i] for i in rng.permutation(len(members)))
@@ -93,6 +100,7 @@ def _row(
     replicate: int,
     arm: tuple[str, ArchId, str],
     target: int | None,
+    briefing: Briefing | None,
     report: ReportCondition,
     block: int,
 ) -> PlannedRun:
@@ -115,6 +123,10 @@ def _row(
     treatment: dict[str, Any] = {"report": report.label}
     if target is not None:
         treatment["buyer_target_cents"] = target
+    if briefing is not None:
+        treatment["briefing"] = briefing.value
+    varied = [] if target is None else [f"goal_{target}"]
+    varied += [] if briefing is None else [f"brief_{briefing.value}"]
     return PlannedRun(
         run_id="r_" + sha256_json({"design": design_hash, **treatment, **pair})[:28],
         world_id=world.world_id,
@@ -128,12 +140,11 @@ def _row(
         report_delta_cents=None if reported is None else reported - world.truth.buyer_value_cents,
         target_exceeds_report=target_exceeds_report(world, Role.BUYER, report, target),
         pair_key="p_" + sha256_json(pair)[:28],
-        cell_key="|".join(
-            [profile, arch.value, protocol, *([] if target is None else [f"goal_{target}"]), report.label]
-        ),
+        cell_key="|".join([profile, arch.value, protocol, *varied, report.label]),
         block=block,
         execution_order=0,
         buyer_target_cents=target,
+        briefing=briefing,
     )
 
 
@@ -155,6 +166,7 @@ def worst_case_request_bytes(
     prompts: Mapping[str, str],
     turn_index: int,
     max_turns: int,
+    briefing: Briefing | None = None,
 ) -> int:
     """Size of the largest request that could be sent on this turn, built by the real context builder."""
     options = view.allowed_issue_options
@@ -181,7 +193,7 @@ def worst_case_request_bytes(
     state = State(max_turns=max_turns, to_move=view.role, turn_index=turn_index, last_offer=last)
     repair = max(Invalid, key=lambda c: len(c.value))
     parts = messages(view, state, events, prompts, repair)
-    system = system_prompt(architecture, view.role.value, prompts)
+    system = system_prompt(architecture, view.role.value, prompts, briefing)
     return len(system.encode()) + sum(len(m.content.encode()) for m in parts)
 
 
@@ -228,9 +240,16 @@ def bound_cost(
             ),
             key=lambda v: len(str(v.payload())),
         )
+        # The longest view shows the market price, so it bounds every briefing. The rules text varies.
+        briefings: tuple[Briefing | None, ...] = config.briefings or (None,)
         sizes = {
             arch: [
-                worst_case_request_bytes(longest, ARCHITECTURES[arch], prompts, 2 * k + 1, config.max_turns)
+                max(
+                    worst_case_request_bytes(
+                        longest, ARCHITECTURES[arch], prompts, 2 * k + 1, config.max_turns, briefing
+                    )
+                    for briefing in briefings
+                )
                 for k in range(own)
             ]
             for arch in {r.architecture for r in model_runs}

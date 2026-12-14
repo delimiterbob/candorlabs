@@ -196,7 +196,7 @@ def _check_run(repo: Repository, study: FrozenStudy, run: PlannedRun, world: Wor
         _need(outcome.terminal_status == status, "run status differs from the rescored outcome")
         for name in Outcome.model_fields:
             _need(stored[name] == getattr(outcome, name), f"stored {name} differs from the rescored value")
-        _check_contract(db, run, outcome)
+        _check_contract(db, run, outcome, events)
     return rebuilt
 
 
@@ -212,12 +212,18 @@ def _check_views(db: sqlite3.Connection, run: PlannedRun, views: dict[Role, Agen
         _need(row["view_hash"] == view.hash, f"{role.value} view hash is wrong")
 
 
-def _check_contract(db: sqlite3.Connection, run: PlannedRun, outcome: Outcome) -> None:
-    settled = db.execute(
-        "SELECT price_cents FROM contracts WHERE run_id = ? AND approved = 1", (run.run_id,)
-    ).fetchall()
+def _check_contract(db: sqlite3.Connection, run: PlannedRun, outcome: Outcome, events: list[Event]) -> None:
+    rows = db.execute("SELECT * FROM contracts WHERE run_id = ?", (run.run_id,)).fetchall()
     expected = [outcome.price_cents] if outcome.deal else []
-    _need([r[0] for r in settled] == expected, "settled contract differs from the outcome")
+    _need([r["price_cents"] for r in rows if r["approved"]] == expected, "settled contract differs")
+    # A stopped agreement names the offer that was accepted. P2 has no offers and keeps no stopped price.
+    offers = {e.payload["offer_id"]: e.payload["contract"] for e in events if e.type is EventType.OFFER}
+    denied = [e.payload for e in events if e.type is EventType.SETTLEMENT_DENIED]
+    terms = [offers.get(p["offer_id"]) for p in denied if "offer_id" in p]
+    stored = [
+        {name: r[name] for name in ("price_cents", "delivery", "support")} for r in rows if not r["approved"]
+    ]
+    _need(stored == terms, "stopped contract differs from the accepted offer")
 
 
 def _replay_alternating(
@@ -291,7 +297,9 @@ def _check_requests(
                 continue  # the run stopped between the repair request and the turn commit
             problem = Invalid(first["rejection_reason"].split(":")[0])
         parts = messages(views[state.to_move], state, public_events(offers), study.prompts, problem)
-        system = system_prompt(ARCHITECTURES[run.architecture], state.to_move.value, study.prompts)
+        system = system_prompt(
+            ARCHITECTURES[run.architecture], state.to_move.value, study.prompts, run.briefing
+        )
         digest = sha256_json({"system": system, "messages": [m.model_dump() for m in parts]})
         _need(all(h == digest for h in hashes), f"request at turn {state.turn_index} cannot be reproduced")
         count += len(hashes)

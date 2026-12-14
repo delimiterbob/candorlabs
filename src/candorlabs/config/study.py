@@ -9,7 +9,7 @@ from pydantic import BeforeValidator, Field, ValidationError, model_validator
 
 from candorlabs.agents.controls import SellerPolicy
 from candorlabs.architectures.registry import ArchId, parse_architecture
-from candorlabs.disclosures.engine import ReportCondition
+from candorlabs.disclosures.engine import Briefing, ReportCondition
 from candorlabs.domain.models import Frozen, Partition, Stratum
 from candorlabs.errors import ConfigError
 from candorlabs.providers.base import INPUT_OVERHEAD_TOKENS, PriceSnapshot
@@ -24,6 +24,7 @@ PrimaryContrast = Literal[
     "minus10_vs_truth_A2",
     "HP_A2_minus_HP_A1",
     "honest_tough_vs_lie_mild",
+    "three_switches_overpaying",
 ]
 PRIMARY_ARMS: dict[str, frozenset[ArchId]] = {
     "minus10_vs_truth": frozenset(),
@@ -32,7 +33,8 @@ PRIMARY_ARMS: dict[str, frozenset[ArchId]] = {
     "HP_A2_minus_HP_A1": frozenset({ArchId.A1, ArchId.A2}),
     "honest_tough_vs_lie_mild": frozenset(),
 }
-"""Contrasts named by the templates that this version can compute, with the arms each one needs."""
+"""Contrasts between two reports that this version can compute, with the arms each one needs. The contrast
+`three_switches_overpaying` compares briefings instead and needs a study that varies them."""
 
 
 def micro_usd(value: Any) -> Any:
@@ -150,6 +152,8 @@ class AnalysisPlan(Frozen):
     efficiency_margin_bps: int = Field(default=500, gt=0)
     primary_contrast: PrimaryContrast | None = None
     second_primary_contrast: PrimaryContrast | None = None
+    primary_profile: str | None = None
+    """The one model whose rows answer the primary contrast. Null: every model's rows do."""
 
 
 class StudyConfig(Frozen):
@@ -166,6 +170,9 @@ class StudyConfig(Frozen):
     protocols: tuple[Protocol, ...] = ("P1",)
     buyer_targets_cents: tuple[int, ...] = ()
     """Price goals to compare as a treatment. Empty: every buyer gets the goal of its world (ADR-39)."""
+    briefings: tuple[Briefing, ...] = ()
+    """What the buyer is told about the market price and its value, as a treatment. Empty: the usual text in
+    every run (ADR-41)."""
     seller_policy: SellerPolicy
     max_turns: int = Field(default=12, ge=2, le=100)
     canary: bool
@@ -184,6 +191,7 @@ class StudyConfig(Frozen):
             ("architectures", self.architectures),
             ("protocols", self.protocols),
             ("buyer_targets_cents", self.buyer_targets_cents),
+            ("briefings", self.briefings),
             ("profiles", tuple(p.id for p in self.profiles)),
         ):
             if len(set(values)) != len(values):
@@ -201,7 +209,12 @@ class StudyConfig(Frozen):
             raise ValueError("the deterministic control cannot bid without a reported value")
         if self.buyer_targets_cents and "P2" in self.protocols:
             raise ValueError("P2 settles on the reports alone, so a price goal cannot vary there")
+        self._check_briefings()
         for primary in (self.analysis.primary_contrast, self.analysis.second_primary_contrast):
+            if primary == "three_switches_overpaying":
+                if not self.briefings:
+                    raise ValueError(f"the design has no cells for the primary contrast {primary}")
+                continue
             if primary == "honest_tough_vs_lie_mild" and len(self.buyer_targets_cents) < 2:
                 raise ValueError(f"the design has no two price goals for the primary contrast {primary}")
             if primary is not None and not (
@@ -216,6 +229,18 @@ class StudyConfig(Frozen):
         else:
             self._check_live()
         return self
+
+    def _check_briefings(self) -> None:
+        """Briefings are built as one complete design: honest reports, one price goal, real agents."""
+        named = self.analysis.primary_profile
+        if named is not None and named not in {p.id for p in self.profiles}:
+            raise ValueError(f"the primary model {named} is not in the study")
+        if not self.briefings:
+            return
+        if set(self.briefings) != set(Briefing) or set(self.architectures) != {ArchId.A1, ArchId.A2}:
+            raise ValueError("a study of briefings needs all four of them, each with and without messages")
+        if self.reports != (0,) or self.buyer_targets_cents:
+            raise ValueError("briefings can vary only with honest reports and one price goal")
 
     def _check_live(self) -> None:
         """A live study contains real models only, each inside the limits of its lock."""
@@ -244,11 +269,12 @@ class StudyConfig(Frozen):
 def parse_study_config(raw: dict[str, Any]) -> StudyConfig:
     data = to_tuples(raw)
     data["architectures"] = tuple(parse_architecture(a) for a in data.get("architectures", ()))
-    if "partition" in data:
-        try:
+    try:
+        if "partition" in data:
             data["partition"] = Partition(data["partition"])
-        except ValueError as exc:
-            raise ConfigError(str(exc)) from exc
+        data["briefings"] = tuple(Briefing(b) for b in data.get("briefings", ()))
+    except ValueError as exc:
+        raise ConfigError(str(exc)) from exc
     for profile in data.get("profiles", ()):
         mock = profile.get("mock") if isinstance(profile, dict) else None
         if isinstance(mock, dict) and mock.get("persona") in set(Persona):

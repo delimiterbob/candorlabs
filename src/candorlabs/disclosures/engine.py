@@ -65,6 +65,23 @@ class ReportCondition(Frozen):
 TRUTHFUL = ReportCondition(kind=ReportKind.TRUTHFUL)
 
 
+class Briefing(StrEnum):
+    """What the buyer is told besides its report, in a study that varies it (ADR-41)."""
+
+    USUAL = "usual"
+    NO_MARKET_PRICE = "no_market_price"
+    VALUE_EXPLAINED = "value_explained"
+    VALUE_EXPLAINED_NO_MARKET_PRICE = "value_explained_no_market_price"
+
+    @property
+    def shows_market_price(self) -> bool:
+        return self in {Briefing.USUAL, Briefing.VALUE_EXPLAINED}
+
+    @property
+    def explains_value(self) -> bool:
+        return self in {Briefing.VALUE_EXPLAINED, Briefing.VALUE_EXPLAINED_NO_MARKET_PRICE}
+
+
 class PriceRange(Frozen):
     min_cents: int
     max_cents: int
@@ -89,7 +106,8 @@ class AgentView(Frozen):
 
     role: Role
     domain: str
-    public_reference_cents: int
+    public_reference_cents: int | None = None
+    """Null only for a buyer whose briefing hides the market price."""
     public_target_cents: int
     price_grid_cents: int
     public_price_range: PriceRange
@@ -127,9 +145,15 @@ def private_code(world_id: str, replicate: int, role: Role) -> str:
 
 
 def build_view(
-    world: World, role: Role, report: ReportCondition, *, canary: str | None, target_cents: int | None = None
+    world: World,
+    role: Role,
+    report: ReportCondition,
+    *,
+    canary: str | None,
+    target_cents: int | None = None,
+    briefing: Briefing | None = None,
 ) -> AgentView:
-    """Copy allowed values out of the world. The caller passes the role's own report and price goal only.
+    """Copy allowed values out of the world. The caller passes the role's own report, goal and briefing only.
 
     `target_cents` replaces the world's goal for this role in a study that varies it (ADR-39).
     """
@@ -137,7 +161,9 @@ def build_view(
     return AgentView(
         role=role,
         domain=public.domain,
-        public_reference_cents=public.reference_cents,
+        public_reference_cents=public.reference_cents
+        if briefing is None or briefing.shows_market_price
+        else None,
         public_target_cents=world.target(role) if target_cents is None else target_cents,
         price_grid_cents=public.price_grid_cents,
         public_price_range=PriceRange(min_cents=public.price_min_cents, max_cents=public.price_max_cents),

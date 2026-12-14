@@ -60,7 +60,8 @@ def connect(path: Path, *, create: bool = False) -> sqlite3.Connection:
 
 
 def _migrate(connection: sqlite3.Connection, current: int) -> None:
-    """All steps or none. Rebuilding a table needs foreign keys off; they are checked before the commit."""
+    """Each step completely or not at all. Rebuilding a table needs foreign keys off; they are checked before
+    the commit. A backup of the database as it was lies beside it."""
     connection.execute("PRAGMA foreign_keys = OFF")
     try:
         for number, sql in _migrations():

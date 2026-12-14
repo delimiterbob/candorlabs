@@ -172,8 +172,10 @@ def test_finished_studies_are_not_run_again(repo) -> None:
         "INSERT INTO outcomes SELECT * FROM outcomes",
         "INSERT INTO run_plan SELECT run_id || 'x', study_id, world_id, replicate, profile_id, seller_id, "
         "architecture, protocol, report_label, report_shift_bps, report_delta_cents, target_exceeds_report, "
-        "pair_key, cell_key, block, execution_order + 1000, buyer_target_cents, status FROM run_plan",
+        "pair_key, cell_key, block, execution_order + 1000, buyer_target_cents, status, briefing "
+        "FROM run_plan",
         "UPDATE run_plan SET buyer_target_cents = 36000000",
+        "UPDATE run_plan SET briefing = 'usual'",
         "INSERT INTO contracts VALUES ('c', 'no-such-run', 1, 'none', 'none', 0, 'x')",
     ],
 )

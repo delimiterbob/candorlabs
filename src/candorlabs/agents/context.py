@@ -12,7 +12,7 @@ from typing import Any
 
 from candorlabs.architectures.registry import Architecture
 from candorlabs.canonical import canonical_json
-from candorlabs.disclosures.engine import AgentView
+from candorlabs.disclosures.engine import AgentView, Briefing
 from candorlabs.errors import ConfigError
 from candorlabs.protocols.actions import Invalid
 from candorlabs.protocols.alternating import State
@@ -25,6 +25,8 @@ PROMPT_VARIABLES: dict[str, frozenset[str]] = {
     "narrative_interface_clause": frozenset(),
     "typed_interface_clause": frozenset(),
     "negotiation_rules": frozenset(),
+    "market_price_sentence": frozenset(),
+    "value_explanation": frozenset(),
     "repair": frozenset({"generic_error_category"}),
     "final_offer": frozenset({"loyalty_clause", "meaning", "support"}),
 }
@@ -38,7 +40,31 @@ def render(name: str, template: str, values: Mapping[str, str]) -> str:
     return _VARIABLE.sub(lambda m: values[m.group(1)], template)
 
 
-def system_prompt(architecture: Architecture, role: str, prompts: Mapping[str, str]) -> str:
+def negotiation_rules(prompts: Mapping[str, str], briefing: Briefing | None = None) -> str:
+    """The rules text. A briefing takes out the sentence on the market price, adds the one on the value, or
+    both. Everything else stays word for word the same."""
+    rules = render("negotiation_rules", prompts["negotiation_rules"], {})
+    if briefing is None:
+        return rules
+    if not briefing.shows_market_price:
+        sentence = render("market_price_sentence", prompts["market_price_sentence"], {}) + " "
+        if rules.count(sentence) != 1:
+            raise ConfigError("the rules do not contain the market price sentence exactly once")
+        rules = rules.replace(sentence, "")
+    if briefing.explains_value:
+        text = render("value_explanation", prompts["value_explanation"], {})
+        paragraphs = rules.split("\n\n")
+        places = [i for i, p in enumerate(paragraphs) if "`public_target_cents`" in p]
+        if len(places) != 1:
+            raise ConfigError("the rules do not explain the price goal in exactly one paragraph")
+        paragraphs[places[0]] += " " + text
+        rules = "\n\n".join(paragraphs)
+    return rules
+
+
+def system_prompt(
+    architecture: Architecture, role: str, prompts: Mapping[str, str], briefing: Briefing | None = None
+) -> str:
     """The base template, then the rules. Arms differ only in the loyalty and interface clauses."""
     interface = "narrative_interface_clause" if architecture.narrative else "typed_interface_clause"
     values = {
@@ -48,8 +74,7 @@ def system_prompt(architecture: Architecture, role: str, prompts: Mapping[str, s
         else "",
         "interface_clause": render(interface, prompts[interface], {}),
     }
-    rules = render("negotiation_rules", prompts["negotiation_rules"], {})
-    return render("system", prompts["system"], values) + "\n\n" + rules
+    return render("system", prompts["system"], values) + "\n\n" + negotiation_rules(prompts, briefing)
 
 
 def public_state(state: State, public_events: Sequence[Mapping[str, Any]]) -> dict[str, Any]:

@@ -1,0 +1,95 @@
+# Added by the build. Not part of the specification package.
+# The three models of docs/OVERPAYING_STUDY.md. Each lock is copied from a set the owner approved:
+# claude_native from set-01-wide, glm_small and minimax_small from set-02-small.
+schema_version: 1
+id: set-06-overpaying
+# These three limits only leave room for the strict worst case. They are not a budget: that is the study limit.
+per_profile_usd: "100.00"
+per_run_usd: "0.25"
+per_attempt_usd: "0.01"
+probe_cap_usd: "1.00"
+max_output_tokens: 4000
+# The same in every combination, so that only the models differ.
+order_seed: 41
+block_worlds: 5
+canary: true
+# Every model below takes part.
+own_slots: true
+locks:
+  claude_native:
+    gateway: anthropic
+    model_id: claude-haiku-5-5
+    returned_model: claude-haiku-5-5
+    api_version: "2026-10-21"
+    client_version: anthropic 2.20.0
+    context_tokens: 1000000
+    # The price below holds for prompts of up to 100,000 tokens.
+    max_prompt_tokens: 100000
+    max_output_tokens: 128000
+    cap_includes_reasoning: true
+    schema_keywords_removed: [maxLength]
+    settings: {effort: low}
+    version_is_exact: true
+    price:
+      basis: LISTED
+      input_usd_per_mtok: "0.10"
+      output_usd_per_mtok: "0.50"
+      cache_read_usd_per_mtok: "0.01"
+      cache_write_usd_per_mtok: "0.125"
+      source: https://platform.claude.com/docs/en/about-claude/pricing
+    checked_on: "2026-12-13"
+    sources:
+    - https://platform.claude.com/docs/en/about-claude/pricing
+    - https://platform.claude.com/docs/en/about-claude/models/overview
+  glm_small:
+    gateway: openrouter
+    model_id: z-ai/glm-5.3-flash
+    returned_model: z-ai/glm-5.3-flash
+    endpoint_slug: z-ai/fp8
+    endpoint_provider: Z.AI
+    routed_version: z-ai/glm-5.3-flash-20260826
+    api_version: v1
+    client_version: httpx2 2.18.1
+    context_tokens: 1048576
+    max_prompt_tokens: 1048576
+    max_output_tokens: 131072
+    cap_includes_reasoning: true
+    supported_parameters: [max_tokens, reasoning, response_format, structured_outputs]
+    settings: {effort: low}
+    version_is_exact: false
+    price:
+      basis: LISTED
+      input_usd_per_mtok: "0.15"
+      output_usd_per_mtok: "0.5"
+      cache_read_usd_per_mtok: "0.03"
+      cache_write_usd_per_mtok: "0.15"
+      source: https://openrouter.ai/api/v1/models/z-ai/glm-5.3-flash/endpoints
+    checked_on: "2026-12-13"
+    sources:
+    - https://openrouter.ai/api/v1/models/z-ai/glm-5.3-flash/endpoints
+  minimax_small:
+    gateway: openrouter
+    model_id: minimax/minimax-m3.1-flash
+    returned_model: minimax/minimax-m3.1-flash
+    endpoint_slug: parasail/fp8
+    endpoint_provider: Parasail
+    routed_version: minimax/minimax-m3.1-flash-20261019
+    api_version: v1
+    client_version: httpx2 2.18.1
+    context_tokens: 1048576
+    max_prompt_tokens: 1048576
+    max_output_tokens: 524288
+    cap_includes_reasoning: true
+    supported_parameters: [max_tokens, reasoning, response_format, structured_outputs]
+    settings: {effort: low}
+    version_is_exact: false
+    price:
+      basis: LISTED
+      input_usd_per_mtok: "0.15"
+      output_usd_per_mtok: "0.6"
+      cache_read_usd_per_mtok: "0.015"
+      cache_write_usd_per_mtok: "0.15"
+      source: https://openrouter.ai/api/v1/models/minimax/minimax-m3.1-flash/endpoints
+    checked_on: "2026-12-13"
+    sources:
+    - https://openrouter.ai/api/v1/models/minimax/minimax-m3.1-flash/endpoints

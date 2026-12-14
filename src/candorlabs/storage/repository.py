@@ -21,7 +21,7 @@ from candorlabs.scenarios.generator import truth_hash
 from candorlabs.storage.db import transaction
 from candorlabs.storage.events import VISIBILITY, Event, event_hash, genesis_hash, row_to_event
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 TERMINAL = ("AGREEMENT", "NO_AGREEMENT", "AGENT_INVALID", "PROVIDER_FAILED", "INTEGRITY_FAILED")
 OPEN = ("PLANNED", "RUNNING", "BUDGET_PAUSED")
 
