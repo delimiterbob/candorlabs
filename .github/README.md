@@ -90,7 +90,7 @@ In total: 7,260 negotiations by fifteen models, 3,600 single questions, and abou
 |---|---|
 | read the whole story | [The paper](../paper/README.md), a draft |
 | see every result with its tables | [The guide to the documents](../docs/README.md) |
-| use the records of the negotiations | [The dataset](../paper/DATASET.md), described but not uploaded yet |
+| use the records of the negotiations | [The download](https://github.com/delimiterbob/candorlabs/releases/tag/records-1) (10.5 MB) and [its description](../paper/DATASET.md) |
 | know what was decided, by whom and when | [Decisions](../docs/DECISIONS_REQUIRED.md) |
 | see what was planned before any code existed | [The original brief](../README.md). Only the project's name was changed in it, so it still says "not implemented" |
 | read the essay that started it | [I May Have to Start Lying to My AI](../research/ESSAY_CONTEXT.md) |
@@ -111,14 +111,15 @@ Real models cost money. They need your own keys and an approved budget, see [Run
 
 ## Check the paper
 
-Two commands check the paper against the records. No model is called.
+Download [the records](https://github.com/delimiterbob/candorlabs/releases/tag/records-1) and unpack them in the main folder. Then two commands check the paper against them. No model is
+called and no key is needed.
 
-    uv run python paper/replay.py <folder with the records>
-    uv run python paper/calculate.py <folder with the records> --out my-numbers.json
+    uv sync --locked
+    uv run python paper/replay.py candorlabs-negotiations-1
+    uv run python paper/calculate.py candorlabs-negotiations-1 --out my-numbers.json
 
 The first replays all 7,480 negotiations and stops at the first difference. The second calculates the numbers in the paper.
-Its result must be the same as [`paper/numbers.json`](../paper/numbers.json). **The records are not uploaded yet**, so for
-now this works only for the author.
+Its result must match [`paper/numbers.json`](../paper/numbers.json). On another system, the last decimal places can differ.
 
 ## Good questions to try next
 
@@ -129,5 +130,5 @@ now this works only for the author.
 
 A draft plan for a larger, registered study is in [MAIN_STUDY.md](../docs/MAIN_STUDY.md).
 
-The code is under the [MIT license](../LICENSE). The records will be under CC BY 4.0, see [the dataset](../paper/DATASET.md).
+The code is under the [MIT license](../LICENSE). The records are under CC BY 4.0, see [the dataset](../paper/DATASET.md).
 Product names belong to their owners. No provider took part in this work or endorses it.

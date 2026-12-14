@@ -13,7 +13,6 @@ specification, this page takes precedence (ADR-23).
 | D-22 | **Repeat the two Gemini models with a corrected reply format**, after a connection test that also makes every model accept, reject and walk away. About $6.40. This changes the format the models see, so it is a new version of the protocol. | Their results stay in the planned average, and the report shows the average without them. |
 | D-24 | **Explain the value in the rules of the main study?** The text of D-23 made GLM 5.3 Flash overpay far less often, and no model did clearly worse with it (`OVERPAYING_RESULTS.md`). It changes the approved rules, so later studies would not be directly comparable with the earlier ones. | The rules stay as approved, without the explanation. |
 | D-26 | **Let Claude Haiku think strongly in the main study** (effort `high` instead of `low`). With strong thinking it never overpaid, and it closed more good deals (`THINKING_RESULTS.md`). It costs about $0.0008 more per negotiation, and the results are less comparable with the earlier studies. The setting itself is already approved (D-19). | The main study is not planned yet. Haiku would stay at `low`, as approved in D-10. |
-| D-27 | **Publish the records together with the paper.** The code is public: the repository became visible to everyone on 2026-12-14 at about 17:30 (New York). The records are prepared as a folder and a ZIP file of 10.5 MB, built by `paper/release.py` and described in `paper/DATASET.md`. The terms of the providers leave a few points open, see "D-27" below. | The records stay on the owner's computer, and the pages say that they are not uploaded yet. |
 
 ## Approved and in place
 
@@ -33,6 +32,7 @@ specification, this page takes precedence (ADR-23).
 | D-17 | **Twice the estimate is enough for measured models** ("Yes, run them") | Approved on 2026-12-13. It replaces D-11 only where every model in a plan was measured under its exact lock. The ledger still reserves the worst case of each call and stops at the approved budget (ADR-38). |
 | D-19 | **Run the seven studies of steps 1 and 2** in the order of `EXPANSION_PROPOSAL.md`, with a hard stop at $30 in total | Approved on 2026-12-13 with the exact locks of sets 01-high and 02 to 05. The $30 include the $0.10 of the connection tests. All seven ran the same day for $26.31 (`EXPANSION_RESULTS.md`). |
 | D-21 | **Raise the total to $50** ("You can use up to $50"), and **Claude models always through Anthropic's own API** | Decided on 2026-12-13, after study 5. The measured costs had raised the estimate of `set-04-strong` from $11.77 to $14.15, and twice that no longer fitted $30. The design of the last two studies did not change, and no comparison across studies had been read. Every set already sent Claude to Anthropic; a test now checks it. |
+| D-27 | **Publish the records together with the paper** ("Yes") | Approved on 2026-12-14, after the owner had been told that the terms of three providers are not fully clear (see "D-27" below) and that anyone can keep a copy. The repository had been visible to everyone since about 17:30 (New York) that day. The records are the release [records-1](https://github.com/delimiterbob/candorlabs/releases/tag/records-1), built by `paper/release.py` and described in `paper/DATASET.md`. |
 | D-25, second part | **Run the study of thinking and overpaying** ("Yes, run it", at most $3.74), with the new setting "thinking off" | Approved on 2026-12-14 for plan `10f5a3f6db51…`, before any negotiation with it. It ran the same day for $1.48 (`THINKING_RESULTS.md`). |
 | D-25, first part | **Build and test the study of thinking and overpaying, and make 4 test calls with thinking switched off** ("Yes, build it", at most 5 cents) | Approved on 2026-12-14. Built without changing any text an agent reads (ADR-42). All 4 calls were answered for $0.0008, without any thinking. The paid run was not approved with it. |
 | D-23, second part | **Run the study of why Claude Haiku overpays** ("Yes, run it", at most $3.81) | Approved on 2026-12-14 for plan `b6367896c3ad…`, before any real model had seen it. It ran the same day for $1.73 (`OVERPAYING_RESULTS.md`). |
@@ -82,9 +82,10 @@ EXP-002, and the trigger for too much missing data. That trigger may be too loos
 cell kept only 17 of 20 pairs and nothing was flagged, because the gap was exactly 5 points and the rule says more
 than 5.
 
-## D-27: before the records become public
+## D-27: the terms of the providers
 
-The published terms of the providers were read on 2026-12-14. This is a reading, not legal advice.
+The published terms of the providers were read on 2026-12-14. This is a reading, not legal advice. The owner
+approved the publication knowing which points are open.
 
 | Provider | What its terms say | What follows |
 |---|---|---|

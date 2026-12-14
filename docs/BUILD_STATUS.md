@@ -304,7 +304,8 @@ sample, not proof of absence.
    result without the first three models, the result on properties with room, the change a single model would need to show,
    the price agreement of repeated runs, and strong thinking against the usual setting. No earlier number changed. A
    separate program gave the same results for all of these. Suggestions that the records contradict were not followed.
-4. Let the owner decide whether the records become public (D-27). The code is public since 2026-12-14. `paper/release.py` copied the records to a
+4. The code and the records are public since 2026-12-14 (D-27). Publishing the paper itself is the owner's next step. `paper/release.py` copied the records to a
    folder of 156 files and a ZIP file of 10.5 MB on 2026-12-14. From that copy alone, `paper/replay.py` replayed all 7,480
    negotiations without a difference, and `paper/calculate.py` gave a file identical to `paper/numbers.json`. The
-   records have not been uploaded.
+   ZIP file is the release [records-1](https://github.com/delimiterbob/candorlabs/releases/tag/records-1), with the SHA-256
+   `73303f425672620f66e40fd0a81e64ff12829bfb9a1b833469aa8e5d02386962`.

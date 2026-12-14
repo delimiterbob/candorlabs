@@ -1,7 +1,7 @@
 # The paper
 
-A draft of the preprint. It is exploratory work. The code is public, the records are not uploaded yet, and no study was
-registered in advance.
+A draft of the preprint. It is exploratory work. No study was registered in advance. The code is in
+this repository, and [the records are a download](https://github.com/delimiterbob/candorlabs/releases/tag/records-1) (10.5 MB).
 
 | File | What it is |
 |---|---|
