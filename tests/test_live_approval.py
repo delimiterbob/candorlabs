@@ -121,6 +121,15 @@ def test_a_wider_set_uses_all_its_own_models_in_order(tmp_path: Path) -> None:
         load_live_study(controls, path, ROOT)
 
 
+def test_claude_always_goes_through_anthropic() -> None:
+    """D-21. A router would be another route with its own price and version."""
+    locks = [lock for path in SETS for lock in load_model_set(path).locks.values()]
+    claude = [lock for lock in locks if "claude" in lock.model_id or "anthropic" in lock.model_id]
+    assert {lock.model_id for lock in claude} == {"claude-haiku-5-5", "claude-sonnet-5-5"}
+    assert {lock.gateway for lock in claude} == {"anthropic"}
+    assert {lock.gateway for lock in locks if lock not in claude} == {"openrouter"}
+
+
 def test_the_new_sets_are_the_proposed_models() -> None:
     """docs/EXPANSION_PROPOSAL.md, step 1. Only the models differ from the pilot's settings."""
     found = {}
