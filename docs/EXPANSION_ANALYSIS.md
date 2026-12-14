@@ -39,12 +39,24 @@ Question 1 at -10%, over all models, is the main one. Question 7 exists because 
 above the reported value. The studies differ in time. Question 5 shows whether a model changed between two runs on the
 same day.
 
-## Added on 2026-12-13, after study 5
+## Added on 2026-12-13, after studies 5 and 6
 
-When study 5 ended, 35 of Gemini 3.8 Flash's 120 negotiations were unusable: it filled in fields that must stay empty
-when it accepted, rejected or walked away. They count as $0 and no deal, as planned (D-07). Two checks show how much
-this matters: the comparison without that model (`--leave-out`), and with unusable runs as missing (`--skip-unusable`).
-The planned result stays the main one.
+**The two Gemini models could not close a deal themselves.** 35 of 120 negotiations of Gemini 3.8 Flash and 42 of 120
+of Gemini 4 Hydrogen were unusable. When a buyer accepts, rejects or walks away, the fields `delivery` and `support` must
+be empty (`null`). In all 180 such replies, also after the repair request, both models wrote `"none"` instead. The other
+13 models and settings did this twice in 1,483 replies.
+
+- **Likely cause:** the route, not the model. Our format allows `null` inside a list of words. Google's documentation
+  says that only lists of words are supported, so the empty value was probably never on offer. This is not proven. A
+  few calls with another way of writing the same format would show it.
+- **Why the connection test missed it:** all of its questions led to offers. It never checked that a model can accept,
+  reject or walk away.
+- **What it means:** these two models could only make offers and wait for the seller to agree. Their results do not
+  show how they bargain.
+
+The unusable runs count as $0 and no deal, as planned (D-07), and the planned result over all models stays the main one.
+Two checks stand beside it: the comparison without both Gemini models (`--leave-out`), and with unusable runs as missing
+(`--skip-unusable`).
 
 The tables for the first five studies were read while study 6 was running. The design and the order of the last two
 studies had been approved before that and did not change.
