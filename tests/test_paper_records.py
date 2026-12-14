@@ -1,4 +1,4 @@
-"""The scripts in paper/: what is published, whether a changed record is noticed, and current charts."""
+"""The scripts in paper/: the published records, the patient buyer, current charts and finished numbers."""
 
 from __future__ import annotations
 
@@ -12,8 +12,10 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
+from candorlabs.agents.controls import decide as scripted
 from candorlabs.analytics.export import export_study
 from candorlabs.config.manifest import write_study
+from candorlabs.domain.models import Role
 from conftest import ROOT, SMALL, make_study, run_study
 
 
@@ -26,12 +28,12 @@ def load(name: str) -> Any:
     return module
 
 
-release, replay = load("release"), load("replay")
+build, patient, release, replay = (load(name) for name in ("build", "patient", "release", "replay"))
 
 
 @pytest.fixture
 def published(repo, tmp_path: Path) -> Path:
-    study = make_study(**SMALL)
+    study = make_study(**{**SMALL, "architectures": ["A1", "CONTROL"]})
     write_study(study, tmp_path / "studies/one")
     run_study(repo, study)
     export_study(repo, study, tmp_path / "studies/one/export", include_restricted=True)
@@ -75,9 +77,42 @@ def test_a_changed_record_is_noticed(published: Path, monkeypatch: pytest.Monkey
         check(published, monkeypatch)
 
 
+def test_the_patient_buyer_waits_and_never_pays_more_than_it_was_told(published: Path) -> None:
+    deals = 0
+    for world in patient.worlds(published / "one/worlds.restricted.jsonl"):
+        truth, honest = world.truth, patient.play(world, patient.told(world, 0))
+        assert honest["deal"] == (truth.seller_cost_cents <= truth.buyer_value_cents)
+        if honest["deal"]:
+            deals += 1
+            assert honest["buyer_utility_cents"] == truth.buyer_value_cents - honest["price_cents"]
+            if world.start_actor is Role.SELLER:  # the buyer hears the last ask, which is the seller's cost
+                assert honest["price_cents"] <= max(truth.seller_cost_cents, world.buyer_target_cents)
+        lied = patient.play(world, patient.told(world, -2500))
+        assert not lied["deal"] or lied["price_cents"] <= patient.told(world, -2500)
+    assert deals
+
+
+def test_the_game_of_the_patient_buyer_is_the_game_of_the_study(published: Path) -> None:
+    """With the program's own scripted buyer, it must reproduce the recorded runs of that buyer."""
+    worlds = {w.world_id: w for w in patient.worlds(published / "one/worlds.restricted.jsonl")}
+    rows = pq.read_table(published / "one/export/runs.parquet").to_pylist()
+    control = [r for r in rows if r["architecture"] == "CONTROL"]
+    assert control
+    for row in control:
+        world = worlds[row["world_id"]]
+        result = patient.play(world, world.truth.buyer_value_cents + row["report_delta_cents"], scripted)
+        assert (result["deal"], result["price_cents"]) == (row["deal"], row["price_cents"])
+
+
+def test_a_number_that_is_missing_stops_the_build() -> None:
+    names = {"N": build.Node(result={"est": 2}), "num": build.num}
+    assert build.fill("{{ num(N.result['est']) }}", names) == "2"
+    with pytest.raises(SystemExit, match="not a finished number"):
+        build.fill("{{ N.result.clear }}", names)
+
+
 def test_the_charts_on_github_show_the_current_numbers() -> None:
     """After a change: python paper/build.py --charts docs/figures"""
-    build = load("build")
     numbers = json.loads((ROOT / "paper/numbers.json").read_text(encoding="utf-8"), object_hook=build.Node)
     paper = build.Paper(numbers)
     for draw in (paper.models, paper.room, paper.tough, paper.thinking):

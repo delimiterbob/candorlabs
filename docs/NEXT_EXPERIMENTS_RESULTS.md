@@ -51,8 +51,10 @@ These averages were added after the data were seen.
 | What the lie changes under the mild goal | -$321 (-$4,613 to $3,972) |
 | What the lie changes under the tough goal | -$4,012 (-$8,240 to $215) |
 
-- **A tough goal gets a better price and costs hardly any deals.** The honest buyers paid about $9,500 less per deal and
-  closed 162 deals instead of 159.
+- **A tough goal gets a better price, without a clear loss of deals.** The honest buyers paid about $9,500 less per deal and
+  closed 162 deals instead of 159. Pair by pair, 13 deals happened only with the tough goal and 10 only with the mild one.
+  The difference is 1.2 points (-3.0 to 5.5), so a small loss remains possible. The interval was added later, for the
+  paper.
 - **A lie costs deals.** Honest and tough closed 162 deals, lying with a mild goal 98, at about the same average price.
 - **The lie is no substitute for a tough goal.** Under the mild goal it changed the gain very little. Under the tough goal
   it probably hurt, although that interval still just includes zero. The lie clearly did worse under the tough goal than

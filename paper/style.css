@@ -40,6 +40,9 @@ td { padding: 3pt 5pt; text-align: right; vertical-align: top; border-bottom: 0.
 th:first-child, td:first-child { padding-left: 0; text-align: left; }
 .words th, .words td { text-align: left; }
 .words td:first-child { width: 18%; }
+.two-words th:nth-child(2), .two-words td:nth-child(2) { text-align: left; }
+.names td:first-child { white-space: nowrap; }
+td code { font-size: 7.4pt; color: #666; }
 svg { display: block; width: 100%; height: auto; }
 .references { font-size: 9.6pt; line-height: 1.35; }
 .references li { text-align: left; }

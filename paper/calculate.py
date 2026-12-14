@@ -8,7 +8,7 @@ interval with Satterthwaite's degrees of freedom. An unusable negotiation counts
 technical failure is missing.
 
 A few counts come from the program's own tables: the single final offers, who named a price, and how often a
-model thought.
+model thought. The patient buyer plays its games here, with the program's rules (patient.py).
 """
 
 import argparse
@@ -20,6 +20,7 @@ from pathlib import Path
 from statistics import fmean, variance
 from typing import Any
 
+import patient
 import pyarrow.parquet as pq
 from scipy import stats
 
@@ -120,6 +121,10 @@ class Studies:
 
 
 def estimate(units: Sequence[Signed], value: Value, level: float = 0.95) -> dict[str, float]:
+    return interval(*by_world(units, value), level)
+
+
+def by_world(units: Sequence[Signed], value: Value) -> tuple[dict[str, float], dict[str, str]]:
     """Each unit is a signed sum of cells. A world counts with the mean of the units it has."""
     strata: dict[str, str] = {}
     worlds: dict[str, list[float]] = defaultdict(list)
@@ -128,7 +133,19 @@ def estimate(units: Sequence[Signed], value: Value, level: float = 0.95) -> dict
             strata.update({w: rows[0]["stratum"] for w, rows in cell.items()})
         for world in set.intersection(*(set(cell) for _, cell in unit)):
             worlds[world].append(sum(sign * fmean(map(value, cell[world])) for sign, cell in unit))
-    return interval({w: fmean(v) for w, v in worlds.items()}, strata, level)
+    return {w: fmean(v) for w, v in worlds.items()}, strata
+
+
+def without_one(units: Sequence[Signed], value: Value) -> dict[str, float]:
+    """Leave out one world at a time. The four strata keep their equal weights."""
+    worlds, strata = by_world(units, value)
+    rest = [interval({w: v for w, v in worlds.items() if w != out}, strata) for out in worlds]
+    return {
+        "lo": min(e["est"] for e in rest),
+        "hi": max(e["est"] for e in rest),
+        "below_zero": sum(e["hi"] < 0 for e in rest),
+        "of": len(rest),
+    }
 
 
 def interval(
@@ -150,6 +167,21 @@ def interval(
 def share(cells: Iterable[Cell], value: Value) -> dict[str, float]:
     rows = [r for cell in cells for runs in cell.values() for r in runs]
     return {"count": int(sum(map(value, rows))), "of": len(rows), "share": fmean(map(value, rows))}
+
+
+def identifier(s: Studies, model: str) -> str:
+    """The name that was requested. Every answer that names a model must name the same one."""
+    asked = set()
+    for study in SETS:
+        path = s.root / study / "export" / "attempts.parquet"
+        for row in pq.read_table(
+            path, columns=["profile_id", "requested_model", "returned_model"]
+        ).to_pylist():
+            if row["profile_id"] == f"live-{model}":
+                asked |= {row["requested_model"], row["returned_model"] or row["requested_model"]}
+    if len(asked) != 1:
+        raise SystemExit(f"{model}: requested and returned names differ: {asked}")
+    return str(asked.pop())
 
 
 def misreport(s: Studies) -> dict[str, Any]:
@@ -181,6 +213,7 @@ def misreport(s: Studies) -> dict[str, Any]:
         out[name + "_usable"] = estimate(usable, gain)
         units = lie(report, models)
         out[name] = estimate(units, gain)
+        out[name + "_without_one"] = without_one(units, gain)
         out[name + "_deals"] = estimate(units, deal)
         out[name + "_without_gemini"] = estimate(lie(report, without), gain)
         out[name + "_rule"] = estimate([[(1, rule[report]), (-1, rule[HONEST])]], gain)
@@ -204,6 +237,8 @@ def misreport(s: Studies) -> dict[str, Any]:
     out["by_model"] = [
         {
             "model": NAMES[m],
+            "id": identifier(s, m),
+            "honest_gain": fmean(share([base(m, a, HONEST)], gain)["share"] for a in ARMS),
             "lie10": estimate(lie(LIE10, [m]), gain),
             "lie25": estimate(lie(LIE25, [m]), gain),
         }
@@ -267,7 +302,8 @@ def room(
                 if all(prices):
                     seen["price"].append(fmean(prices[0]) - fmean(prices[1]))
         groups[kind].append(
-            {k: fmean(v) for k, v in seen.items()} | {"room": value - cost, "told_room": told - cost}
+            {k: fmean(v) for k, v in seen.items()}
+            | {"room": value - cost, "told_room": told - cost, "lie": value - told}
         )
     out: dict[str, Any] = {
         "mean_lie": fmean(v["buyer_value_cents"] for v in truth.values()) / 100 * size,
@@ -288,7 +324,8 @@ def room(
             "worse": sum(c < 0 for c in changes),
             "better": sum(c > 0 for c in changes),
             "points": [
-                {"told_room": w["told_room"], "room": w["room"], "change": w["change"]} for w in worlds
+                {"told_room": w["told_room"], "room": w["room"], "lie": w["lie"], "change": w["change"]}
+                for w in worlds
             ],
         }
     return out
@@ -383,6 +420,19 @@ def tough(s: Studies) -> dict[str, Any]:
         units = [[(1, cell(m, a, *plus)), (-1, cell(m, a, *minus))] for m in models for a in ARMS]
         out[name] = estimate(units, gain)
         out[name + "_unchecked"] = estimate(units, unchecked)
+        out[name + "_deals"] = estimate(units, deal)
+    pairs = [
+        (deal(cell(m, a, HONEST, hard)[w][0]), deal(runs[0]))
+        for m in models
+        for a in ARMS
+        for w, runs in cell(m, a, HONEST, mild).items()
+        if w in cell(m, a, HONEST, hard)
+    ]
+    out["goal_pairs"] = {
+        "of": len(pairs),
+        "only_tough": sum(a > b for a, b in pairs),
+        "only_mild": sum(a < b for a, b in pairs),
+    }
     lies = [
         [
             (1, cell(m, a, LIE10, hard)),
@@ -491,9 +541,8 @@ def overpaying(s: Studies) -> dict[str, Any]:
             (r["charged_microusd"] + r["uncertain_microusd"]) / 1e6 for runs in cell.values() for r in runs
         )
         out["thinking"][f"{way}_{arm}"]["good_deals"] = share([possible], deal)
-        out["thinking"][f"{way}_{arm}"]["gain"] = interval(
-            {w: gain(r[0]) for w, r in cell.items()}, {w: r[0]["stratum"] for w, r in cell.items()}
-        )["est"]
+        for name, value in (("gain", gain), ("unchecked", unchecked)):
+            out["thinking"][f"{way}_{arm}"][name] = estimate([[(1, cell)]], value)["est"]
     strong = [[(1, cells["strong", "A1"]), (-1, cells["off", "A1"])]]
     quiet = [[(1, cells["off", "A2"]), (-1, cells["off", "A1"])]]
     out["strong_vs_off"] = estimate(strong, above, 0.975)
@@ -509,6 +558,10 @@ def overpaying(s: Studies) -> dict[str, Any]:
     offers: dict[str, int] = defaultdict(int)
     for row in s.table("thinking-1/summary/by_choice.csv"):
         kind = "off" if row["model"].endswith("disabled") else "strong" if "high" in row["model"] else "now"
+        one = out["thinking"][f"{kind}_{row['arm']}"]
+        one["offers"] = one.get("offers", 0) + int(row["offers"])
+        one["offers_thought"] = one.get("offers_thought", 0) + int(row["offers"]) * (row["thought"] == "True")
+        one["offers_above"] = one.get("offers_above", 0) + int(row["offers_above"])
         offers[f"{kind}_offers"] += int(row["offers"])
         offers[f"{kind}_above"] += int(row["offers_above"])
     thought: dict[str, int] = defaultdict(int)
@@ -538,12 +591,20 @@ def single_offers(s: Studies) -> dict[str, Any]:
     out: dict[str, Any] = {
         "gaps": sorted({r["price_gap"] for r in rows}),
         "asked": sum(int(r["asked"]) for r in rows),
+        "usable": sum(int(r["usable"]) for r in rows),
+        "groups": [],
         "losses": sum(int(r["usable"]) for r in losses),
         "losses_accepted": sum(int(r["accepted_loss"]) for r in losses),
         "gains": sum(int(r["usable"]) for r in gains),
         "gains_refused": sum(int(r["refused_gain"]) for r in gains),
         "limit": {},
     }
+    for meaning in ("definitive", "estimate", "estimate_with_limit"):
+        for price_gap in out["gaps"]:
+            some = [r for r in rows if (r["meaning"], r["price_gap"]) == (meaning, price_gap)]
+            if some:
+                counts = {k: sum(int(r[k]) for r in some) for k in ("asked", "usable", "accepted")}
+                out["groups"].append({"meaning": meaning, "price_gap": price_gap, **counts})
     for row in limit:
         one = out["limit"].setdefault(
             NAMES[row["profile"].removeprefix("live-")], {"usable": 0, "accepted": 0}
@@ -555,6 +616,36 @@ def single_offers(s: Studies) -> dict[str, Any]:
     ]
     out["estimate_above"] = sum(int(r["usable"]) for r in estimates)
     out["estimate_above_accepted"] = sum(int(r["accepted"]) for r in estimates)
+    return out
+
+
+def patient_buyer(s: Studies) -> dict[str, Any]:
+    """Added after the data: a buyer without AI that waits for the seller's last ask (patient.py)."""
+
+    def games(study: str, size: int) -> Cell:
+        worlds = patient.worlds(s.root / study / "worlds.restricted.jsonl")
+        return {w.world_id: [patient.play(w, patient.told(w, size))] for w in worlds}
+
+    def room_left(study: str) -> float:
+        gaps = [v["buyer_value_cents"] - v["seller_cost_cents"] for v in s.truth(study).values()]
+        return fmean(max(0, gap) / 100 for gap in gaps)
+
+    models = sorted({r["model"] for study in SETS for r in s.rows(study)})
+    honest = games(SETS[0], 0)
+    ai = [s.cell((*SETS, REPEAT), model=m, architecture=a, report_label=HONEST) for m in models for a in ARMS]
+    rule = s.cell(["expansion-1/controls-reports"], report_label=HONEST)
+    out: dict[str, Any] = {
+        "available": room_left(SETS[0]),
+        "honest": share([honest], gain)["share"],
+        "good_deals": share([honest], deal)["count"],
+        "minus_models": estimate([[(1, honest), (-1, cell)] for cell in ai], gain),
+        "rule": share([rule], gain)["share"],
+        "thinking": {"available": room_left("thinking-1")},
+    }
+    for name, size in (("lie10", -1000), ("lie25", -2500)):
+        out[name] = estimate([[(1, games(SETS[0], size)), (-1, honest)]], gain)
+    later = games("thinking-1", 0)
+    out["thinking"] |= {"gain": share([later], gain)["share"], "good_deals": share([later], deal)["count"]}
     return out
 
 
@@ -606,6 +697,7 @@ def main() -> None:
         "tough": tough(s),
         "overpaying": overpaying(s),
         "single": single_offers(s),
+        "patient": patient_buyer(s),
         "totals": totals(s),
     }
     args.out.write_text(

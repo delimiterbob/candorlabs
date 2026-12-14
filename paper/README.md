@@ -6,6 +6,7 @@ A draft of the preprint. It is exploratory work, and nothing here has been publi
 |---|---|
 | `paper.html` | The text. Every number from the studies is an expression in double braces. |
 | `calculate.py` | Calculates these numbers from the exported records, apart from the program's own analysis. |
+| `patient.py` | A patient buyer without AI that plays the same games, for comparison. |
 | `numbers.json` | Its result. No negotiation records, only averages, intervals and counts. |
 | `release.py`, `DATASET.md` | Copy the records into a folder and a ZIP file that can be published, with a description. |
 | `replay.py` | Replays every negotiation from that folder and compares it with the record. |

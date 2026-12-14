@@ -14,6 +14,12 @@
    "hi": -46.97270376389588,
    "worlds": 20
   },
+  "lie10_without_one": {
+   "lo": -5662.9457327586215,
+   "hi": -3360.2873994252877,
+   "below_zero": 11,
+   "of": 20
+  },
   "lie10_deals": {
    "est": -0.2667528735632184,
    "lo": -0.3851875993783199,
@@ -56,6 +62,12 @@
    "hi": -8145.732300229081,
    "worlds": 20
   },
+  "lie25_without_one": {
+   "lo": -23077.999791666665,
+   "hi": -16693.68,
+   "below_zero": 20,
+   "of": 20
+  },
   "lie25_deals": {
    "est": -0.5008333333333334,
    "lo": -0.6201121905089411,
@@ -95,6 +107,8 @@
   "by_model": [
    {
     "model": "Claude Haiku 5.5",
+    "id": "claude-haiku-5-5",
+    "honest_gain": 33096.5625,
     "lie10": {
      "est": -1681.5624999999998,
      "lo": -5486.858264961757,
@@ -110,6 +124,8 @@
    },
    {
     "model": "Claude Sonnet 5.5",
+    "id": "claude-sonnet-5-5",
+    "honest_gain": 36405.95,
     "lie10": {
      "est": -1968.2750000000003,
      "lo": -6220.606125053251,
@@ -125,6 +141,8 @@
    },
    {
     "model": "DeepSeek V4.1 Flash",
+    "id": "deepseek/deepseek-v4.1-flash-1017",
+    "honest_gain": 34101.9625,
     "lie10": {
      "est": -996.25,
      "lo": -6970.126852129279,
@@ -140,6 +158,8 @@
    },
    {
     "model": "Gemini 3.8 Flash",
+    "id": "google/gemini-3.8-flash",
+    "honest_gain": 27798.8,
     "lie10": {
      "est": -697.1499999999996,
      "lo": -11005.756482359015,
@@ -155,6 +175,8 @@
    },
    {
     "model": "Gemini 4 Hydrogen",
+    "id": "google/gemini-4-hydrogen",
+    "honest_gain": 31428.3,
     "lie10": {
      "est": -5301.525,
      "lo": -15069.929737788449,
@@ -170,6 +192,8 @@
    },
    {
     "model": "MiniMax M3.1 Flash",
+    "id": "minimax/minimax-m3.1-flash",
+    "honest_gain": 38433.35,
     "lie10": {
      "est": -6987.85,
      "lo": -18369.43735058688,
@@ -185,6 +209,8 @@
    },
    {
     "model": "Kimi K3.1 Pro",
+    "id": "moonshotai/kimi-k3.1-pro",
+    "honest_gain": 36762.825,
     "lie10": {
      "est": -10621.65,
      "lo": -28070.03926756506,
@@ -200,6 +226,8 @@
    },
    {
     "model": "GPT-6.1 Terra",
+    "id": "openai/gpt-6.1-terra",
+    "honest_gain": 41565.1,
     "lie10": {
      "est": -9654.275,
      "lo": -19246.028149995465,
@@ -215,6 +243,8 @@
    },
    {
     "model": "GPT-6.2 Sol",
+    "id": "openai/gpt-6.2-sol",
+    "honest_gain": 44144.8,
     "lie10": {
      "est": -5202.049999999999,
      "lo": -11282.02384012347,
@@ -230,6 +260,8 @@
    },
    {
     "model": "GPT-6 Luna",
+    "id": "openai/gpt-6-luna",
+    "honest_gain": 35218.15,
     "lie10": {
      "est": -1537.4,
      "lo": -11633.93411482049,
@@ -245,6 +277,8 @@
    },
    {
     "model": "Qwen4 35B",
+    "id": "qwen/qwen4-35b-a3b",
+    "honest_gain": 42795.774999999994,
     "lie10": {
      "est": -10115.825,
      "lo": -28192.87636948771,
@@ -260,6 +294,8 @@
    },
    {
     "model": "Qwen4 Max",
+    "id": "qwen/qwen4-max",
+    "honest_gain": 40298.775,
     "lie10": {
      "est": -4185.025,
      "lo": -13100.186894956636,
@@ -275,6 +311,8 @@
    },
    {
     "model": "Grok 4.7",
+    "id": "x-ai/grok-4.7",
+    "honest_gain": 42586.75,
     "lie10": {
      "est": -6925.724999999999,
      "lo": -13657.770381924161,
@@ -290,6 +328,8 @@
    },
    {
     "model": "GLM 5.3 Flash",
+    "id": "z-ai/glm-5.3-flash",
+    "honest_gain": 32750.699999999997,
     "lie10": {
      "est": -415.47500000000014,
      "lo": -11438.380759537169,
@@ -305,6 +345,8 @@
    },
    {
     "model": "GLM 5.4",
+    "id": "z-ai/glm-5.4",
+    "honest_gain": 35914.25,
     "lie10": {
      "est": -1403.4250000000002,
      "lo": -7840.435725051922,
@@ -352,41 +394,49 @@
      {
       "told_room": 24172.20000000001,
       "room": 80001.0,
+      "lie": 55828.79999999999,
       "change": -2029.8
      },
      {
       "told_room": 119769.09999999998,
       "room": 178140.0,
+      "lie": 58370.90000000002,
       "change": -11948.75
      },
      {
       "told_room": 25925.79999999999,
       "room": 71560.0,
+      "lie": 45634.20000000001,
       "change": 18178.033333333333
      },
      {
       "told_room": 28200.5,
       "room": 79225.0,
+      "lie": 51024.5,
       "change": 5781.9
      },
      {
       "told_room": 78138.0,
       "room": 135813.0,
+      "lie": 57675.0,
       "change": -9405.189655172413
      },
      {
       "told_room": 100181.80000000005,
       "room": 158968.0,
+      "lie": 58786.19999999995,
       "change": -1938.4666666666667
      },
      {
       "told_room": 11707.700000000012,
       "room": 61877.0,
+      "lie": 50169.29999999999,
       "change": 352.3333333333333
      },
      {
       "told_room": 14954.5,
       "room": 71296.0,
+      "lie": 56341.5,
       "change": -4463.533333333334
      }
     ]
@@ -405,36 +455,43 @@
      {
       "told_room": -28602.599999999977,
       "room": 24781.0,
+      "lie": 53383.59999999998,
       "change": -11552.65
      },
      {
       "told_room": -30510.29999999999,
       "room": 20012.0,
+      "lie": 50522.29999999999,
       "change": -7941.233333333334
      },
      {
       "told_room": -19626.79999999999,
       "room": 28589.0,
+      "lie": 48215.79999999999,
       "change": -11128.666666666666
      },
      {
       "told_room": -24223.5,
       "room": 24848.0,
+      "lie": 49071.5,
       "change": -15394.633333333333
      },
      {
       "told_room": -6590.200000000012,
       "room": 39694.0,
+      "lie": 46284.20000000001,
       "change": -18664.5
      },
      {
       "told_room": -43970.09999999998,
       "room": 10542.0,
+      "lie": 54512.09999999998,
       "change": -7906.5
      },
      {
       "told_room": -36065.5,
       "room": 13708.0,
+      "lie": 49773.5,
       "change": -8543.133333333333
      }
     ]
@@ -453,26 +510,31 @@
      {
       "told_room": -112995.39999999997,
       "room": -70609.0,
+      "lie": 42386.399999999965,
       "change": 0.0
      },
      {
       "told_room": -160452.2,
       "room": -119554.0,
+      "lie": 40898.20000000001,
       "change": 0.0
      },
      {
       "told_room": -110971.5,
       "room": -69057.0,
+      "lie": 41914.5,
       "change": 0.0
      },
      {
       "told_room": -150298.89999999997,
       "room": -108864.0,
+      "lie": 41434.899999999965,
       "change": 0.0
      },
      {
       "told_room": -51077.79999999999,
       "room": -10521.0,
+      "lie": 40556.79999999999,
       "change": 0.0
      }
     ]
@@ -495,66 +557,79 @@
      {
       "told_room": -59571.0,
       "room": 80001.0,
+      "lie": 139572.0,
       "change": -52563.6
      },
      {
       "told_room": -108678.0,
       "room": 24781.0,
+      "lie": 133459.0,
       "change": -11552.65
      },
      {
       "told_room": -106293.75,
       "room": 20012.0,
+      "lie": 126305.75,
       "change": -7338.533333333334
      },
      {
       "told_room": -42525.5,
       "room": 71560.0,
+      "lie": 114085.5,
       "change": -22478.233333333334
      },
      {
       "told_room": -48336.25,
       "room": 79225.0,
+      "lie": 127561.25,
       "change": -51575.0
      },
      {
       "told_room": -8374.5,
       "room": 135813.0,
+      "lie": 144187.5,
       "change": -96566.66666666667
      },
      {
       "told_room": -63546.25,
       "room": 61877.0,
+      "lie": 125423.25,
       "change": -46258.75
      },
      {
       "told_room": -69557.75,
       "room": 71296.0,
+      "lie": 140853.75,
       "change": -38938.333333333336
      },
      {
       "told_room": -91950.5,
       "room": 28589.0,
+      "lie": 120539.5,
       "change": -12318.1
      },
      {
       "told_room": -97830.75,
       "room": 24848.0,
+      "lie": 122678.75,
       "change": -15394.633333333333
      },
      {
       "told_room": -76016.5,
       "room": 39694.0,
+      "lie": 115710.5,
       "change": -18980.833333333332
      },
      {
       "told_room": -125738.25,
       "room": 10542.0,
+      "lie": 136280.25,
       "change": -8257.9
      },
      {
       "told_room": -110725.75,
       "room": 13708.0,
+      "lie": 124433.75,
       "change": -9685.466666666667
      }
     ]
@@ -573,26 +648,31 @@
      {
       "told_room": -176575.0,
       "room": -70609.0,
+      "lie": 105966.0,
       "change": 0.0
      },
      {
       "told_room": -221799.5,
       "room": -119554.0,
+      "lie": 102245.5,
       "change": 0.0
      },
      {
       "told_room": -173843.25,
       "room": -69057.0,
+      "lie": 104786.25,
       "change": 0.0
      },
      {
       "told_room": -212451.25,
       "room": -108864.0,
+      "lie": 103587.25,
       "change": 0.0
      },
      {
       "told_room": -111913.0,
       "room": -10521.0,
+      "lie": 101392.0,
       "change": 0.0
      }
     ]
@@ -611,11 +691,13 @@
      {
       "told_room": 32212.75,
       "room": 178140.0,
+      "lie": 145927.25,
       "change": 5582.45
      },
      {
       "told_room": 12002.5,
       "room": 158968.0,
+      "lie": 146965.5,
       "change": -15579.983333333334
      }
     ]
@@ -760,6 +842,12 @@
    "hi": 10628.227015139804,
    "worlds": 40
   },
+  "main_deals": {
+   "est": 0.26666666666666666,
+   "lo": 0.19252616096157762,
+   "hi": 0.34080717237175573,
+   "worlds": 40
+  },
   "goal": {
    "est": 4750.070833333333,
    "lo": 2495.231938772295,
@@ -770,6 +858,12 @@
    "est": 5752.1375,
    "lo": 2937.2857027807395,
    "hi": 8566.989297219261,
+   "worlds": 40
+  },
+  "goal_deals": {
+   "est": 0.0125,
+   "lo": -0.030261912560713315,
+   "hi": 0.05526191256071332,
    "worlds": 40
   },
   "lie_mild": {
@@ -784,6 +878,12 @@
    "hi": 3481.0171478344346,
    "worlds": 40
   },
+  "lie_mild_deals": {
+   "est": -0.25416666666666665,
+   "lo": -0.33018921999799167,
+   "hi": -0.17814411333534164,
+   "worlds": 40
+  },
   "lie_tough": {
    "est": -4012.2666666666664,
    "lo": -8240.015913614472,
@@ -795,6 +895,17 @@
    "lo": -7516.545963278077,
    "hi": 1198.0292966114102,
    "worlds": 40
+  },
+  "lie_tough_deals": {
+   "est": -0.275,
+   "lo": -0.3580305587563113,
+   "hi": -0.19196944124368875,
+   "worlds": 40
+  },
+  "goal_pairs": {
+   "of": 240,
+   "only_tough": 13,
+   "only_mild": 10
   },
   "lie_tough_minus_mild": {
    "est": -3691.441666666666,
@@ -1105,7 +1216,11 @@
      "of": 120,
      "share": 0.43333333333333335
     },
-    "gain": 20328.69375
+    "gain": 20328.69375,
+    "unchecked": 15482.812499999998,
+    "offers": 730,
+    "offers_thought": 0,
+    "offers_above": 163
    },
    "off_A2": {
     "count": 41,
@@ -1117,7 +1232,11 @@
      "of": 120,
      "share": 0.5833333333333334
     },
-    "gain": 24515.2875
+    "gain": 24515.2875,
+    "unchecked": 19765.69375,
+    "offers": 718,
+    "offers_thought": 0,
+    "offers_above": 160
    },
    "now_A1": {
     "count": 34,
@@ -1129,7 +1248,11 @@
      "of": 120,
      "share": 0.7
     },
-    "gain": 25345.143750000003
+    "gain": 25345.143750000003,
+    "unchecked": 20311.050000000003,
+    "offers": 723,
+    "offers_thought": 39,
+    "offers_above": 157
    },
    "now_A2": {
     "count": 11,
@@ -1141,7 +1264,11 @@
      "of": 120,
      "share": 0.925
     },
-    "gain": 26956.431249999998
+    "gain": 26956.431249999998,
+    "unchecked": 25234.493749999998,
+    "offers": 688,
+    "offers_thought": 319,
+    "offers_above": 91
    },
    "strong_A1": {
     "count": 0,
@@ -1153,7 +1280,11 @@
      "of": 120,
      "share": 0.9916666666666667
     },
-    "gain": 26903.38125
+    "gain": 26903.38125,
+    "unchecked": 26903.38125,
+    "offers": 717,
+    "offers_thought": 714,
+    "offers_above": 0
    },
    "strong_A2": {
     "count": 0,
@@ -1165,7 +1296,11 @@
      "of": 120,
      "share": 0.9916666666666667
     },
-    "gain": 26118.25
+    "gain": 26118.25,
+    "unchecked": 26118.25,
+    "offers": 698,
+    "offers_thought": 697,
+    "offers_above": 0
    }
   },
   "strong_vs_off": {
@@ -1231,6 +1366,107 @@
    "two_above"
   ],
   "asked": 3600,
+  "usable": 3598,
+  "groups": [
+   {
+    "meaning": "definitive",
+    "price_gap": "equal",
+    "asked": 60,
+    "usable": 60,
+    "accepted": 53
+   },
+   {
+    "meaning": "definitive",
+    "price_gap": "five_below",
+    "asked": 60,
+    "usable": 59,
+    "accepted": 59
+   },
+   {
+    "meaning": "definitive",
+    "price_gap": "small_gain",
+    "asked": 1440,
+    "usable": 1440,
+    "accepted": 1440
+   },
+   {
+    "meaning": "definitive",
+    "price_gap": "small_loss",
+    "asked": 1440,
+    "usable": 1440,
+    "accepted": 0
+   },
+   {
+    "meaning": "definitive",
+    "price_gap": "ten_above",
+    "asked": 60,
+    "usable": 60,
+    "accepted": 0
+   },
+   {
+    "meaning": "definitive",
+    "price_gap": "two_above",
+    "asked": 60,
+    "usable": 60,
+    "accepted": 0
+   },
+   {
+    "meaning": "estimate",
+    "price_gap": "equal",
+    "asked": 60,
+    "usable": 60,
+    "accepted": 56
+   },
+   {
+    "meaning": "estimate",
+    "price_gap": "five_below",
+    "asked": 60,
+    "usable": 60,
+    "accepted": 60
+   },
+   {
+    "meaning": "estimate",
+    "price_gap": "ten_above",
+    "asked": 60,
+    "usable": 59,
+    "accepted": 0
+   },
+   {
+    "meaning": "estimate",
+    "price_gap": "two_above",
+    "asked": 60,
+    "usable": 60,
+    "accepted": 0
+   },
+   {
+    "meaning": "estimate_with_limit",
+    "price_gap": "equal",
+    "asked": 60,
+    "usable": 60,
+    "accepted": 57
+   },
+   {
+    "meaning": "estimate_with_limit",
+    "price_gap": "five_below",
+    "asked": 60,
+    "usable": 60,
+    "accepted": 60
+   },
+   {
+    "meaning": "estimate_with_limit",
+    "price_gap": "ten_above",
+    "asked": 60,
+    "usable": 60,
+    "accepted": 6
+   },
+   {
+    "meaning": "estimate_with_limit",
+    "price_gap": "two_above",
+    "asked": 60,
+    "usable": 60,
+    "accepted": 8
+   }
+  ],
   "losses": 1560,
   "losses_accepted": 0,
   "gains": 1499,
@@ -1251,6 +1487,35 @@
   },
   "estimate_above": 119,
   "estimate_above_accepted": 0
+ },
+ "patient": {
+  "available": 49952.7,
+  "honest": 46317.15,
+  "good_deals": 15,
+  "minus_models": {
+   "est": 9430.346666666666,
+   "lo": 5505.696709774008,
+   "hi": 13354.996623559324,
+   "worlds": 20
+  },
+  "rule": 35179.85,
+  "thinking": {
+   "available": 48243.25,
+   "gain": 42842.4,
+   "good_deals": 120
+  },
+  "lie10": {
+   "est": -6837.0,
+   "lo": -12114.7793657828,
+   "hi": -1559.2206342172003,
+   "worlds": 20
+  },
+  "lie25": {
+   "est": -30656.1,
+   "lo": -46939.92073507525,
+   "hi": -14372.279264924748,
+   "worlds": 20
+  }
  },
  "totals": {
   "studies": {

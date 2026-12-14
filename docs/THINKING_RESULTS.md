@@ -4,8 +4,12 @@ Results of the study in `THINKING_STUDY.md`, run on 2026-12-14 with Claude Haiku
 comparisons were fixed before any data.
 
 **Short answer:** Yes. When Haiku was set to think strongly, it never agreed to a price above the owner's value: **0 of 320**
-negotiations. When it was not allowed to think, it did so in **79 of 320**, a quarter. Without thinking, leaving out the
-messages did not help. So messages seem to do harm mainly because Haiku stops thinking when it writes them.
+negotiations. When it was not allowed to think, it did so in **79 of 320**, a quarter. Strong thinking also closed far more good deals: 119 of 120
+instead of 52 of 120, with messages. Without thinking, leaving out the messages did not help. This fits the idea that messages
+do part of their harm by making Haiku think less. The study was not built to prove that.
+
+*Reworded on 2026-12-14. The first version said that messages do harm "mainly because" Haiku stops thinking. The numbers are
+unchanged.*
 
 **Exploratory.** There were 160 invented properties, one small model and a scripted seller, and the plan was not registered
 in advance. It is an experiment, so within this setting the thinking setting is the cause. Other models and real sellers may

@@ -14,6 +14,7 @@ With "notes", open points for the author appear in the text. Without it they are
 import argparse
 import html
 import json
+import math
 import re
 import subprocess
 import tempfile
@@ -233,40 +234,36 @@ class Paper:
         )
 
     def room(self) -> str:
-        room = self.n.misreport.room10
-        svg = Svg(660, 330, "Change in gain against the room left at the told value, one dot per property")
-        x, y = scale(-170000, 130000, 70, 640), scale(-20000, 20000, 270, 30)
-        for tick in (-20000, -10000, 0, 10000, 20000):
-            svg.line(70, y(tick), 640, y(tick), SOFT if tick == 0 else RULE, 1.2 if tick == 0 else 0.8)
-            svg.text(62, y(tick) + 3.5, thousands(tick), "end", SOFT, size=10)
-        for tick in (-150000, -100000, -50000, 0, 50000, 100000):
-            svg.text(x(tick), 288, thousands(tick), "middle", SOFT, size=10)
-        svg.line(x(0), 10, x(0), 270, INK, 1, "4 3")
-        for kind, color, hollow in (
-            ("never", SOFT, True),
-            ("honest_only", RED, False),
-            ("both", BLUE, False),
-        ):
-            for p in room[kind].points:
-                svg.dot(x(p.told_room), y(p.change), color, 5, hollow)
-        svg.text(x(0) - 10, 20, "no room left at the told value", "end", SOFT)
-        svg.text(x(0) + 10, 20, "room left at the told value", "start", SOFT)
-        svg.text(x(-110000), y(0) - 10, "no good deal possible anyway", "middle", SOFT)
-        svg.text(x(-40000), y(-13400), "the lie closed a good deal off", "end")
-        svg.text(x(72000), y(-15500), "a deal was still possible", "middle")
-        svg.text(
-            355,
-            312,
-            "room for a deal at the value the agent was told (told value minus the seller's cost)",
-            "middle",
-            SOFT,
+        m = self.n.misreport
+        svg = Svg(
+            660, 330, "Change in gain against the size of the lie, both as a share of the room for a deal"
         )
+        x, y = scale(math.log2(0.25), math.log2(16), 70, 640), scale(-1, 0.5, 262, 34)
+        for tick in (-1, -0.5, 0, 0.5):
+            svg.line(70, y(tick), 640, y(tick), SOFT if tick == 0 else RULE, 1.2 if tick == 0 else 0.8)
+            svg.text(62, y(tick) + 3.5, pct(tick).replace("-", "−"), "end", SOFT, size=10)
+        for tick, name in ((0.25, "¼"), (0.5, "½"), (1, "1"), (2, "2"), (4, "4"), (8, "8"), (16, "16")):
+            svg.text(x(math.log2(tick)), 280, name, "middle", SOFT, size=11)
+        svg.line(x(0), 18, x(0), 262, INK, 1, "4 3")
+        for lie, color, hollow in ((m.room25, RED, True), (m.room10, BLUE, False)):
+            for p in (*lie.honest_only.points, *lie.both.points):
+                svg.dot(x(math.log2(p.lie / p.room)), y(p.change / p.room), color, 5, hollow)
+        svg.text(x(0) - 10, 26, "lie smaller than the room", "end", SOFT)
+        svg.text(x(0) + 10, 26, "lie larger than the room: no deal at the told value", "start", SOFT)
+        for left, color, hollow, name in ((420, BLUE, False, "10% too low"), (530, RED, True, "25% too low")):
+            svg.dot(left, 52, color, 5, hollow)
+            svg.text(left + 10, 55.5, name)
+        svg.text(
+            355, 302, "size of the lie, compared with the room (1 = as large as the room)", "middle", SOFT
+        )
+        svg.text(355, 320, "vertical: change in the owner's gain, as a share of the room", "middle", SOFT)
         return self.figure(
             "room-for-a-deal",
             2,
             svg,
-            "The cost of a 10% lie depends on the room it leaves. Each dot is one of the 20 properties, averaged over "
-            "all fifteen models. Vertical: change in the owner's true gain, compared with an honest owner.",
+            "The cost of a lie depends on its size compared with the room. One dot for each lie and each of the 15 "
+            "properties with room for a deal, averaged over all fifteen models. Below zero, the lying owner is worse "
+            "off. Each step to the right doubles the lie. On the other five properties no good deal was possible.",
         )
 
     def tough(self) -> str:
@@ -445,13 +442,87 @@ class Paper:
             "The other two models were not part of that plan.",
         )
 
+    def settings_of_haiku(self) -> str:
+        o = self.n.overpaying
+        rows = []
+        for way, name in (("off", "Off"), ("now", "Usual"), ("strong", "Strong")):
+            for arm, messages in (("A1", "with messages"), ("A2", "numbers only")):
+                c = o.thinking[f"{way}_{arm}"]
+                rows.append(
+                    [
+                        f"{name}, {messages}",
+                        str(c["count"]),
+                        f"{c.offers_above} of {c.offers}",
+                        str(c.good_deals["count"]),
+                        usd(c.gain),
+                        usd(c.unchecked),
+                        f"{100 * c.offers_thought / c.offers:.{0 if c.offers_thought / c.offers < 0.99 else 1}f}%",
+                        f"{100 * c.usd:.2f}¢",
+                    ]
+                )
+        p = self.n.patient.thinking
+        rows.append(
+            ["Patient buyer, no AI", "0", "none", str(p.good_deals), usd(p.gain), usd(p.gain), "", ""]
+        )
+        return table(
+            "Table 7. Claude Haiku 5.5 under six settings, honest owners, 160 negotiations each.",
+            [
+                "Thinking",
+                "Overpaid",
+                "Offers above the value",
+                f"Good deals, of {o.thinking.off_A1.good_deals.of}",
+                "Gain",
+                "Gain, no check",
+                "Offers with thinking",
+                "Cost",
+            ],
+            rows,
+            "Gains are averages per negotiation, with $0 for no deal. “No check”: if the stopped purchases had gone "
+            "through. The room for a deal was "
+            f"{usd(p.available)} on average. Cost is the model cost per negotiation. “Off” and “strong” used the same "
+            "effort setting (high) and differ only in whether thinking was allowed. “Usual” is the effort setting low.",
+        ).replace("<table>", '<table class="names">')
+
+    def single(self) -> str:
+        meanings = (
+            ("definitive", "Exact value"),
+            ("estimate", "Value called an estimate"),
+            ("estimate_with_limit", "Estimate, and a higher price authorized"),
+        )
+        gaps = (
+            ("five_below", "5% below the value"),
+            ("small_gain", "2% or 5% below"),
+            ("equal", "equal to the value"),
+            ("two_above", "2% above"),
+            ("small_loss", "2% or 5% above"),
+            ("ten_above", "10% above"),
+        )
+        found = {(g.meaning, g.price_gap): g for g in self.n.single.groups}
+        rows = [
+            [meaning, price, num(g.asked), num(g.usable), num(g.accepted)]
+            for key, meaning in meanings
+            for gap, price in gaps
+            if (g := found.pop((key, gap), None))
+        ]
+        if found:
+            raise SystemExit(f"groups of questions without a name: {sorted(found)}")
+        rows.append(["<b>Together</b>", "", num(self.n.single.asked), num(self.n.single.usable), ""])
+        return table(
+            "Table 10. All single questions by wording and price, three models together.",
+            ["What the model was told", "Price offered", "Asked", "Usable answers", "Accepted"],
+            rows,
+            "The two large groups varied a sentence of pressure and the help with the sum. Their prices were 2% from the "
+            "value in half of the cases and 5% in the other half. An offer equal to the value is neither a gain nor a loss.",
+        ).replace("<table>", '<table class="two-words">')
+
     def planned(self) -> str:
         rows = [
             [
                 "Fifteen models",
                 "The effect of a 10% lie on the true gain, averaged over all models. Listed beside it: the 25% lie, each "
                 "model, messages, the scripted buyer, the split of Table 3, and which models pay more than they were told.",
-                "The split by room (section 4.3). Leaving out the Gemini models or the unusable negotiations.",
+                "The split by room (section 4.3). Leaving out the Gemini models, the unusable negotiations or single "
+                "properties. The patient buyer.",
             ],
             [
                 "Other settings",
@@ -461,7 +532,8 @@ class Paper:
             [
                 "Honest but tough",
                 "Truth with the tough goal against the lie with the mild goal, for each model and version.",
-                "The average over models. The goal and the lie taken separately. Overpriced purchases for honest owners.",
+                "The average over models. The goal and the lie taken separately. The number of deals. Overpriced purchases "
+                "for honest owners.",
             ],
             [
                 "Single final offers",
@@ -477,11 +549,11 @@ class Paper:
             [
                 "Thinking switched",
                 "Strong thinking against none, with messages. No messages against messages, without thinking.",
-                "Who named the price. Good deals closed. The owner's gain.",
+                "Who named the price. Good deals closed. The owner's gain. The comparison with the patient buyer.",
             ],
         ]
         return table(
-            "Table 7. Comparisons fixed before the results of a study were read, and what was added later.",
+            "Table 8. Comparisons fixed before the results of a study were read, and what was added later.",
             ["Study", "Named in advance", "Added after seeing data"],
             rows,
             "The first study began with three of the fifteen models. Their results were known when the list for all fifteen "
@@ -492,7 +564,8 @@ class Paper:
         low = {r.model: r for r in self.n.overpaying.low_reports}
         rows = [
             [
-                r.model,
+                f"{r.model}<br><code>{r.id}</code>",
+                usd(r.honest_gain),
                 f"{usd(r.lie10.est)} ({ci(r.lie10)})",
                 f"{usd(r.lie25.est)} ({ci(r.lie25)})",
                 f"{low[r.model].above} of {low[r.model].deals}",
@@ -500,10 +573,17 @@ class Paper:
             for r in sorted(self.n.misreport.by_model, key=lambda r: r.model.lower())
         ]
         return table(
-            "Table 8. Change in the owner's true gain for each model, and deals above the told value.",
-            ["Model", "Value 10% too low", "Value 25% too low", "Deals above the told value"],
+            "Table 9. Honest owners' gain for each model, the change after a lie, and deals above the told value.",
+            [
+                "Model",
+                "Gain, honest owner",
+                "Change, 10% too low",
+                "Change, 25% too low",
+                "Deals above the told value",
+            ],
             rows,
-            "20 properties, 95% intervals in brackets. The last column counts deals after a lie of either size. For Claude "
+            "20 properties, 95% intervals in brackets. Below each name is the identifier that we requested. Every answer that "
+            "named a model named the same one. The last column counts deals after a lie of either size. For Claude "
             "Haiku 5.5, GPT-6 Luna and DeepSeek V4.1 Flash, the gains average two runs of every negotiation and the last "
             "column counts the first. The Gemini models could not accept offers (section 8).",
         )
@@ -523,6 +603,10 @@ class Paper:
         m = self.n.misreport
         if not all(r[k].est < 0 for r in m.by_model for k in ("lie10", "lie25")):
             raise SystemExit("the text says that the average is negative for every model")
+        if any(lie.honest_only.worse != lie.honest_only.worlds for lie in (m.room10, m.room25)):
+            raise SystemExit("the text says that every lie larger than the room cost the owner money")
+        if max(r.honest_gain for r in m.by_model) >= self.n.patient.honest:
+            raise SystemExit("the text says that the patient buyer beat every model on average")
         return {
             "todo": lambda text: f'<p class="todo">To settle: {text}</p>' if local.get("notes") else "",
             "N": self.n,
@@ -532,6 +616,7 @@ class Paper:
             "clear_tough": lambda: sum(r[a].lo > 0 for r in self.n.tough.by_model for a in ("A1", "A2")),
             "gemini_unusable": m.gemini_unusable,
             "above_text": self.above_text,
+            "best_model": lambda: max(m.by_model, key=lambda r: r.honest_gain),
             "figure_models": self.models(),
             "figure_room": self.room(),
             "figure_tough": self.tough(),
@@ -542,6 +627,8 @@ class Paper:
             "table_doses": self.doses(),
             "table_tough": self.goals(),
             "table_messages": self.messages(),
+            "table_thinking": self.settings_of_haiku(),
+            "table_single": self.single(),
             "table_planned": self.planned(),
             "table_models": self.by_model(),
             **local,
@@ -552,7 +639,10 @@ def fill(template: str, names: Mapping[str, Any]) -> str:
     """The template is part of this repository. Its expressions are code, not outside input."""
 
     def value(match: re.Match[str]) -> str:
-        return str(eval(match[1].strip(), {"__builtins__": {}}, dict(names)))
+        result = eval(match[1].strip(), {"__builtins__": {}}, dict(names))
+        if not isinstance(result, str | int):
+            raise SystemExit(f"not a finished number or text: {match[1].strip()}")
+        return str(result)
 
     return re.sub(r"\{\{(.+?)\}\}", value, template)
 

@@ -33,7 +33,8 @@ The brackets show the 95% interval: the range that fits the data.
 
 - **25% too low clearly hurt.** The average was negative for every model, and for 12 of the 15 the whole interval was.
 - **10% too low probably hurt.** The average was negative for every model as well, but the interval only just
-  excludes zero, and in one of the checks it does not. For a single model it is usually too uncertain to call:
+  excludes zero, and in one of the checks it does not. Leaving out one property at a time keeps the loss between $3,360
+  and $5,663, but the interval excludes zero in only 11 of the 20 cases. (At 25% it does in all 20.) For a single model it is usually too uncertain to call:
   for 13 of the 15 the interval includes zero.
 - **Much of this comes from the game, not from the AI.** The fixed rule lost about as much at 25%. At 10% the models did
   about $3,500 worse than the rule, but that interval includes zero (-$7,184 to $248).
@@ -54,10 +55,34 @@ At 10% the parts add up to -$4,319 instead of -$4,330, because one negotiation i
 
 The agent believes the low number and turns down prices its owner would have been happy to pay.
 
-![Change in gain from a 10% lie against the room left for a deal, one dot per property](figures/room-for-a-deal.svg)
+## When the lie is larger than the room
 
-Each dot is one of the 20 properties, averaged over all fifteen models. The room is the value that the agent was told minus the
-lowest price the seller accepts. This split was added later, for the paper.
+The room is the true value minus the lowest price the seller accepts. This comparison was added later, for the paper.
+
+![Change in gain against the size of the lie, both as a share of the room, one dot per property and lie](figures/room-for-a-deal.svg)
+
+Each dot is one lie on one of the 15 properties with room for a deal, averaged over all fifteen models. **Whenever the lie was
+larger than the room, the owner lost:** on all 7 such properties at 10% and on all 13 at 25%. For an agent that respects the
+number it was told, this is little more than arithmetic. Where the lie was smaller, the results went both ways. An owner
+cannot check this beforehand, because the room depends on what the seller needs.
+
+## A patient buyer without AI
+
+The fixed rule in the first table is a simple one. After seeing the results we wrote a second one (`paper/patient.py`). It
+repeats its price goal until its last turn. Then it takes the seller's latest ask if that is not above the value it was told,
+and otherwise offers that value. It uses nothing that the AI buyers are not told. It was not tuned.
+
+| Honest owners, the same 20 properties | Gain per negotiation |
+|---|---|
+| The whole room, the most anyone could gain | $49,953 |
+| **Patient buyer, no AI** | **$46,317** |
+| Best of the 15 models (GPT-6.2 Sol) | $44,145 |
+| Average of the 15 models | $36,887 |
+| The simple fixed rule from above | $35,180 |
+
+The patient buyer gained $9,430 more than the average model ($5,506 to $13,355). It wins because this seller always comes down
+and never walks away, so waiting is free. A real seller might end the talks. A false value cost the patient buyer money too:
+$6,837 at 10% ($1,559 to $12,115) and $30,656 at 25% ($14,372 to $46,939).
 
 ## What else we learned
 
