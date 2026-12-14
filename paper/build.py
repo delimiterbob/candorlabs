@@ -335,6 +335,20 @@ class Paper:
         def row(name: str, where: str, models: str, keys: Sequence[str], worlds: str) -> list[str]:
             return [name, where, models, worlds, num(sum(t[k].runs for k in keys))]
 
+        # The sizes in the note below, as models times properties times versions.
+        sizes = {
+            "expansion-1/settings-reports": 3 * 20 * 3 * 5,
+            "expansion-1/settings-firm-seller": 3 * 20 * 2 * 3,
+            "expansion-1/settings-effort": 3 * 20 * 2 * 3,
+            "next-1/honest-but-tough": 3 * 40 * 2 * 4,
+            "overpaying-1": 3 * 80 * 8,
+            "thinking-1": 160 * 6,
+        }
+        if (
+            any(t[k].runs != size for k, size in sizes.items())
+            or sum(t[k].runs for k in sets) != 15 * 20 * 2 * 3
+        ):
+            raise SystemExit("the note of Table 1 no longer fits the studies")
         rows = [
             row("Fifteen models, three reports", "4.1 to 4.4", "15", sets, "20"),
             row("Other settings", "4.4, 4.5", "3", settings, "the same 20"),
@@ -348,7 +362,11 @@ class Paper:
             ["Study", "Section", "Models", "Properties", "Negotiations"],
             rows,
             f"Together {num(self.n.totals.runs)} negotiations on {self.n.totals.worlds} properties. Run on 13 and "
-            "14 December 2026.",
+            "14 December 2026. The first row is 15 models × 20 properties × 2 versions (with and without messages) × 3 "
+            "reports. The other settings are 900 negotiations on the size of the lie (3 × 20 × 3 versions × 5 reports; the "
+            "third version has no loyalty clause), 360 with a tougher seller and 360 with more thinking (3 × 20 × 2 × 3 "
+            "each). The last three studies are 3 × 40 × 2 versions × 4 ways to brief the agent, 3 × 80 × 8 combinations, "
+            f"and 160 × 6 settings. Another {self.n.totals.without_ai} negotiations were played by buyers without AI.",
         )
 
     def lie(self) -> str:
@@ -359,14 +377,16 @@ class Paper:
                 "Scripted buyer, no AI",
                 *(f"{usd(m[k].est)} ({ci(m[k])})" for k in ("lie10_rule", "lie25_rule")),
             ],
-            ["Share of negotiations with a deal", pct(m.low10_deal_share), pct(m.low25_deal_share)],
+            [
+                "Patient buyer, no AI",
+                *(f"{usd(self.n.patient[k].est)} ({ci(self.n.patient[k])})" for k in ("lie10", "lie25")),
+            ],
         ]
         return table(
             "Table 2. Change in the owner's true gain per negotiation, compared with an honest owner.",
             ["", "Value 10% too low", "Value 25% too low"],
             rows,
-            f"20 properties, 95% intervals in brackets. Honest owners got a deal in {pct(m.honest_deal_share)} of the "
-            "negotiations.",
+            "20 properties, 95% intervals in brackets. Section 4.4 describes the two buyers without AI.",
         )
 
     def parts(self) -> str:
@@ -398,7 +418,12 @@ class Paper:
         ]
         return table(
             "Table 4. The size of the lie: three small models and a scripted buyer on the same 20 properties.",
-            ["Reported value", "Owner's gain, models", "Share of deals, models", "Owner's gain, script"],
+            [
+                "Reported value",
+                "Owner's gain, three models",
+                "Share of deals, three models",
+                "Owner's gain, script",
+            ],
             rows,
             "Changes compared with an honest owner, 95% intervals in brackets. Claude Haiku 5.5, GPT-6 Luna and "
             "DeepSeek V4.1 Flash.",
@@ -438,8 +463,8 @@ class Paper:
             "Table 6. Negotiations in which the agent agreed to more than the true value, honest owners.",
             ["Model", "With messages", "Numbers only", "Difference in points"],
             rows,
-            "80 properties. 98.3% intervals in brackets, because three comparisons were named in advance for Claude Haiku. "
-            "The other two models were not part of that plan.",
+            "80 properties. 98.3% intervals in brackets: 95%, corrected for the three comparisons named in advance for "
+            "Claude Haiku (Bonferroni). The other two models were not part of that plan, so their intervals only describe.",
         )
 
     def settings_of_haiku(self) -> str:
@@ -521,8 +546,8 @@ class Paper:
                 "Fifteen models",
                 "The effect of a 10% lie on the true gain, averaged over all models. Listed beside it: the 25% lie, each "
                 "model, messages, the scripted buyer, the split of Table 3, and which models pay more than they were told.",
-                "The split by room (section 4.3). Leaving out the Gemini models, the unusable negotiations or single "
-                "properties. The patient buyer.",
+                "The split by room (section 4.3). Leaving out the Gemini models, the first three models, the unusable "
+                "negotiations, the properties without room or single properties. The patient buyer.",
             ],
             [
                 "Other settings",
@@ -549,7 +574,8 @@ class Paper:
             [
                 "Thinking switched",
                 "Strong thinking against none, with messages. No messages against messages, without thinking.",
-                "Who named the price. Good deals closed. The owner's gain. The comparison with the patient buyer.",
+                "Who named the price. Good deals closed. The owner's gain. Strong thinking against the usual setting. The "
+                "comparison with the patient buyer.",
             ],
         ]
         return table(
@@ -599,6 +625,16 @@ class Paper:
             raise SystemExit("the sentence about overpaying models no longer fits the numbers")
         return f"{often[0]}, {often[1]} and {often[2]}. It was rare in {rare[0]}, {rare[1]} and {rare[2]}"
 
+    def both(self, way: str) -> Node:
+        """Claude Haiku on one thinking setting, with and without messages together."""
+        cells = [self.n.overpaying.thinking[f"{way}_{arm}"] for arm in ("A1", "A2")]
+        return Node(
+            over=sum(c["count"] for c in cells),
+            of=sum(c.of for c in cells),
+            good=sum(c.good_deals["count"] for c in cells),
+            possible=sum(c.good_deals.of for c in cells),
+        )
+
     def namespace(self, local: Mapping[str, str]) -> dict[str, Any]:
         m = self.n.misreport
         if not all(r[k].est < 0 for r in m.by_model for k in ("lie10", "lie25")):
@@ -607,6 +643,8 @@ class Paper:
             raise SystemExit("the text says that every lie larger than the room cost the owner money")
         if max(r.honest_gain for r in m.by_model) >= self.n.patient.honest:
             raise SystemExit("the text says that the patient buyer beat every model on average")
+        if not all(self.n.patient[k].est < m[k].est for k in ("lie10", "lie25")):
+            raise SystemExit("the text says that a lie cost the patient buyer more than the models")
         return {
             "todo": lambda text: f'<p class="todo">To settle: {text}</p>' if local.get("notes") else "",
             "N": self.n,
@@ -616,6 +654,8 @@ class Paper:
             "clear_tough": lambda: sum(r[a].lo > 0 for r in self.n.tough.by_model for a in ("A1", "A2")),
             "gemini_unusable": m.gemini_unusable,
             "above_text": self.above_text,
+            "both": self.both,
+            "later_models": m.models - m.first_models,
             "best_model": lambda: max(m.by_model, key=lambda r: r.honest_gain),
             "figure_models": self.models(),
             "figure_room": self.room(),

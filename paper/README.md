@@ -1,6 +1,7 @@
 # The paper
 
-A draft of the preprint. It is exploratory work, and nothing here has been published or registered.
+A draft of the preprint. It is exploratory work. The code is public, the records are not uploaded yet, and no study was
+registered in advance.
 
 | File | What it is |
 |---|---|

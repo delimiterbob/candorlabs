@@ -30,7 +30,7 @@ code { font: 9pt Consolas, monospace; }
 .abstract .keywords { font-size: 9.2pt; color: #666; }
 p:has(+ ol), p:has(+ ul), p:has(+ .table) { break-after: avoid; }
 .todo { padding: 4pt 8pt; font-size: 9.6pt; background: #fff3c4; text-align: left; }
-.after { font-style: italic; color: #555; }
+.after { font-style: italic; color: #555; break-after: avoid; }
 .table, figure { margin: 10pt 0 14pt; break-inside: avoid; }
 .caption { margin: 0 0 4pt; font-size: 9.8pt; text-align: left; color: #444; break-after: avoid; }
 .note, figcaption { margin: 4pt 0 0; font-size: 9.2pt; line-height: 1.35; text-align: left; color: #666; }

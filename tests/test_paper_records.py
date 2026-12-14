@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -109,6 +110,20 @@ def test_a_number_that_is_missing_stops_the_build() -> None:
     assert build.fill("{{ num(N.result['est']) }}", names) == "2"
     with pytest.raises(SystemExit, match="not a finished number"):
         build.fill("{{ N.result.clear }}", names)
+
+
+def test_the_text_is_complete_with_the_stored_numbers() -> None:
+    """Every expression gives a value, the guards on the wording hold, and only known tags are left."""
+    numbers = json.loads((ROOT / "paper/numbers.json").read_text(encoding="utf-8"), object_hook=build.Node)
+    names = build.Paper(numbers).namespace({"author": "A", "essay": "", "status": "S"})
+    page = build.fill((ROOT / "paper/paper.html").read_text(encoding="utf-8"), names)
+    assert "{{" not in page
+    assert "To settle" not in page  # notes for the author appear only on request
+    tags = set(re.findall(r"</?([a-z][a-z0-9]*)", re.sub(r"<svg.*?</svg>", "", page)))
+    text = {"h1", "h2", "h3", "p", "b", "i", "ol", "ul", "li", "code", "br", "section", "div"}
+    assert tags <= text | {"figure", "figcaption", "table", "thead", "tbody", "tr", "th", "td"}
+    thinking = numbers.overpaying.thinking
+    assert f"overpay in {thinking.off_A1['count'] + thinking.off_A2['count']} of 320 negotiations" in page
 
 
 def test_the_charts_on_github_show_the_current_numbers() -> None:

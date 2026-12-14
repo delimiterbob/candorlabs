@@ -35,9 +35,12 @@ The brackets show the 95% interval: the range that fits the data.
 - **10% too low probably hurt.** The average was negative for every model as well, but the interval only just
   excludes zero, and in one of the checks it does not. Leaving out one property at a time keeps the loss between $3,360
   and $5,663, but the interval excludes zero in only 11 of the 20 cases. (At 25% it does in all 20.) For a single model it is usually too uncertain to call:
-  for 13 of the 15 the interval includes zero.
-- **Much of this comes from the game, not from the AI.** The fixed rule lost about as much at 25%. At 10% the models did
-  about $3,500 worse than the rule, but that interval includes zero (-$7,184 to $248).
+  for 13 of the 15 the interval includes zero. All models played the same 20 properties, so fifteen negative averages are
+  not fifteen separate confirmations.
+- **At 25%, most of this comes from the game, not from the AI.** The fixed rule lost about as much. At 10% the models did
+  about $3,500 worse than the rule, but that interval includes zero (-$7,184 to $248). A second rule, the patient buyer
+  of the paper, lost more than the models at both sizes. So at 10% we cannot say how much belongs to the AI.
+  *(Reworded on 2026-12-14. The first version did not separate the two sizes. The numbers are unchanged.)*
 
 Our first hypothesis (H1) says that a report 10% too low **helps** the buyer. Nothing here supports it. The studies lean
 the other way.

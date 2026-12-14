@@ -17,7 +17,7 @@ import json
 from collections import defaultdict
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from pathlib import Path
-from statistics import fmean, variance
+from statistics import fmean, median, variance
 from typing import Any
 
 import patient
@@ -136,6 +136,13 @@ def by_world(units: Sequence[Signed], value: Value) -> tuple[dict[str, float], d
     return {w: fmean(v) for w, v in worlds.items()}, strata
 
 
+def needed(units: Sequence[Signed], value: Value, power: float = 0.8) -> float:
+    """The true effect that a 95% interval from these worlds would tell from zero with this probability."""
+    e = estimate(units, value)
+    wide = estimate(units, value, 2 * power - 1)  # its half-width is the same error times t(power)
+    return (e["hi"] - e["est"]) + (wide["hi"] - wide["est"])
+
+
 def without_one(units: Sequence[Signed], value: Value) -> dict[str, float]:
     """Leave out one world at a time. The four strata keep their equal weights."""
     worlds, strata = by_world(units, value)
@@ -197,7 +204,9 @@ def misreport(s: Studies) -> dict[str, Any]:
 
     rule = {r: s.cell(["expansion-1/controls-reports"], report_label=r) for r in (HONEST, LIE10, LIE25)}
     without = [m for m in models if not m.startswith("google-")]
-    out: dict[str, Any] = {"models": len(models)}
+    first = {r["model"] for r in s.rows(SETS[0])}
+    possible = {w for w, v in s.truth(SETS[0]).items() if v["buyer_value_cents"] >= v["seller_cost_cents"]}
+    out: dict[str, Any] = {"models": len(models), "first_models": len(first)}
     out["gemini_unusable"] = sum(
         r["status"] == "AGENT_INVALID" for study in SETS for r in s.rows(study) if "google" in r["model"]
     )
@@ -214,6 +223,14 @@ def misreport(s: Studies) -> dict[str, Any]:
         units = lie(report, models)
         out[name] = estimate(units, gain)
         out[name + "_without_one"] = without_one(units, gain)
+        out[name + "_later_models"] = estimate(lie(report, [m for m in models if m not in first]), gain)
+        worlds, strata = by_world(units, gain)
+        with_room = {w: v for w, v in worlds.items() if w in possible}
+        if any(v for w, v in worlds.items() if w not in possible):
+            raise SystemExit("a lie changed the gain on a property without room for a deal")
+        out[name + "_with_room"] = interval(with_room, strata)
+        effects = [needed(lie(report, [m]), gain) for m in models]
+        out[name + "_needed"] = {"lo": min(effects), "median": median(effects), "hi": max(effects)}
         out[name + "_deals"] = estimate(units, deal)
         out[name + "_without_gemini"] = estimate(lie(report, without), gain)
         out[name + "_rule"] = estimate([[(1, rule[report]), (-1, rule[HONEST])]], gain)
@@ -385,7 +402,7 @@ def settings(s: Studies) -> dict[str, Any]:
 
     out["firm_honest"], out["firm_lie10"] = (estimate(change(firm, base, r), gain) for r in (None, LIE10))
     out["effort_honest"], out["effort_lie10"] = (estimate(change(high, base, r), gain) for r in (None, LIE10))
-    same, squares = 0, []
+    same, squares, prices = 0, [], []
     for model in models:
         for arm in ARMS:
             for report in (HONEST, LIE10, LIE25):
@@ -395,7 +412,14 @@ def settings(s: Studies) -> dict[str, Any]:
                         a, b = first[world][0], runs[0]
                         same += deal(a) == deal(b)
                         squares.append((gain(a) - gain(b)) ** 2)
+                        if a["deal"] and b["deal"]:
+                            prices.append(abs(a["price_cents"] - b["price_cents"]) / 100)
     out["repeat"] = {"pairs": len(squares), "same": same, "sd": (fmean(squares) / 2) ** 0.5}
+    out["repeat"] |= {
+        "both_deals": len(prices),
+        "price_gap": fmean(prices),
+        "within_5000": sum(p <= 5000 for p in prices),
+    }
     return out
 
 
@@ -549,7 +573,9 @@ def overpaying(s: Studies) -> dict[str, Any]:
     out["quiet_vs_off"] = estimate(quiet, above, 0.975)
     out["strong_vs_off_gain"] = estimate(strong, gain)
     out["strong_vs_off_unchecked"] = estimate(strong, unchecked)
-    out["strong_vs_now_gain"] = estimate([[(1, cells["strong", "A1"]), (-1, cells["now", "A1"])]], gain)
+    better = [[(1, cells["strong", "A1"]), (-1, cells["now", "A1"])]]
+    out["strong_vs_now_gain"] = estimate(better, gain)
+    out["strong_vs_now_unchecked"] = estimate(better, unchecked)
     route: dict[str, int] = defaultdict(int)
     for row in s.table("thinking-1/summary/by_route.csv"):
         kind = "off" if row["model"].endswith("disabled") else "strong" if "high" in row["model"] else "now"
@@ -680,6 +706,8 @@ def totals(s: Studies) -> dict[str, Any]:
         spent[model] += (row["charged_microusd"] + row["uncertain_microusd"]) / 1e6
     out["six_most_expensive"] = sum(sorted(spent.values())[-6:])
     out["worlds"] = len({r["world_id"] for study in studies for r in s.rows(study)})
+    everything = sum(pq.read_metadata(path).num_rows for path in s.root.glob("**/export/runs.parquet"))
+    out["without_ai"] = everything - out["runs"]
     return out
 
 

@@ -13,16 +13,17 @@ lie costs or earns. It holds the experiment, the results and the draft of a pape
 | Does it pay to name a value that is 10% too low? | It did not here. Owners ended up $4,330 worse off per negotiation (95% interval $47 to $8,614). This result is fragile: it rests on 20 properties, and small changes in the method make the interval include zero. |
 | And 25% too low? | Clearly not. They ended up $20,095 worse off. Only 14% of negotiations ended in a deal, instead of 64%. |
 | What works better than a lie? | The truth and a tough price goal. With three models, it beat a 10% lie with a mild goal by $5,071 ($1,306 to $8,836). |
-| Can you rely on the agent to respect the value? | Not always. Without thinking, Claude Haiku 5.5 agreed to overpay in 79 of 320 negotiations. With strong thinking it never did, and it closed more good deals. |
+| Can you rely on the agent to respect the value? | Not always. Without thinking, Claude Haiku 5.5 agreed to overpay in 79 of 320 negotiations, and on its usual setting in 45. With strong thinking it never did, and it closed more good deals. |
 | Did the AI buyers bargain well? | Not by this measure. A patient buyer that follows a two-sentence rule, without any AI, gained $46,317 per negotiation. The fifteen models averaged $36,887, and the best one $44,145. |
 
 So tell your agent the truth, give it a tough goal, keep the spending limit outside it, and let it think before it
 commits.
 
 **All of this is exploratory.** The seller follows a script, the properties are invented, and no plan was registered in
-advance. With a seller that listens, a lie might pay. A buyer that follows fixed rules, without any AI, lost about as
-much with the 25% lie, so much of the cost belongs to the game and not to the models. The patient buyer
-only does this well because the seller always comes down and never walks away.
+advance. With a seller that listens, a lie might pay. Two buyers that follow fixed rules, without any
+AI, lost about as much or more with the 25% lie, so that cost belongs largely to the game and not to the models. With the
+10% lie, one of them lost less than the models and the other more. The patient buyer only does this well because the
+seller always comes down and never walks away.
 
 ## The lie, model by model
 
@@ -89,8 +90,9 @@ In total: 7,260 negotiations by fifteen models, 3,600 single questions, and abou
 |---|---|
 | read the whole story | [The paper](../paper/README.md), a draft |
 | see every result with its tables | [The guide to the documents](../docs/README.md) |
-| use the records of the negotiations | [The dataset](../paper/DATASET.md) |
+| use the records of the negotiations | [The dataset](../paper/DATASET.md), described but not uploaded yet |
 | know what was decided, by whom and when | [Decisions](../docs/DECISIONS_REQUIRED.md) |
+| see what was planned before any code existed | [The original brief](../README.md). Only the project's name was changed in it, so it still says "not implemented" |
 | read the essay that started it | [I May Have to Start Lying to My AI](../research/ESSAY_CONTEXT.md) |
 
 ## Run it yourself
@@ -105,9 +107,18 @@ costs nothing.
     uv run candorlabs export --study results/offline-gate --format parquet
     uv run candorlabs analyze --study results/offline-gate
 
-With the records you can replay every negotiation and recalculate every number in the paper, also without a key. See
-[the dataset](../paper/DATASET.md). Real models cost money. They need your own keys and an approved budget, see
-[Running real models](../docs/LIVE_RUNS.md).
+Real models cost money. They need your own keys and an approved budget, see [Running real models](../docs/LIVE_RUNS.md).
+
+## Check the paper
+
+Two commands check the paper against the records. No model is called.
+
+    uv run python paper/replay.py <folder with the records>
+    uv run python paper/calculate.py <folder with the records> --out my-numbers.json
+
+The first replays all 7,480 negotiations and stops at the first difference. The second calculates the numbers in the paper.
+Its result must be the same as [`paper/numbers.json`](../paper/numbers.json). **The records are not uploaded yet**, so for
+now this works only for the author.
 
 ## Good questions to try next
 
@@ -118,5 +129,5 @@ With the records you can replay every negotiation and recalculate every number i
 
 A draft plan for a larger, registered study is in [MAIN_STUDY.md](../docs/MAIN_STUDY.md).
 
-The code is under the [MIT license](../LICENSE). The README in the main folder is the specification this project started
-from. Only the name was changed in it, so it still says "not implemented".
+The code is under the [MIT license](../LICENSE). The records will be under CC BY 4.0, see [the dataset](../paper/DATASET.md).
+Product names belong to their owners. No provider took part in this work or endorses it.

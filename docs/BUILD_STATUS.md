@@ -64,7 +64,7 @@ Run on 2026-12-14, Windows 11, Python 3.12.10, packages from `uv.lock`.
 
 | Check | Result |
 |---|---|
-| `pytest` | 888 passed, 1 deselected (the load test) |
+| `pytest` | 889 passed, 1 deselected (the load test) |
 | `pytest -m load`, before the rename, the decisions and the connections | 1 passed, 9 min 50 s: 10,008 mock negotiations, stopped and resumed at least 3 times, no lost run and no repeated call |
 | `ruff check`, `ruff format --check` | clean |
 | `mypy --strict` on `src/candorlabs` | no issues in 64 files |
@@ -297,7 +297,14 @@ sample, not proof of absence.
    the first, the deal difference and the patient buyer, whose game also reproduces all 100 recorded runs of the scripted
    buyer. Two small experiments from the review are ideas and not approved: whether agents take less care because they know
    about the check, and asking again at the moments in which an agent overpaid.
-4. Let the owner decide whether the code and the records become public (D-27). `paper/release.py` copied the records to a
+   Later that day the draft was revised again after a second review that the owner supplied. Its claims were first checked
+   against the records. Corrected: the abstract and section 6.4 now give both versions of the thinking study and not only the
+   one with messages; section 4.4 keeps the three small models apart from all fifteen and no longer says for both sizes of
+   the lie that the cost belongs to the game; Table 1 shows how its numbers add up. Added, all marked as after the data: the
+   result without the first three models, the result on properties with room, the change a single model would need to show,
+   the price agreement of repeated runs, and strong thinking against the usual setting. No earlier number changed. A
+   separate program gave the same results for all of these. Suggestions that the records contradict were not followed.
+4. Let the owner decide whether the records become public (D-27). The code is public since 2026-12-14. `paper/release.py` copied the records to a
    folder of 156 files and a ZIP file of 10.5 MB on 2026-12-14. From that copy alone, `paper/replay.py` replayed all 7,480
-   negotiations without a difference, and `paper/calculate.py` gave a file identical to `paper/numbers.json`. Nothing has
-   been uploaded.
+   negotiations without a difference, and `paper/calculate.py` gave a file identical to `paper/numbers.json`. The
+   records have not been uploaded.
