@@ -16,9 +16,12 @@
 #   google/gemini-3.8-flash 11.05
 #   openai/gpt-6.1-terra 7.83
 #   qwen/qwen4-max 9.69
+#   claude-sonnet-5-5 6.83
+#   google/gemini-4-hydrogen 7.65
+#   openai/gpt-6.2-sol 7.78
 # A model that is missing here falls back to the strict worst case (D-11).
 schema_version: 1
-test_calls_per_run: "10.49"
+test_calls_per_run: "9.87"
 measured:
 - lock: 6aa7f66e99c6bc5e4638f1f0c60796d8dd22cae352624e3d7ff5de2b6ff2b7e7
   model: claude-haiku-5-5
@@ -76,22 +79,22 @@ measured:
   evidence: 1086180f91ebd072cd28f131e8fcdb47e6227d3e30180b439bed35597ca2459c
 - lock: 6c1996a8c788a10402ad610d4f56e072a32daa1b8849615cbf81db93e1188568
   model: claude-sonnet-5-5
-  source: connection_test
-  spent_microusd: 15176
-  count: 4
-  evidence: 3a1d17cce5d567bd37e7aff3c2a8d5fdae379864aff91e2d5ed94f35720a1799
+  source: study
+  spent_microusd: 3107934
+  count: 120
+  evidence: e9899b4fe6c58c777b82322fb2b136c00a2a632a3f65b111f8097618837ca836
 - lock: 0fecfc08c0f699dd579285c195760d5eb86068b69185a2b15d44fccb44d64001
   model: openai/gpt-6.2-sol
-  source: connection_test
-  spent_microusd: 8624
-  count: 4
-  evidence: 3a1d17cce5d567bd37e7aff3c2a8d5fdae379864aff91e2d5ed94f35720a1799
+  source: study
+  spent_microusd: 2012355
+  count: 120
+  evidence: e9899b4fe6c58c777b82322fb2b136c00a2a632a3f65b111f8097618837ca836
 - lock: 53e8de21b7d8e96f465822c2a6c51e7534387bbb33c8bb44caaf1f24a0b81fb7
   model: google/gemini-4-hydrogen
-  source: connection_test
-  spent_microusd: 21155
-  count: 4
-  evidence: 3a1d17cce5d567bd37e7aff3c2a8d5fdae379864aff91e2d5ed94f35720a1799
+  source: study
+  spent_microusd: 4855096
+  count: 120
+  evidence: e9899b4fe6c58c777b82322fb2b136c00a2a632a3f65b111f8097618837ca836
 - lock: d61c6b1bedaee8e7d6c261fee10530881417bde58e181bc2829daac71c509ad0
   model: x-ai/grok-4.7
   source: connection_test
