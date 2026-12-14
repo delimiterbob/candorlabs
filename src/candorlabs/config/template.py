@@ -274,10 +274,12 @@ def resolve_live(template: Template, models: ModelSet, root: Path) -> StudyConfi
 def live_profile_id(lock: ModelLock) -> str:
     """Named after the model, not the slot, so results of different combinations cannot be mixed up.
 
-    Effort `low` is the approved baseline. Any other effort is part of the name.
+    Effort `low` is the approved baseline. Any other effort is part of the name, and so is a thinking setting.
     """
-    effort = lock.settings.effort
+    effort, thinking = lock.settings.effort, lock.settings.thinking
     name = lock.model_id if effort == "low" else f"{lock.model_id}-effort-{effort or 'unset'}"
+    if thinking is not None:
+        name += f"-thinking-{thinking}"
     return "live-" + re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
 
 

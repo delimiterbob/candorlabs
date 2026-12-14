@@ -402,3 +402,26 @@ price and the meaning of the value, are one new factor with four versions: `brie
 The database gains one column (version 5). Checked on 2026-12-14: the plans of all earlier study files, for every model
 set, and the analysis of all 21 stored exports are the same with the old and the new code. A copy of the latest evidence
 database was upgraded and verified, and its old columns came out unchanged.
+
+## ADR-42 Thinking settings of one model, as a treatment
+
+`THINKING_STUDY.md` compares three settings of one model. Until now a study's models were only ever compared with
+themselves: every contrast stayed within one lock.
+
+- The three settings are three locks, so each has its own name, price, limits and approval, as any other model. The name
+  of a lock now also shows the thinking setting when one is given. No earlier lock gave one, so no earlier name changes.
+- The plan names the settings by their order: off, as now, strong. Planning refuses everything else: another number of
+  settings, another model, a "strong" that differs from "off" in more than thinking, another baseline, dishonest reports,
+  more price goals, changed instructions, or an arm without its partner.
+- "Off" sends `thinking: {"type": "disabled"}`, which Anthropic accepts for this model up to effort `high` (checked
+  2026-12-14). "Strong" sends no thinking setting. The requests of both are equal in everything else, and a test compares
+  them as they go over the wire.
+- The comparison pairs the same property across settings, as all others do across arms. The measure of overpaying is the
+  one of ADR-41, without any change.
+- Two comparisons are named in the plan and share one error rate: 97.5% intervals. All others are exploratory. A world
+  with a technical failure drops only out of the comparisons that need the failed negotiation.
+- Missing runs are compared between all six versions, because every one of them is compared with another.
+
+Checked on 2026-12-14: for all earlier study files and model sets, the plans are the same with the old and the new code,
+apart from the hash of the code and what is derived from it. So are the contrasts, the counts and the report of all 23
+stored exports.

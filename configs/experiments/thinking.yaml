@@ -1,0 +1,16 @@
+# Added by the build. Does thinking first stop Claude Haiku from overpaying (docs/THINKING_STUDY.md)?
+# Thinking off, as now or strong, each with and without messages, for honest owners only. New worlds. All cells
+# run in one random order. For use with configs/model-sets/set-07-thinking.yaml. Not approved for paid use.
+extends: pilot.yaml
+study:
+  id: thinking
+  seed: 20261218
+  analysis_seed: 20261219
+scenario:
+  worlds: 160
+design:
+  reports_pct: [0]
+execution:
+  provisional_cap_usd: 250
+analysis:
+  primary_contrast: thinking_and_messages_overpaying

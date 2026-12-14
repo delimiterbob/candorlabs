@@ -131,3 +131,9 @@ measured:
   spent_microusd: 540657
   count: 120
   evidence: 068c1901dbc682b7fc166a3f6ffa542c90c73136805f33d9788afae6464c6180
+- lock: 8ee9a0be0e8e6a4ba2fd70e9ac3747b83bc2a5c7a29139b0a11f1aaa4497c17b
+  model: claude-haiku-5-5 (effort high, thinking off)
+  source: connection_test
+  spent_microusd: 776
+  count: 4
+  evidence: fd0ec9f2e41a4693f4c815caf9d6ba71273f6e29a15cca9577845b020f38efa1

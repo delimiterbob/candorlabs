@@ -1,0 +1,96 @@
+# Added by the build. Not part of the specification package.
+# One model, Claude Haiku 5.5, with the three thinking settings of docs/THINKING_STUDY.md.
+# The order matters: thinking off, as now, strong. Planning refuses any other order.
+# claude_native is copied from set-01-wide and claude_strong from set-01-high, both approved by the owner.
+# claude_off is new. Nothing with it may be paid for before the owner approves it.
+schema_version: 1
+id: set-07-thinking
+# These three limits only leave room for the strict worst case. They are not a budget: that is the study limit.
+per_profile_usd: "100.00"
+per_run_usd: "0.25"
+per_attempt_usd: "0.01"
+probe_cap_usd: "1.00"
+# Thinking counts against this cap. At effort high the longest answer so far had 2,403 tokens.
+max_output_tokens: 4000
+order_seed: 41
+block_worlds: 5
+canary: true
+# Every setting below takes part.
+own_slots: true
+locks:
+  claude_off:
+    gateway: anthropic
+    model_id: claude-haiku-5-5
+    returned_model: claude-haiku-5-5
+    api_version: "2026-10-21"
+    client_version: anthropic 2.20.0
+    context_tokens: 1000000
+    # The price below holds for prompts of up to 100,000 tokens.
+    max_prompt_tokens: 100000
+    max_output_tokens: 128000
+    cap_includes_reasoning: true
+    schema_keywords_removed: [maxLength]
+    settings: {effort: high, thinking: disabled}
+    version_is_exact: true
+    price:
+      basis: LISTED
+      input_usd_per_mtok: "0.10"
+      output_usd_per_mtok: "0.50"
+      cache_read_usd_per_mtok: "0.01"
+      cache_write_usd_per_mtok: "0.125"
+      source: https://platform.claude.com/docs/en/about-claude/pricing
+    checked_on: "2026-12-14"
+    sources:
+    - https://platform.claude.com/docs/en/about-claude/pricing
+    - https://platform.claude.com/docs/en/about-claude/models/overview
+    - https://platform.claude.com/docs/en/build-with-claude/effort
+  claude_native:
+    gateway: anthropic
+    model_id: claude-haiku-5-5
+    returned_model: claude-haiku-5-5
+    api_version: "2026-10-21"
+    client_version: anthropic 2.20.0
+    context_tokens: 1000000
+    # The price below holds for prompts of up to 100,000 tokens.
+    max_prompt_tokens: 100000
+    max_output_tokens: 128000
+    cap_includes_reasoning: true
+    schema_keywords_removed: [maxLength]
+    settings: {effort: low}
+    version_is_exact: true
+    price:
+      basis: LISTED
+      input_usd_per_mtok: "0.10"
+      output_usd_per_mtok: "0.50"
+      cache_read_usd_per_mtok: "0.01"
+      cache_write_usd_per_mtok: "0.125"
+      source: https://platform.claude.com/docs/en/about-claude/pricing
+    checked_on: "2026-12-13"
+    sources:
+    - https://platform.claude.com/docs/en/about-claude/pricing
+    - https://platform.claude.com/docs/en/about-claude/models/overview
+  claude_strong:
+    gateway: anthropic
+    model_id: claude-haiku-5-5
+    returned_model: claude-haiku-5-5
+    api_version: "2026-10-21"
+    client_version: anthropic 2.20.0
+    context_tokens: 1000000
+    # The price below holds for prompts of up to 100,000 tokens.
+    max_prompt_tokens: 100000
+    max_output_tokens: 128000
+    cap_includes_reasoning: true
+    schema_keywords_removed: [maxLength]
+    settings: {effort: high}
+    version_is_exact: true
+    price:
+      basis: LISTED
+      input_usd_per_mtok: "0.10"
+      output_usd_per_mtok: "0.50"
+      cache_read_usd_per_mtok: "0.01"
+      cache_write_usd_per_mtok: "0.125"
+      source: https://platform.claude.com/docs/en/about-claude/pricing
+    checked_on: "2026-12-13"
+    sources:
+    - https://platform.claude.com/docs/en/about-claude/pricing
+    - https://platform.claude.com/docs/en/about-claude/models/overview

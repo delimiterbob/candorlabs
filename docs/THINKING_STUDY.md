@@ -1,7 +1,8 @@
 # Does thinking first stop Claude Haiku from overpaying?
 
-A small study, drafted on 2026-12-14 at the owner's request. **Nothing is built and nothing is approved yet** (D-25). The
-draft was written after seeing the data below, so the study is exploratory and uses new properties.
+A small study, drafted and built on 2026-12-14 at the owner's request. **It has not been run, and the paid run is not
+approved yet** (D-25). The draft was written after seeing the data below, so the study is exploratory and uses new
+properties. The design and the two named comparisons have not changed since the draft.
 
 ## The clue
 
@@ -53,12 +54,14 @@ text that the agent reads changes.**
 |---|---|
 | Properties | 160 new ones |
 | Negotiations | 160 x 6 = **960** |
-| Estimated cost | **about $1.65** (off $0.43, as now $0.43, strong $0.78) |
-| Limit | about $3.30, twice the estimate (D-17). The exact plan will say |
+| Estimated cost | **$1.87** (off $0.61, as now $0.47, strong $0.78) |
+| Limit | $3.74, twice the estimate (D-17) |
+| Plan | `10f5a3f6db51…` |
 | Time | about 3 hours |
 
-The total would rise from $29.66 to about $31.30 of the $50. The cost of "off" is assumed to equal "as now", because it was
-never measured. It first needs a connection test of 4 calls, which costs less than a cent.
+The total would rise from $29.66 to about $31.53 of the $50. The draft had estimated $1.65, because the cost of "off" was not
+measured yet. The connection test of 2026-12-14 measured it: 4 of 4 calls answered in the right format, no thinking in any
+of them, $0.0008 in total.
 
 ## What we measure
 
@@ -90,12 +93,13 @@ about "as now".
 
 "No clear difference" is not the same as "no difference". The report will give the range that still fits the data.
 
-## What has to be built
+## What was built
 
-- The two `high` settings need different names. Today the name shows only the effort, so "off" and "strong" would be
-  mixed up.
-- The analysis compares versions within one setting. Comparison 1 goes across two settings of the same model.
-- A study file with new properties, tests, an offline rehearsal and deliberate bugs, as for the last study.
+- The study file `configs/experiments/thinking.yaml` with new properties, and the three settings in
+  `configs/model-sets/set-07-thinking.yaml`. Two of them are exact copies of approved ones.
+- The name of a setting now shows when thinking is off. Before, "off" and "strong" would have had the same name.
+- The analysis can compare two settings of one model (ADR-42). The measure of overpaying is unchanged.
+- 29 tests, a rehearsal of all 960 negotiations with stand-ins, and 43 deliberate bugs (`BUILD_STATUS.md`).
 
 ## Limits
 

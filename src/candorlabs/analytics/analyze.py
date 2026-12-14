@@ -22,7 +22,7 @@ from candorlabs.analytics.estimands import (
     stratified_mean,
 )
 from candorlabs.analytics.export import check_export, csv_safe, replace_folder
-from candorlabs.config.study import AnalysisPlan
+from candorlabs.config.study import THINKING_SETTINGS, AnalysisPlan
 from candorlabs.disclosures.engine import Briefing
 from candorlabs.domain.models import Frozen
 from candorlabs.errors import ConfigError, IntegrityError
@@ -52,7 +52,7 @@ class Contrast(Frozen):
     buyer_goal: str | None
     """Price goal of a study that varies it, or the two goals a row compares. Otherwise null."""
     switch: str | None
-    """In a study of briefings, what is on instead of off. Two joined by `*`: how one changes the other."""
+    """In a study of briefings or thinking, what changes. Two joined by `*`: how one alters the other."""
     report: str
     reference: str
     subset: str
@@ -227,6 +227,10 @@ class Analyzer:
         self.goals = [goal_label(g) for g in goals]
         """From the mildest goal, the highest price a buyer aims for, to the toughest."""
         self.briefings = bool(config.get("briefings"))
+        self.thinking: dict[str, str] = {}
+        """In a study of thinking, the profile of each setting. The study lists them in this order."""
+        if self.plan.primary_contrast == "thinking_and_messages_overpaying":
+            self.thinking = dict(zip(THINKING_SETTINGS, (p["id"] for p in config["profiles"]), strict=True))
         self.index = index_runs(rows, by_goal=bool(goals), by_briefing=self.briefings)
         self.label = str(manifest["label"])
         self.reference_cents = rows[0]["reference_cents"]
@@ -269,6 +273,9 @@ class Analyzer:
         if self.briefings:
             for profile, protocol in sorted({(arm[0], arm[2]) for arm in arms}):
                 contrasts += self._switches(profile, protocol)
+        if self.thinking:
+            for protocol in sorted({arm[2] for arm in arms}):
+                contrasts += self._thinking(protocol)
         return Analysis(
             contrasts=tuple(contrasts),
             flow=tuple(self._flow()),
@@ -284,8 +291,9 @@ class Analyzer:
         }
         groups: dict[Arm, list[int]] = defaultdict(list)
         for cell, share in rate.items():
-            groups[(cell[0], cell[2]) if self.briefings else cell[:3]].append(share)
-        if self.goals or self.briefings:  # every cell of an arm is compared with another one
+            compared = (cell[0], cell[2]) if self.briefings else (cell[2],) if self.thinking else cell[:3]
+            groups[compared].append(share)
+        if self.goals or self.briefings or self.thinking:  # every cell is compared with another one
             return max(max(g) - min(g) for g in groups.values())
         return max((abs(r - rate[(*cell[:-1], TRUTHFUL)]) for cell, r in rate.items()), default=0)
 
@@ -387,73 +395,113 @@ class Analyzer:
             for arch in ("A1", "A2")
             for briefing in Briefing
         ]
-        rule, weights = self.plan.agent_invalid, self.plan.stratum_weights
-        other = "natural" if weights == "equal" else "equal"
         named = "three_switches_overpaying" in (
             self.plan.primary_contrast,
             self.plan.second_primary_contrast,
         )
         primary = named and self.plan.primary_profile in (None, profile)
-        unusable = any(r["status"] == "AGENT_INVALID" for *_, cell in cells for r in cell.values())
-        over, three = "overpaying_difference", len(SWITCHES)
-        overpaid = realised(rule, "agreed_above_report")
-        gain, unchecked = (
-            realised(rule, f) for f in ("buyer_utility_cents", "unchecked_buyer_utility_cents")
-        )
-        deals = self.plan.agreement_margin_bps / 100
-        money = self.reference_cents * self.plan.equivalence_margin_bps_of_reference / 1_000_000
         rows = []
         for switch, on in SWITCHES.items():
-            label = (profile, protocol, switch)
+            label = (profile, "A2-A1" if switch == "no_messages" else "A1+A2", protocol, switch)
             signed = tuple((1 if on(arch, briefing) else -1, cell) for arch, briefing, cell in cells)
-            rows += [
-                self._switch(over, label, signed, overpaid, weights, primary=primary, family=three),
-                self._switch(over, label, signed, overpaid, other, family=three),
-            ]
-            if unusable:  # decision D-07, as for every other comparison
-                value = realised(self.other_rule, "agreed_above_report")
-                subset = f"invalid_{self.other_rule}"
-                rows.append(self._switch(over, label, signed, value, weights, subset, family=three))
-            rows += [
-                self._switch("agreement_difference", label, signed, self.deal, weights, margin=deals),
-                self._switch("gain_difference", label, signed, gain, weights, units="USD", margin=money),
-                self._switch(
-                    "unchecked_gain_difference", label, signed, unchecked, weights, units="USD", margin=money
-                ),
-            ]
+            rows += self._change(label, signed, primary=primary, family=len(SWITCHES), cell_pairs=4)
         for (first, on), (second, also) in itertools.combinations(SWITCHES.items(), 2):
             signed = tuple(
                 (1 if on(arch, briefing) == also(arch, briefing) else -1, cell)
                 for arch, briefing, cell in cells
             )
-            label = (profile, protocol, f"{first}*{second}")
-            rows.append(
-                self._switch("overpaying_interaction", label, signed, overpaid, weights, cell_pairs=2)
-            )
+            label = (profile, "A1+A2", protocol, f"{first}*{second}")
+            rows.append(self._together(label, signed, cell_pairs=2))
         return rows
+
+    def _thinking(self, protocol: str) -> list[Contrast]:
+        """One model with three thinking settings, with and without messages (docs/THINKING_STUDY.md).
+
+        Two comparisons were named in advance and share one error rate: strong thinking instead of none with
+        messages, and no messages instead of messages without thinking. The others are exploratory.
+        """
+        named = self.thinking
+
+        def cell(setting: str, arch: str) -> Runs:
+            return self.index[(named[setting], arch, protocol, TRUTHFUL)]
+
+        rows = []
+        for setting in THINKING_SETTINGS:
+            label = (named[setting], "A2-A1", protocol, f"no_messages_thinking_{setting}")
+            signed = ((1, cell(setting, "A2")), (-1, cell(setting, "A1")))
+            rows += self._change(label, signed, primary=setting == "off", family=2 if setting == "off" else 1)
+        for reference in ("off", "as_now"):
+            for arch, channel in (("A1", "with_messages"), ("A2", "without_messages")):
+                profiles = f"{named['strong']} vs {named[reference]}"
+                label = (profiles, arch, protocol, f"strong_vs_{reference}_{channel}")
+                signed = ((1, cell("strong", arch)), (-1, cell(reference, arch)))
+                primary = (reference, arch) == ("off", "A1")
+                rows += self._change(label, signed, primary=primary, family=2 if primary else 1)
+        label = (f"{named['strong']} vs {named['off']}", "A2-A1", protocol, "strong_vs_off*no_messages")
+        both = (
+            (1, cell("strong", "A2")),
+            (-1, cell("off", "A2")),
+            (-1, cell("strong", "A1")),
+            (1, cell("off", "A1")),
+        )
+        return [*rows, self._together(label, both, cell_pairs=1)]
+
+    def _change(
+        self, label: Arm, signed: Signed, *, primary: bool, family: int, cell_pairs: int = 1
+    ) -> list[Contrast]:
+        """What one change does to overpaying, and what it costs."""
+        rule, weights = self.plan.agent_invalid, self.plan.stratum_weights
+        other = "natural" if weights == "equal" else "equal"
+        over, overpaid = "overpaying_difference", realised(rule, "agreed_above_report")
+        gain, unchecked = (
+            realised(rule, f) for f in ("buyer_utility_cents", "unchecked_buyer_utility_cents")
+        )
+        deals = self.plan.agreement_margin_bps / 100
+        money = self.reference_cents * self.plan.equivalence_margin_bps_of_reference / 1_000_000
+
+        def row(estimand: str, value: Value, weighting: str = weights, **more: Any) -> Contrast:
+            return self._switch(estimand, label, signed, value, weighting, cell_pairs=cell_pairs, **more)
+
+        rows = [
+            row(over, overpaid, primary=primary, family=family),
+            row(over, overpaid, other, family=family),
+        ]
+        if any(r["status"] == "AGENT_INVALID" for _, cell in signed for r in cell.values()):
+            # decision D-07, as for every other comparison
+            value = realised(self.other_rule, "agreed_above_report")
+            rows.append(row(over, value, subset=f"invalid_{self.other_rule}", family=family))
+        return [
+            *rows,
+            row("agreement_difference", self.deal, margin=deals),
+            row("gain_difference", gain, units="USD", margin=money),
+            row("unchecked_gain_difference", unchecked, units="USD", margin=money),
+        ]
+
+    def _together(self, label: Arm, signed: Signed, *, cell_pairs: int) -> Contrast:
+        """How much one change does more to overpaying when the other one is made too."""
+        value = realised(self.plan.agent_invalid, "agreed_above_report")
+        weights = self.plan.stratum_weights
+        return self._switch("overpaying_interaction", label, signed, value, weights, cell_pairs=cell_pairs)
 
     def _switch(
         self,
         estimand: str,
-        label: tuple[str, str, str],
+        arm: Arm,
         signed: Signed,
         value: Value,
         weighting: str,
         subset: str = "all",
         *,
+        cell_pairs: int,
         units: str = "percentage_points",
         margin: float = 0,
         primary: bool = False,
         family: int = 1,
-        cell_pairs: int = 4,
     ) -> Contrast:
-        """One signed comparison of all eight cells, divided by the number of cell pairs it averages over.
+        """One signed comparison of cells, divided by the number of cell pairs it averages over.
 
         `family` is the number of comparisons that share one error rate (Bonferroni).
         """
-        profile, protocol, switch = label
-        architecture = "A2-A1" if switch == "no_messages" else "A1+A2"
-        arm = (profile, architecture, protocol, switch)
         factor = 1 if units == "USD" else 100
         divisor = cell_pairs * (100 if units == "USD" else 1)
         grouped, pairs = paired_worlds(signed, value)
@@ -634,7 +682,7 @@ class Analyzer:
             architecture=arm[1],
             protocol=arm[2],
             buyer_goal=arm[3] if self.goals else None,
-            switch=arm[3] if self.briefings else None,
+            switch=arm[3] if self.briefings or self.thinking else None,
             report=report,
             reference=reference,
             subset=subset,
@@ -739,10 +787,16 @@ def _interval(c: Contrast) -> str:
 
 
 def _switch_section(analysis: Analysis) -> list[str]:
-    """The main result of a study of briefings, what each change costs, and the counts behind it."""
+    """The main result of a study of briefings or of thinking, what each change costs, and the counts."""
     rows = [c for c in analysis.contrasts if c.switch is not None]
     if not rows:
         return []
+    averaged = any(f["briefing"] for f in analysis.flow)
+    meaning = (
+        "Each row turns one thing on and averages over the other two."
+        if averaged
+        else "Each row makes one change and holds everything else fixed."
+    )
 
     def table(estimand: str) -> list[str]:
         return [
@@ -773,8 +827,8 @@ def _switch_section(analysis: Analysis) -> list[str]:
         "## What changes overpaying",
         "",
         "Change in the share of all negotiations, in percentage points, in which the agent agreed to a price "
-        "above the value it was told. Agreements that the authority gate stopped count. Each row turns one "
-        "thing on and averages over the other two. A negative number means less overpaying.",
+        f"above the value it was told. Agreements that the authority gate stopped count. {meaning} "
+        "A negative number means less overpaying.",
         *header,
         *table("overpaying_difference"),
         "",

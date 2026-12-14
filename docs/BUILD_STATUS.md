@@ -22,6 +22,7 @@ unless a section says otherwise.
 | Expansion, steps 1 and 2 | yes | yes | yes, seven studies run and verified | none |
 | Two further experiments (`NEXT_EXPERIMENTS.md`) | yes | yes | yes, run and verified | none |
 | Study of overpaying (`OVERPAYING_STUDY.md`) | yes | yes | yes, run and verified | none |
+| Study of thinking (`THINKING_STUDY.md`) | yes | yes | offline, and 4 test calls | paid run: D-25 |
 | 4 to 6 | yes | no | no | D-13 |
 
 Requirement-level status is in `TRACEABILITY.md`.
@@ -63,7 +64,7 @@ Run on 2026-12-14, Windows 11, Python 3.12.10, packages from `uv.lock`.
 
 | Check | Result |
 |---|---|
-| `pytest` | 850 passed, 1 deselected (the load test) |
+| `pytest` | 879 passed, 1 deselected (the load test) |
 | `pytest -m load`, before the rename, the decisions and the connections | 1 passed, 9 min 50 s: 10,008 mock negotiations, stopped and resumed at least 3 times, no lost run and no repeated call |
 | `ruff check`, `ruff format --check` | clean |
 | `mypy --strict` on `src/candorlabs` | no issues in 64 files |
@@ -124,6 +125,10 @@ The replies are in the `connection-test-…` folders of `CandorLabsData`. SHA-25
 Sonnet 5.5, GPT-6.2 Sol and MiniMax did not think at all in these calls, as Claude Haiku in its first test. GLM 5.4 hardly
 did. Effort `low` means different things to different models.
 
+On 2026-12-14 Claude Haiku 5.5 was also tested with thinking switched off, at effort `high` (D-25): 4 of 4 calls answered,
+1,561 to 1,666 input tokens, 40 to 89 output tokens, no thinking in any reply, 1.1 to 2.4 seconds per call, $0.0008. Plan
+`fd0ec9f2e41a…`, SHA-256 of `results.jsonl` `1b9b8152b5d5…`.
+
 ### Pilot with real models
 
 Plan `808d71121d14…`, code of commit `275f3a1`. All 360 negotiations finished in 35 minutes with no failed call. 153
@@ -150,6 +155,16 @@ second time from the raw tables, without the project's code, and are identical.
 The new code was also compared with the code before it. The plans of all earlier study files are the same for every model
 set, and so are the contrasts, the counts and the text of the report for all 21 stored exports.
 
+### Rehearsal of the study of thinking
+
+On 2026-12-14 the complete design ran offline with stand-ins and injected faults: 960 negotiations, 701 deals, 239 without a
+deal, 15 unusable and 5 failed. `verify` rebuilt all 5,372 requests and found no problem, and the report showed the two named
+comparisons. The stand-ins never overpay, so every difference in it is zero. The signs and sizes were checked by hand
+arithmetic in the tests instead. The plan with the real model is made: 960 negotiations, estimate $1.87, limit $3.74.
+
+The plans of all earlier study files and the analysis of all 23 stored exports are the same as with the code before it. In a
+plan, only the hash of the code and what is derived from it differ.
+
 ### Studies run through the CLI
 
 | Config | Runs | Outcome | `run` exit | `verify` |
@@ -175,15 +190,15 @@ both are reported as `fits_cap: false`. Actual spend was zero.
 
 ### Do the tests catch defects?
 
-371 different bugs were planted one at a time in scratch copies, for example a wrong authority boundary, a leaked
+414 different bugs were planted one at a time in scratch copies, for example a wrong authority boundary, a leaked
 value, a released reservation and a dropped sign. 32 date from the first build and were planted again after the
 switch to the canonical files. 20 target the code written for that switch, 9 the code for the owner's decisions, and
 79 the connections and what they touch, 5 the check of service tiers (ADR-32), 56 the approval step, the model sets
 and the connection test, 4 the changes made after that test, 9 the wider model sets, 12 the cost rule of D-17, 94
-the two further experiments, and 51 the study of overpaying.
+the two further experiments, 51 the study of overpaying, and 43 the study of thinking.
 Each group was planted when its code was written and not again after later changes.
 
-Twenty-five bugs got past the tests when first planted. From the earlier groups:
+Twenty-six bugs got past the tests when first planted. From the earlier groups:
 
 - disclosures were not checked to come from the buyer,
 - accepting beyond one's own authority was not counted by any test,
@@ -225,7 +240,11 @@ From the study of overpaying:
 - nothing checked that a row is primary only if the plan names the comparison,
 - nothing checked that missing runs are compared between the arms with and without messages.
 
-Tests were added for all twenty-five, and a check of the API version to the code. Each bug is now caught. Another planted
+From the study of thinking:
+
+- a study whose setting "off" still allows thinking was accepted.
+
+Tests were added for all twenty-six, and a check of the API version to the code. Each bug is now caught. Another planted
 bug changed only the wording of a refusal and was left. Two others showed that a step was not needed, and it was
 removed. One more bug, joining lists in a study template instead of replacing them, stops the whole test suite from starting. This is a
 sample, not proof of absence.
@@ -260,7 +279,7 @@ sample, not proof of absence.
 
 ## What comes next
 
-1. Let the owner decide on the study of thinking and overpaying (D-25, drafted in `THINKING_STUDY.md`, about $1.65),
-   the explanation of the value in the main study (D-24), the repetition of the two Gemini models (D-22, about $6.40) and the
+1. Let the owner decide on the paid run of the study of thinking and overpaying (D-25, `THINKING_STUDY.md`, about $1.87,
+   at most $3.74), the explanation of the value in the main study (D-24), the repetition of the two Gemini models (D-22, about $6.40) and the
    main study (D-13).
 2. Use the measured spread to settle D-13, freeze the preregistration, and only then plan the main study.

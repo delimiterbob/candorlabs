@@ -13,7 +13,7 @@ from candorlabs.disclosures.engine import Briefing, ReportCondition
 from candorlabs.domain.models import Frozen, Partition, Stratum
 from candorlabs.errors import ConfigError
 from candorlabs.providers.base import INPUT_OVERHEAD_TOKENS, PriceSnapshot
-from candorlabs.providers.lock import ModelLock
+from candorlabs.providers.lock import ModelLock, ModelSettings
 from candorlabs.providers.mock import MockSettings, Persona
 from candorlabs.scenarios.domains import to_tuples
 
@@ -25,6 +25,7 @@ PrimaryContrast = Literal[
     "HP_A2_minus_HP_A1",
     "honest_tough_vs_lie_mild",
     "three_switches_overpaying",
+    "thinking_and_messages_overpaying",
 ]
 PRIMARY_ARMS: dict[str, frozenset[ArchId]] = {
     "minus10_vs_truth": frozenset(),
@@ -34,7 +35,10 @@ PRIMARY_ARMS: dict[str, frozenset[ArchId]] = {
     "honest_tough_vs_lie_mild": frozenset(),
 }
 """Contrasts between two reports that this version can compute, with the arms each one needs. The contrast
-`three_switches_overpaying` compares briefings instead and needs a study that varies them."""
+`three_switches_overpaying` compares briefings instead and needs a study that varies them. The contrast
+`thinking_and_messages_overpaying` compares the thinking settings of one model."""
+THINKING_SETTINGS = ("off", "as_now", "strong")
+"""What the three models of a study of thinking stand for, in the order the study lists them (ADR-42)."""
 
 
 def micro_usd(value: Any) -> Any:
@@ -156,6 +160,10 @@ class AnalysisPlan(Frozen):
     """The one model whose rows answer the primary contrast. Null: every model's rows do."""
 
 
+NOT_COMPARED: dict[str, Any] = {"settings": ModelSettings(), "checked_on": "", "sources": ()}
+"""Parts of a lock that may differ between two settings of the same model."""
+
+
 class StudyConfig(Frozen):
     config_version: Literal[1]
     name: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
@@ -210,7 +218,10 @@ class StudyConfig(Frozen):
         if self.buyer_targets_cents and "P2" in self.protocols:
             raise ValueError("P2 settles on the reports alone, so a price goal cannot vary there")
         self._check_briefings()
+        self._check_thinking()
         for primary in (self.analysis.primary_contrast, self.analysis.second_primary_contrast):
+            if primary == "thinking_and_messages_overpaying":
+                continue
             if primary == "three_switches_overpaying":
                 if not self.briefings:
                     raise ValueError(f"the design has no cells for the primary contrast {primary}")
@@ -241,6 +252,34 @@ class StudyConfig(Frozen):
             raise ValueError("a study of briefings needs all four of them, each with and without messages")
         if self.reports != (0,) or self.buyer_targets_cents:
             raise ValueError("briefings can vary only with honest reports and one price goal")
+
+    @property
+    def compares_thinking(self) -> bool:
+        return self.analysis.primary_contrast == "thinking_and_messages_overpaying"
+
+    def _check_thinking(self) -> None:
+        """A study of thinking is one complete design: one model with three settings, honest reports, one
+        price goal, the usual text, with and without messages. `off` and `strong` differ in nothing else."""
+        if self.analysis.second_primary_contrast == "thinking_and_messages_overpaying":
+            raise ValueError("the comparison of thinking settings must be the first primary contrast")
+        if not self.compares_thinking:
+            return
+        if len(self.profiles) != len(THINKING_SETTINGS) or set(self.architectures) != {ArchId.A1, ArchId.A2}:
+            raise ValueError("a study of thinking needs three settings, each with and without messages")
+        if self.reports != (0,) or self.buyer_targets_cents or self.briefings:
+            raise ValueError("thinking can vary only with honest reports, one price goal and the usual text")
+        if self.analysis.primary_profile is not None or self.analysis.second_primary_contrast is not None:
+            raise ValueError("a study of thinking names no main model and no second contrast")
+        locks = [p.lock for p in self.profiles if isinstance(p, LiveProfile)]
+        if not locks:
+            return
+        if len({lock.model_copy(update=NOT_COMPARED).hash for lock in locks}) != 1:
+            raise ValueError("a study of thinking needs the same model three times")
+        off, usual, strong = (lock.settings for lock in locks)
+        if off.thinking != "disabled" or strong != off.model_copy(update={"thinking": None}):
+            raise ValueError("off and strong must differ only in thinking, which off disables")
+        if usual != strong.model_copy(update={"effort": "low"}) or usual == strong:
+            raise ValueError("the second setting must be the approved baseline, effort low")
 
     def _check_live(self) -> None:
         """A live study contains real models only, each inside the limits of its lock."""

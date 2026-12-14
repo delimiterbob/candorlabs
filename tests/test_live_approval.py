@@ -341,7 +341,8 @@ def test_every_approved_lock_was_measured_and_every_measurement_belongs_to_a_shi
     for item in use.measured:
         assert item.model.split(" ")[0] == shipped[item.lock].model_id
     approved = yaml.safe_load((ROOT / approval.APPROVED_LOCKS).read_text(encoding="utf-8"))["approved"]
-    assert {a["lock"] for a in approved} == {m.lock for m in use.measured}
+    # A connection test comes before the approval of a study, so a measured lock may still wait for it.
+    assert {a["lock"] for a in approved} <= {m.lock for m in use.measured}
 
 
 def test_only_the_exact_approved_settings_count(tmp_path: Path) -> None:
