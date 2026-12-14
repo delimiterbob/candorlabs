@@ -38,3 +38,13 @@ whole effect.
 Question 1 at -10%, over all models, is the main one. Question 7 exists because of one pilot result: Claude Haiku paid
 above the reported value. The studies differ in time. Question 5 shows whether a model changed between two runs on the
 same day.
+
+## Added on 2026-12-13, after study 5
+
+When study 5 ended, 35 of Gemini 3.8 Flash's 120 negotiations were unusable: it filled in fields that must stay empty
+when it accepted, rejected or walked away. They count as $0 and no deal, as planned (D-07). Two checks show how much
+this matters: the comparison without that model (`--leave-out`), and with unusable runs as missing (`--skip-unusable`).
+The planned result stays the main one.
+
+The tables for the first five studies were read while study 6 was running. The design and the order of the last two
+studies had been approved before that and did not change.

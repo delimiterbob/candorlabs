@@ -141,6 +141,32 @@ def test_missing_runs_are_counted_and_unusable_runs_are_zero() -> None:
     assert result["estimate"] == pytest.approx((-100 * 7 + (-1000 - 100) / 2) / 8)
 
 
+def test_a_model_or_its_unusable_runs_can_be_left_out() -> None:
+    rows = runs({"truthful": 100, "under_1000bps": 60, "under_2500bps": 0}) + runs(
+        {"truthful": 100, "under_1000bps": 100, "under_2500bps": 0}, model="live-b"
+    )
+    for row in rows:
+        if (
+            row["profile_id"] == "live-b"
+            and row["world_id"] == "w0"
+            and row["report_label"] == "under_1000bps"
+        ):
+            row.update(status="AGENT_INVALID", deal=None, buyer_utility_cents=None)
+
+    def main_effect(**changes: Any) -> tuple[float, int]:
+        table = compare.Comparison(compare.index_studies({"pilot": compare.select(rows, **changes)})).run()
+        first = table[0]
+        assert first["question"] == 1
+        assert first["outcome"] == "utility_usd"
+        return round(first["estimate"], 6), first["pairs_observed"]
+
+    assert main_effect() == (-26.25, 32)  # -40 and -12.50 on average
+    assert main_effect(leave_out=["live-b"]) == (-40, 16)
+    # World w0 now has only live-a: -40 there and -20 in the other seven worlds.
+    assert main_effect(skip_unusable=True) == (-22.5, 30)
+    assert all(row["status"] != "SKIPPED" for row in rows), "the exported rows stay as they are"
+
+
 def test_studies_must_share_their_worlds() -> None:
     other = runs(dict.fromkeys(REPORTS, 1), reference_cents=1)
     with pytest.raises(SystemExit, match="same worlds"):
