@@ -2,7 +2,7 @@
 # One model, Claude Haiku 5.5, with the three thinking settings of docs/THINKING_STUDY.md.
 # The order matters: thinking off, as now, strong. Planning refuses any other order.
 # claude_native is copied from set-01-wide and claude_strong from set-01-high, both approved by the owner.
-# claude_off is new. Nothing with it may be paid for before the owner approves it.
+# claude_off is new. The owner approved it on 2026-12-14 (D-25).
 schema_version: 1
 id: set-07-thinking
 # These three limits only leave room for the strict worst case. They are not a budget: that is the study limit.

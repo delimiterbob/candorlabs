@@ -23,3 +23,4 @@ approved:
 - {lock: d896c8b1c8ef6f55dc7909840050be07db3b3a97c80ed06228bb0301b87c5973, model: claude-haiku-5-5, decision: D-19, approved_on: "2026-12-13"}
 - {lock: caec1dbc42c5dd0dffe80495f0bd6eac044e52611e95f1bcff84ce177107e12f, model: openai/gpt-6-luna, decision: D-19, approved_on: "2026-12-13"}
 - {lock: ce1f1c5710fae060f3bd510e501a9f1aec7363fb341035a7b94881296eed3bad, model: deepseek/deepseek-v4.1-flash-1017, decision: D-19, approved_on: "2026-12-13"}
+- {lock: 8ee9a0be0e8e6a4ba2fd70e9ac3747b83bc2a5c7a29139b0a11f1aaa4497c17b, model: claude-haiku-5-5, decision: D-25, approved_on: "2026-12-14"}
