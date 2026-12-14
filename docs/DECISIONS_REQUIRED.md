@@ -13,6 +13,7 @@ specification, this page takes precedence (ADR-23).
 | D-22 | **Repeat the two Gemini models with a corrected reply format**, after a connection test that also makes every model accept, reject and walk away. About $6.40. This changes the format the models see, so it is a new version of the protocol. | Their results stay in the planned average, and the report shows the average without them. |
 | D-24 | **Explain the value in the rules of the main study?** The text of D-23 made GLM 5.3 Flash overpay far less often, and no model did clearly worse with it (`OVERPAYING_RESULTS.md`). It changes the approved rules, so later studies would not be directly comparable with the earlier ones. | The rules stay as approved, without the explanation. |
 | D-26 | **Let Claude Haiku think strongly in the main study** (effort `high` instead of `low`). With strong thinking it never overpaid, and it closed more good deals (`THINKING_RESULTS.md`). It costs about $0.0008 more per negotiation, and the results are less comparable with the earlier studies. The setting itself is already approved (D-19). | The main study is not planned yet. Haiku would stay at `low`, as approved in D-10. |
+| D-27 | **Publish the code and the records together with the paper.** Both are prepared. The records are a folder and a ZIP file of 10.5 MB, built by `paper/release.py` and described in `paper/DATASET.md`. The terms of the providers leave a few points open, see "D-27" below. | The repository stays private and the records stay on the owner's computer. |
 
 ## Approved and in place
 
@@ -80,3 +81,21 @@ interest (provisionally 1% of the reference, $4,750), the multiplicity family, w
 EXP-002, and the trigger for too much missing data. That trigger may be too loose: in the first mock pilot a primary
 cell kept only 17 of 20 pairs and nothing was flagged, because the gap was exactly 5 points and the rule says more
 than 5.
+
+## D-27: before the code and the records become public
+
+The published terms of the providers were read on 2026-12-14. This is a reading, not legal advice.
+
+| Provider | What its terms say | What follows |
+|---|---|---|
+| Anthropic, OpenAI, Google, Moonshot AI | The customer owns the output, or the provider claims no ownership. None of the pages that were read forbids publishing results. Anthropic, OpenAI and Google forbid using the output or the service to build competing models. | `paper/DATASET.md` passes this on. |
+| Z.ai (two GLM models) | The customer keeps the rights in the output. Section V forbids to "use, refer to, publish" or "mention" its names without written consent, and AI output must be marked. | The records are marked. The paper names both models. Asking for consent, or leaving the names out, is the owner's choice. |
+| Parasail (ran MiniMax M3.1 Flash) | The customer owns the output. Performance information about the platform must not be published. | The published records leave out all response times. |
+| OpenRouter | Rights in the output follow the terms of each model. | See the other rows. |
+| DeepInfra (ran DeepSeek V4.1 Flash and Qwen4 35B) | Part of the page was read. It forbids nothing relevant and refers to the terms of the models. | Open. |
+| Alibaba Cloud (ran Qwen4 Max) | Only the terms for the free trial were found. They do not cover paid calls. | Open. |
+| xAI (Grok 4.7) | Not read. The site refuses automatic reading. An older version restricts benchmarking, according to a search result. | Open. The owner can read the page in a browser. |
+
+Also visible once the repository is public: the supplied specification, which names the research lead, the essay in
+`research/ESSAY_CONTEXT.md`, and short quotes of the owner's approvals on this page. The whole history was searched on
+2026-12-14. It holds no key, no private e-mail address and no path with a user name.

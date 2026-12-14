@@ -64,7 +64,7 @@ Run on 2026-12-14, Windows 11, Python 3.12.10, packages from `uv.lock`.
 
 | Check | Result |
 |---|---|
-| `pytest` | 880 passed, 1 deselected (the load test) |
+| `pytest` | 884 passed, 1 deselected (the load test) |
 | `pytest -m load`, before the rename, the decisions and the connections | 1 passed, 9 min 50 s: 10,008 mock negotiations, stopped and resumed at least 3 times, no lost run and no repeated call |
 | `ruff check`, `ruff format --check` | clean |
 | `mypy --strict` on `src/candorlabs` | no issues in 64 files |
@@ -290,3 +290,7 @@ sample, not proof of absence.
    `MAIN_STUDY.md`. It is not approved.
 3. The draft of the preprint is in `paper/`. Its intervals were calculated a second time from the exported records: 87 of 93 are
    identical to a stored table. Four are new (the split by room), and two for the scripted buyer have no stored interval.
+4. Let the owner decide whether the code and the records become public (D-27). `paper/release.py` copied the records to a
+   folder of 156 files and a ZIP file of 10.5 MB on 2026-12-14. From that copy alone, `paper/replay.py` replayed all 7,480
+   negotiations without a difference, and `paper/calculate.py` gave a file identical to `paper/numbers.json`. Nothing has
+   been uploaded.

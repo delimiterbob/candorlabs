@@ -7,9 +7,13 @@ A draft of the preprint. It is exploratory work, and nothing here has been publi
 | `paper.html` | The text. Every number from the studies is an expression in double braces. |
 | `calculate.py` | Calculates these numbers from the exported records, apart from the program's own analysis. |
 | `numbers.json` | Its result. No negotiation records, only averages, intervals and counts. |
+| `release.py`, `DATASET.md` | Copy the records into a folder and a ZIP file that can be published, with a description. |
+| `replay.py` | Replays every negotiation from that folder and compares it with the record. |
 | `build.py`, `style.css` | Fill in the numbers, draw the figures and print the PDF. |
 
     uv run python paper/calculate.py <folder with the studies> --out paper/numbers.json
+    uv run python paper/release.py <folder with the studies> <new folder>
+    uv run python paper/replay.py <that folder>
     uv run python paper/build.py --browser <path to Chrome or Edge>
 
 The result goes to `paper/out`, which Git ignores. The author's name comes from `paper/local.json`, which Git ignores too.
