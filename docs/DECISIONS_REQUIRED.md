@@ -11,6 +11,7 @@ specification, this page takes precedence (ADR-23).
 |---|---|---|
 | D-13 | **Thresholds and size of the main study.** See the last section. | Values are provisional. The pilot is a rehearsal and supports no conclusion. |
 | D-22 | **Repeat the two Gemini models with a corrected reply format**, after a connection test that also makes every model accept, reject and walk away. About $6.40. This changes the format the models see, so it is a new version of the protocol. | Their results stay in the planned average, and the report shows the average without them. |
+| D-23 | **A small study of why Claude Haiku overpays**, as drafted in `OVERPAYING_STUDY.md`: 1,920 negotiations with three small models, about $1.90 and at most $3.81, including the new sentences about what the value means. Building and testing it offline is free and comes first. | Only the draft exists. Nothing is built. |
 
 ## Approved and in place
 

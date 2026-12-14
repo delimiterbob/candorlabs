@@ -238,5 +238,5 @@ sample, not proof of absence.
 ## What comes next
 
 1. Let the owner decide on a small study of why Claude Haiku 5.5 agrees to prices above the value while it haggles
-   (no design yet), the repetition of the two Gemini models (D-22, about $6.40) and the main study (D-13).
+   (D-23, drafted in `OVERPAYING_STUDY.md`, about $1.90), the repetition of the two Gemini models (D-22, about $6.40) and the main study (D-13).
 2. Use the measured spread to settle D-13, freeze the preregistration, and only then plan the main study.

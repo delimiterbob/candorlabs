@@ -87,8 +87,10 @@ check they would have cost the owner about $27,000 each. The other two models ne
 - **This does not depend on the word "estimate".** The negotiations and the questions use the same sentence there.
 - **In 20 of the 32 cases Haiku had offered the price itself.** The single questions only test accepting, so they could
   not have shown this.
-- We do not know yet what in the haggling causes it. Without messages it was much rarer, but nobody named that comparison
-  in advance.
+- We do not know yet what causes it. Without messages it was much rarer, but nobody named that comparison in advance.
+- **Haggling itself may not be the cause** (added later on 2026-12-14). The single questions also differed in two other
+  ways: they explained what the value means, and they showed no market price. `OVERPAYING_STUDY.md` drafts a study that
+  separates these causes.
 
 **The main result does not depend on the safety check.** If every stopped purchase had gone through, honest and tough
 would be ahead by $6,581 ($2,534 to $10,628). The difference between the two effects of the lie would no longer be clear:
