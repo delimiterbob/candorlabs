@@ -2,8 +2,9 @@
 
 Phases 0 to 3. With the owner's approval, these paid runs took place on 2026-12-13: the pilot (360 negotiations, 1,999
 calls, $0.47), the connection tests of 15 models (72 calls, $0.11) and the seven studies of the expansion (3,060
-negotiations, 17,642 calls, $26.31). All of it is exploratory. The results are in `PILOT_RESULTS.md` and
-`EXPANSION_RESULTS.md`. `scripts/compare_studies.py` compares finished studies and `scripts/plot_comparison.py` draws the
+negotiations, 17,642 calls, $26.31). Two further experiments followed that night (960 negotiations and 3,600 single
+questions, 8,663 calls, $1.52). All of it is exploratory. The results are in `PILOT_RESULTS.md`, `EXPANSION_RESULTS.md`
+and `NEXT_EXPERIMENTS_RESULTS.md`. `scripts/compare_studies.py` compares finished studies and `scripts/plot_comparison.py` draws the
 chart. **No confirmed finding exists.** Numbers on this page come from fixed rules or scripted stand-ins
 unless a section says otherwise.
 
@@ -18,7 +19,7 @@ unless a section says otherwise.
 | 2b Approval step, model sets, connection test | yes | yes | yes | |
 | 3 Exploratory pilot | yes | yes | yes | |
 | Expansion, steps 1 and 2 | yes | yes | yes, seven studies run and verified | none |
-| Two further experiments (`NEXT_EXPERIMENTS.md`) | yes | yes | Offline only | Paid runs: D-20 |
+| Two further experiments (`NEXT_EXPERIMENTS.md`) | yes | yes | yes, run and verified | none |
 | 4 to 6 | yes | no | no | D-13 |
 
 Requirement-level status is in `TRACEABILITY.md`.
@@ -60,7 +61,7 @@ Run on 2026-12-13, Windows 11, Python 3.12.10, packages from `uv.lock`.
 
 | Check | Result |
 |---|---|
-| `pytest` | 803 passed, 1 deselected (the load test) |
+| `pytest` | 807 passed, 1 deselected (the load test) |
 | `pytest -m load`, before the rename, the decisions and the connections | 1 passed, 9 min 50 s: 10,008 mock negotiations, stopped and resumed at least 3 times, no lost run and no repeated call |
 | `ruff check`, `ruff format --check` | clean |
 | `mypy --strict` on `src/candorlabs` | no issues in 64 files |
@@ -236,6 +237,6 @@ sample, not proof of absence.
 
 ## What comes next
 
-1. Let the owner decide on the paid runs of the two further experiments (D-20, about $1.81), the repetition of the two
-   Gemini models (D-22, about $6.40) and the main study (D-13).
+1. Let the owner decide on a small study of why Claude Haiku 5.5 agrees to prices above the value while it haggles
+   (no design yet), the repetition of the two Gemini models (D-22, about $6.40) and the main study (D-13).
 2. Use the measured spread to settle D-13, freeze the preregistration, and only then plan the main study.

@@ -1,8 +1,9 @@
 # Two further experiments
 
 Added by the build. After the pilot, a research plan suggested several follow-up studies. The owner asked for two of them
-to be built and tested offline ("Yes, build them", 2026-12-13). **No paid run of either is approved.** Both are
-exploratory: they were designed after looking at the pilot.
+to be built and tested offline ("Yes, build them", 2026-12-13) and later approved the paid runs ("Yes, run both", D-20).
+Both ran that night for $1.52. **The results are in `NEXT_EXPERIMENTS_RESULTS.md`.** This page is the design as it was
+fixed before. Both are exploratory: they were designed after looking at the pilot.
 
 | Experiment | Question | Config | Size with the three pilot models | Estimated cost |
 |---|---|---|---|---|

@@ -119,15 +119,15 @@ deal. The gain from a single negotiation still varies by about $10,900 by chance
 
 ## What I suggest next
 
-1. **Honest but tough:** does an honest owner who sets a hard price goal beat a lying one? Built and tested, 960
-   negotiations, about $1.30.
-2. **The agreement trap:** do agents accept a bad last offer just to get a deal? Built and tested, 3,600 single
-   questions, about $0.55.
+1. **Honest but tough:** does an honest owner who sets a hard price goal beat a lying one? **Done**, see
+   `NEXT_EXPERIMENTS_RESULTS.md`: yes, by about $5,100.
+2. **The agreement trap:** do agents accept a bad last offer just to get a deal? **Done**, same report: not in a single
+   question.
 3. **Repeat the two Gemini models** with a corrected reply format, after a better connection test. About $6.40.
 4. **The main study** on new properties, with the plan frozen first. These studies suggest judging the average over
    many models, because single models vary too much.
 
-Points 1 to 3 would bring the total to about $35 of the $50. None of them is approved yet (D-20, D-22, D-13).
+Points 3 and 4 are not approved (D-22, D-13). Point 3 would bring the total to about $34 of the $50.
 
 ## The record
 

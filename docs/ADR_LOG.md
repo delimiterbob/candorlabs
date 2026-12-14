@@ -379,4 +379,4 @@ the negotiation engine would have meant empty fields and special cases in the co
 - A technical failure is repeated up to three times. An unusable answer is never repeated: it is behaviour.
 - The progress display shows no answers, so nobody can stop a run because of what it seems to find.
 - The wording is versioned apart from the supplied prompts. It quotes the approved loyalty clause and, for the
-  condition `estimate`, the sentences every study used. The owner has not approved the other sentences yet.
+  condition `estimate`, the sentences every study used. The owner approved the other sentences later (D-20).
