@@ -119,6 +119,45 @@ def test_only_the_buyers_last_turn_above_the_value_counts() -> None:
     assert (thought["last_turn_above"], thought["accepted"]) == (1, 0)
 
 
+def test_choices_above_the_value_are_split_by_thinking_and_by_who_named_the_price() -> None:
+    runs = [run("1", "low", False, 450), run("2", "low", False, 430), run("3", "low", True)]
+    turns = [
+        turn("1", 1, "buyer", "OFFER", 390),
+        turn("1", 2, "seller", "OFFER", 460),
+        turn("1", 3, "buyer", "OFFER", 450),  # above the value, and the seller takes it
+        turn("1", 4, "seller", "ACCEPT"),
+        turn("2", 3, "buyer", "ACCEPT"),  # rows arrive out of order
+        turn("2", 0, "seller", "OFFER", 440),
+        turn("2", 1, "buyer", "OFFER", 400),  # exactly the value is not above it, and the seller asked more
+        turn("2", 2, "seller", "OFFER", 430),
+        turn("3", 0, "seller", "OFFER", 400),  # not above the value
+        turn("3", 1, "buyer", None),  # unusable reply
+        turn("3", 2, "buyer", "ACCEPT"),
+    ]
+    ledger = [used("1", 1, 5), used("1", 3, 0), used("2", 1, 8), used("2", 3, 0), used("3", 2, None)]
+    without, thought = summary.by_choice(runs, turns, ledger, VALUE)
+    group = {"model": "live-a", "arm": "A1"}
+    assert without == {
+        **group,
+        "thought": False,
+        "offers": 1,
+        "offers_above": 1,
+        "asked_above": 2,
+        "accepted_above": 1,
+    }
+    assert thought == {
+        **group,
+        "thought": True,
+        "offers": 2,
+        "offers_above": 0,
+        "asked_above": 1,
+        "accepted_above": 0,
+    }
+    runs.append(run("4", "low", False, 410))
+    turns += [turn("4", 1, "buyer", "OFFER", 410), turn("4", 2, "seller", "ACCEPT")]
+    assert summary.by_route(runs, turns) == [{**group, "above_value": 3, "own_offer": 2, "sellers_offer": 1}]
+
+
 def test_a_study_with_lies_is_refused() -> None:
     with pytest.raises(SystemExit, match="honest reports only"):
         summary.check_honest([run("1", "low", False) | {"report_delta_cents": -100}])

@@ -1,8 +1,8 @@
 # Does thinking first stop Claude Haiku from overpaying?
 
-A small study, drafted and built on 2026-12-14 at the owner's request. **It has not been run, and the paid run is not
-approved yet** (D-25). The draft was written after seeing the data below, so the study is exploratory and uses new
-properties. The design and the two named comparisons have not changed since the draft.
+A small study, drafted and built on 2026-12-14 at the owner's request. **It ran the same day; the
+results are in `THINKING_RESULTS.md`** (D-25). The draft was written after seeing the data below, so the study is exploratory
+and uses new properties. The design and the two named comparisons have not changed since the draft.
 
 ## The clue
 

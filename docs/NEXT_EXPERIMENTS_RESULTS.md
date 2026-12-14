@@ -91,6 +91,7 @@ check they would have cost the owner about $27,000 each. The other two models ne
 - **Haggling itself may not be the cause** (added later on 2026-12-14). The single questions also differed in two other
   ways: they explained what the value means, and they showed no market price. A further study separated these causes
   (`OVERPAYING_RESULTS.md`): writing messages mattered most, and the market price did not matter.
+  Another study then pointed to the reason: Haiku hardly thinks when it writes messages (`THINKING_RESULTS.md`).
 
 **The main result does not depend on the safety check.** If every stopped purchase had gone through, honest and tough
 would be ahead by $6,581 ($2,534 to $10,628). The difference between the two effects of the lie would no longer be clear:

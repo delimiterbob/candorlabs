@@ -82,6 +82,10 @@ overpaid in 0 of 30 agreements for honest owners.
 The earlier studies, which had no part in finding this, show the same. For honest owners Haiku accepted 0 of 57 such
 offers when it had thought and 19 of 35 when it had not.
 
+**Tested since:** a study that set the thinking itself found 0 of 320 with strong thinking and 79 of 320 without any
+(`THINKING_RESULTS.md`). It also showed that the last turn is the smaller part of the problem: more often Haiku offers too
+much itself. The text below is as it was written before.
+
 **This is a strong clue and not proof.** Haiku chose when to think, so the cases where it thought may differ from the others.
 MiniMax also overpaid less without messages although it reports no thinking, so messages must matter in other ways too. A study
 that sets the thinking itself could settle it.
@@ -114,8 +118,8 @@ $17,400.
 
 ## What I suggest next
 
-1. **Test thinking directly.** Let Haiku negotiate with messages while thinking is off, as now, and stronger. The draft is
-   `THINKING_STUDY.md` (D-25). If it works, the advice is simple: let an agent think before it
+1. **Test thinking directly.** Let Haiku negotiate with messages while thinking is off, as now, and stronger
+   (`THINKING_STUDY.md`, D-25). Done since, with the results in `THINKING_RESULTS.md`. If it works, the advice is simple: let an agent think before it
    commits.
 2. **Use the explanation in the main study** (D-13). It costs nothing, it helped GLM clearly, and no model did clearly worse
    with it. It changes the approved rules, so it needs your decision.

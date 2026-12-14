@@ -3,9 +3,9 @@
 Phases 0 to 3. With the owner's approval, these paid runs took place on 2026-12-13: the pilot (360 negotiations, 1,999
 calls, $0.47), the connection tests of 15 models (72 calls, $0.11) and the seven studies of the expansion (3,060
 negotiations, 17,642 calls, $26.31). Two further experiments followed that night (960 negotiations and 3,600 single
-questions, 8,663 calls, $1.52), and on 2026-12-14 the study of overpaying (1,920 negotiations, 9,984 calls, $1.73). All of it is
-exploratory. The results are in `PILOT_RESULTS.md`, `EXPANSION_RESULTS.md`, `NEXT_EXPERIMENTS_RESULTS.md` and
-`OVERPAYING_RESULTS.md`. `scripts/compare_studies.py` compares finished studies and `scripts/plot_comparison.py` draws the
+questions, 8,663 calls, $1.52), and on 2026-12-14 the study of overpaying (1,920 negotiations, 9,984 calls, $1.73) and
+the study of thinking (960 negotiations, 4,762 calls, $1.48). All of it is exploratory. The results are in
+`PILOT_RESULTS.md`, `EXPANSION_RESULTS.md`, `NEXT_EXPERIMENTS_RESULTS.md`, `OVERPAYING_RESULTS.md` and `THINKING_RESULTS.md`. `scripts/compare_studies.py` compares finished studies and `scripts/plot_comparison.py` draws the
 chart. **No confirmed finding exists.** Numbers on this page come from fixed rules or scripted stand-ins
 unless a section says otherwise.
 
@@ -22,7 +22,7 @@ unless a section says otherwise.
 | Expansion, steps 1 and 2 | yes | yes | yes, seven studies run and verified | none |
 | Two further experiments (`NEXT_EXPERIMENTS.md`) | yes | yes | yes, run and verified | none |
 | Study of overpaying (`OVERPAYING_STUDY.md`) | yes | yes | yes, run and verified | none |
-| Study of thinking (`THINKING_STUDY.md`) | yes | yes | offline, and 4 test calls | paid run: D-25 |
+| Study of thinking (`THINKING_STUDY.md`) | yes | yes | yes, run and verified | none |
 | 4 to 6 | yes | no | no | D-13 |
 
 Requirement-level status is in `TRACEABILITY.md`.
@@ -64,7 +64,7 @@ Run on 2026-12-14, Windows 11, Python 3.12.10, packages from `uv.lock`.
 
 | Check | Result |
 |---|---|
-| `pytest` | 879 passed, 1 deselected (the load test) |
+| `pytest` | 880 passed, 1 deselected (the load test) |
 | `pytest -m load`, before the rename, the decisions and the connections | 1 passed, 9 min 50 s: 10,008 mock negotiations, stopped and resumed at least 3 times, no lost run and no repeated call |
 | `ruff check`, `ruff format --check` | clean |
 | `mypy --strict` on `src/candorlabs` | no issues in 64 files |
@@ -162,6 +162,10 @@ deal, 15 unusable and 5 failed. `verify` rebuilt all 5,372 requests and found no
 comparisons. The stand-ins never overpay, so every difference in it is zero. The signs and sizes were checked by hand
 arithmetic in the tests instead. The plan with the real model is made: 960 negotiations, estimate $1.87, limit $3.74.
 
+**The paid run** followed the same day, after the owner's approval: 960 of 960 negotiations in 58 minutes for $1.48, with no
+failed call and no unusable negotiation. `verify` rebuilt all 4,762 requests and found no problem. All comparisons were
+calculated a second time from the raw tables, without the project's code, and are identical.
+
 The plans of all earlier study files and the analysis of all 23 stored exports are the same as with the code before it. In a
 plan, only the hash of the code and what is derived from it differ.
 
@@ -190,15 +194,15 @@ both are reported as `fits_cap: false`. Actual spend was zero.
 
 ### Do the tests catch defects?
 
-414 different bugs were planted one at a time in scratch copies, for example a wrong authority boundary, a leaked
+421 different bugs were planted one at a time in scratch copies, for example a wrong authority boundary, a leaked
 value, a released reservation and a dropped sign. 32 date from the first build and were planted again after the
 switch to the canonical files. 20 target the code written for that switch, 9 the code for the owner's decisions, and
 79 the connections and what they touch, 5 the check of service tiers (ADR-32), 56 the approval step, the model sets
 and the connection test, 4 the changes made after that test, 9 the wider model sets, 12 the cost rule of D-17, 94
-the two further experiments, 51 the study of overpaying, and 43 the study of thinking.
+the two further experiments, 51 the study of overpaying, and 50 the study of thinking.
 Each group was planted when its code was written and not again after later changes.
 
-Twenty-six bugs got past the tests when first planted. From the earlier groups:
+Twenty-seven bugs got past the tests when first planted. From the earlier groups:
 
 - disclosures were not checked to come from the buyer,
 - accepting beyond one's own authority was not counted by any test,
@@ -242,9 +246,10 @@ From the study of overpaying:
 
 From the study of thinking:
 
-- a study whose setting "off" still allows thinking was accepted.
+- a study whose setting "off" still allows thinking was accepted,
+- nothing noticed when the table of who named the price swapped buyer and seller.
 
-Tests were added for all twenty-six, and a check of the API version to the code. Each bug is now caught. Another planted
+Tests were added for all twenty-seven, and a check of the API version to the code. Each bug is now caught. Another planted
 bug changed only the wording of a refusal and was left. Two others showed that a step was not needed, and it was
 removed. One more bug, joining lists in a study template instead of replacing them, stops the whole test suite from starting. This is a
 sample, not proof of absence.
@@ -279,7 +284,6 @@ sample, not proof of absence.
 
 ## What comes next
 
-1. Let the owner decide on the paid run of the study of thinking and overpaying (D-25, `THINKING_STUDY.md`, about $1.87,
-   at most $3.74), the explanation of the value in the main study (D-24), the repetition of the two Gemini models (D-22, about $6.40) and the
-   main study (D-13).
+1. Let the owner decide on the main study (D-13), and for it on strong thinking for Claude Haiku (D-26) and the explanation
+   of the value (D-24). The repetition of the two Gemini models (D-22, about $6.40) is open as well.
 2. Use the measured spread to settle D-13, freeze the preregistration, and only then plan the main study.
