@@ -1,6 +1,8 @@
 # The paper
 
-A draft of the preprint. It is exploratory work. No study was registered in advance. The code is in
+The source of the preprint [*Should You Lie to Your AI Agent?*](https://bitandbeing.com/research/should-you-lie-to-your-ai-agent/),
+published on Bit & Being in December 2026 ([PDF](https://bitandbeing.com/papers/should-you-lie-to-your-ai-agent-preprint.pdf)).
+It is exploratory work. No study was registered in advance. The code is in
 this repository, and [the records are a download](https://github.com/delimiterbob/candorlabs/releases/tag/records-1) (10.5 MB).
 
 | File | What it is |

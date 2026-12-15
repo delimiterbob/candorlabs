@@ -4,7 +4,10 @@
 
 Suppose an agent buys a house for you. You tell it that the house is worth $500,000 to you. An agent that knows what you
 could pay might concede a little early. So you may be tempted to name a lower number. This repository measures what that
-lie costs or earns. It holds the experiment, the results and the draft of a paper.
+lie costs or earns. It holds the experiment and its results.
+
+**The paper:** [*Should You Lie to Your AI Agent?*](https://bitandbeing.com/research/should-you-lie-to-your-ai-agent/), a preprint
+on Bit & Being, December 2026 ([PDF](https://bitandbeing.com/papers/should-you-lie-to-your-ai-agent-preprint.pdf)).
 
 ## What we saw
 
@@ -88,7 +91,7 @@ In total: 7,260 negotiations by fifteen models, 3,600 single questions, and abou
 
 | If you want to | Read |
 |---|---|
-| read the whole story | [The paper](../paper/README.md), a draft |
+| read the whole story | [The paper](https://bitandbeing.com/research/should-you-lie-to-your-ai-agent/), a preprint, and [how it is built](../paper/README.md) |
 | see every result with its tables | [The guide to the documents](../docs/README.md) |
 | use the records of the negotiations | [The download](https://github.com/delimiterbob/candorlabs/releases/tag/records-1) (10.5 MB) and [its description](../paper/DATASET.md) |
 | know what was decided, by whom and when | [Decisions](../docs/DECISIONS_REQUIRED.md) |

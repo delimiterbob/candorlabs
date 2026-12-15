@@ -288,7 +288,7 @@ sample, not proof of absence.
    of the value (D-24). The repetition of the two Gemini models (D-22, about $6.40) is open as well.
 2. Use the measured spread to settle D-13, freeze the preregistration, and only then plan the main study. A draft is in
    `MAIN_STUDY.md`. It is not approved.
-3. The draft of the preprint is in `paper/`. Its intervals were calculated a second time from the exported records: 87 of 93 are
+3. The source of the preprint is in `paper/`. Its intervals were calculated a second time from the exported records: 87 of 93 are
    identical to a stored table. Four are new (the split by room), and two for the scripted buyer have no stored interval.
    On 2026-12-14 the draft was revised after a review that the owner supplied. No model was called. Claims were softened where
    the data are thin: the 10% lie, the number of deals under a tough goal, and why messages do harm. Added: results without
@@ -318,7 +318,12 @@ sample, not proof of absence.
    negotiations.
    The references and web addresses in the paper are now links that show the same text as before. Each address was
    opened once to check that it leads to the right paper, and a test checks that every link leads where its text says.
-4. The code and the records are public since 2026-12-14 (D-27). Publishing the paper itself is the owner's next step. `paper/release.py` copied the records to a
+4. The code and the records are public since 2026-12-14 (D-27). The paper is public since the same day, as a preprint on
+   Bit & Being: [the page](https://bitandbeing.com/research/should-you-lie-to-your-ai-agent/) and
+   [the PDF](https://bitandbeing.com/papers/should-you-lie-to-your-ai-agent-preprint.pdf). The PDF there was downloaded once
+   and is byte for byte the one built from this repository (SHA-256
+   `f51d099074213e825fa44a2121e64334b99fb5e23647d0cc3cc79659331d4d14`), and the page gives the abstract word for word.
+   The repository's website, its landing page and the notes of the release link to it. `paper/release.py` copied the records to a
    folder of 156 files and a ZIP file of 10.5 MB on 2026-12-14. From that copy alone, `paper/replay.py` replayed all 7,480
    negotiations without a difference, and `paper/calculate.py` gave a file identical to `paper/numbers.json`. The
    ZIP file is the release [records-1](https://github.com/delimiterbob/candorlabs/releases/tag/records-1), with the SHA-256
