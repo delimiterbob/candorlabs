@@ -364,9 +364,10 @@ class Paper:
             f"Together {num(self.n.totals.runs)} negotiations on {self.n.totals.worlds} properties. Run on 13 and "
             "14 December 2026. The first row is 15 models × 20 properties × 2 versions (with and without messages) × 3 "
             "reports. The other settings are 900 negotiations on the size of the lie (3 × 20 × 3 versions × 5 reports; the "
-            "third version has no loyalty clause), 360 with a tougher seller and 360 with more thinking (3 × 20 × 2 × 3 "
-            "each). The last three studies are 3 × 40 × 2 versions × 4 ways to brief the agent, 3 × 80 × 8 combinations, "
-            f"and 160 × 6 settings. Another {self.n.totals.without_ai} negotiations were played by buyers without AI.",
+            "third version has no loyalty clause, and 360 of them repeat the first study for three models, as section 3.5 "
+            "explains), 360 with a tougher seller and 360 with more thinking (3 × 20 × 2 × 3 each). <i>Honest but tough</i> "
+            "is 3 × 40 × 2 versions × 4 ways to brief the agent, <i>Why some agents overpay</i> 3 × 80 × 8 combinations "
+            f"and <i>Thinking switched</i> 160 × 6 settings. Another {self.n.totals.without_ai} negotiations were played by buyers without AI.",
         )
 
     def lie(self) -> str:
@@ -547,7 +548,9 @@ class Paper:
                 "The effect of a 10% lie on the true gain, averaged over all models. Listed beside it: the 25% lie, each "
                 "model, messages, the scripted buyer, the split of Table 3, and which models pay more than they were told.",
                 "The split by room (section 4.3). Leaving out the Gemini models, the first three models, the unusable "
-                "negotiations, the properties without room or single properties. The patient buyer.",
+                "negotiations, the properties without room or single properties. The patient buyer. After a review: every "
+                "model counted exactly the same, the missing negotiation filled in, and the properties on which the goal "
+                "was above the told value left out.",
             ],
             [
                 "Other settings",
@@ -556,9 +559,10 @@ class Paper:
             ],
             [
                 "Honest but tough",
-                "Truth with the tough goal against the lie with the mild goal, for each model and version.",
-                "The average over models. The goal and the lie taken separately. The number of deals. Overpriced purchases "
-                "for honest owners.",
+                "Truth with the tough goal against the lie with the mild goal, for each model and version. Listed beside "
+                "it: the tough goal for honest owners, and whether the lie costs more under the tough goal.",
+                "The average over models. The lie under each goal taken separately. The number of deals. Overpriced "
+                "purchases for honest owners. Leaving out the properties on which the mild goal was above the told value.",
             ],
             [
                 "Single final offers",
@@ -575,7 +579,7 @@ class Paper:
                 "Thinking switched",
                 "Strong thinking against none, with messages. No messages against messages, without thinking.",
                 "Who named the price. Good deals closed. The owner's gain. Strong thinking against the usual setting. The "
-                "comparison with the patient buyer.",
+                "comparison with the patient buyer, and after a review where its lead comes from.",
             ],
         ]
         return table(
@@ -611,7 +615,9 @@ class Paper:
             "20 properties, 95% intervals in brackets. Below each name is the identifier that we requested. Every answer that "
             "named a model named the same one. The last column counts deals after a lie of either size. For Claude "
             "Haiku 5.5, GPT-6 Luna and DeepSeek V4.1 Flash, the gains average two runs of every negotiation and the last "
-            "column counts the first. The Gemini models could not accept offers (section 8).",
+            "column counts the first. The Gemini models could not accept offers (section 8). Averaged over the models, "
+            f"the column for 10% gives {usd(self.n.misreport.lie10_equal_models.est)} and not the "
+            f"{usd(self.n.misreport.lie10.est)} of Table 2, because one negotiation is missing (section 4.1).",
         )
 
     # Phrases
@@ -645,6 +651,27 @@ class Paper:
             raise SystemExit("the text says that the patient buyer beat every model on average")
         if not all(self.n.patient[k].est < m[k].est for k in ("lie10", "lie25")):
             raise SystemExit("the text says that a lie cost the patient buyer more than the models")
+        if not m.lie10_rule.est > m.lie10.est > self.n.patient.lie10.est:
+            raise SystemExit(
+                "the text says that at 10% the script lost less than the models and the patient buyer more"
+            )
+        if (m.missing, m.lie10_filled.missing, m.lie25_filled.missing) != (1, 1, 0):
+            raise SystemExit(
+                "the text says that one negotiation of the main study is missing, with the lie of 10%"
+            )
+        if not max(m.lie10_filled.none.hi, m.lie10_filled.cost.hi, m.lie10_equal_models.hi) < 0:
+            raise SystemExit(
+                "the text says that the interval excludes zero whatever the missing negotiation gave"
+            )
+        if m.lie10_goal_above.worlds or not m.lie25_goal_above.without.est < m.lie25.est:
+            raise SystemExit(
+                "the text says that the goal was above the told value only at 25%, at a smaller loss"
+            )
+        t = self.n.tough
+        if not max(t.lie_tough_minus_mild.hi, t.goal_above.lie_tough_minus_mild.hi) < 0:
+            raise SystemExit("the text says that the lie clearly cost more under the tough goal")
+        if abs(self.n.patient.thinking.price_part - self.n.patient.thinking.gap) > 0.01:
+            raise SystemExit("the text says that all of the patient buyer's lead over Haiku is price")
         return {
             "todo": lambda text: f'<p class="todo">To settle: {text}</p>' if local.get("notes") else "",
             "N": self.n,

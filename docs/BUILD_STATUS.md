@@ -304,6 +304,18 @@ sample, not proof of absence.
    result without the first three models, the result on properties with room, the change a single model would need to show,
    the price agreement of repeated runs, and strong thinking against the usual setting. No earlier number changed. A
    separate program gave the same results for all of these. Suggestions that the records contradict were not followed.
+   In the evening the draft was revised a third time, after two further reviews that the owner supplied. Corrected: the
+   sentence that every model counts the same (one missing negotiation gives one model less weight on one property; the
+   rows of Table 9 average -$4,513 and not -$4,330, and filling in the missing negotiation either way leaves the interval
+   below zero); section 6.2 no longer says that a fresh call rules out an effect of the conversation; the patient buyer is
+   called a benchmark for this seller, because it was written knowing how the seller behaves; Table 1 names its studies.
+   Added: the planned comparison of the lie under the tough and the mild goal, properties on which the goal was above the
+   told value, the midpoint rule of the other study, the simple script's honest gain, where the patient buyer's lead over
+   Haiku with strong thinking comes from, and softer words in sections 7 and 11. Appendix B now says that the plan listed
+   the goal and the lie under the two goals beside the main comparison. No earlier number changed. A separate program gave
+   the same results for all new intervals. A suggested pattern across models (the better a buyer does honestly, the more a
+   lie costs it) was checked and left out: it mostly disappears when the honest result and the loss come from separate
+   negotiations.
 4. The code and the records are public since 2026-12-14 (D-27). Publishing the paper itself is the owner's next step. `paper/release.py` copied the records to a
    folder of 156 files and a ZIP file of 10.5 MB on 2026-12-14. From that copy alone, `paper/replay.py` replayed all 7,480
    negotiations without a difference, and `paper/calculate.py` gave a file identical to `paper/numbers.json`. The

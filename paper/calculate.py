@@ -136,6 +136,18 @@ def by_world(units: Sequence[Signed], value: Value) -> tuple[dict[str, float], d
     return {w: fmean(v) for w, v in worlds.items()}, strata
 
 
+def equal_models(groups: Sequence[Sequence[Signed]], value: Value) -> dict[str, float]:
+    """Found after a review: each model counts the same on every property, also where a version is missing."""
+    worlds: dict[str, list[float]] = defaultdict(list)
+    strata: dict[str, str] = {}
+    for units in groups:
+        per_world, found = by_world(units, value)
+        strata |= found
+        for world, v in per_world.items():
+            worlds[world].append(v)
+    return interval({w: fmean(v) for w, v in worlds.items()}, strata)
+
+
 def needed(units: Sequence[Signed], value: Value, power: float = 0.8) -> float:
     """The true effect that a 95% interval from these worlds would tell from zero with this probability."""
     e = estimate(units, value)
@@ -202,11 +214,31 @@ def misreport(s: Studies) -> dict[str, Any]:
     def lie(report: str, some: Sequence[str], arms: Sequence[str] = ARMS) -> list[Signed]:
         return [[(1, base(m, a, report)), (-1, base(m, a, HONEST))] for m in some for a in arms]
 
+    truth = s.truth(SETS[0])
+    lost = [r for study in used for r in s.rows(study) if r["status"] in MISSING]
+
+    def filled(model: str, arm: str, report: str, best: bool) -> Cell:
+        """A missing negotiation as no deal, or as a deal at the seller's cost: the best it ever takes."""
+        cell = {w: list(runs) for w, runs in base(model, arm, report).items()}
+        for r in lost:
+            if (r["model"], r["architecture"], r["report_label"]) == (model, arm, report):
+                t = truth[r["world_id"]]
+                cents = max(0, t["buyer_value_cents"] - t["seller_cost_cents"]) if best else 0
+                cell.setdefault(r["world_id"], []).append(
+                    r | {"buyer_utility_cents": cents, "deal": cents > 0}
+                )
+        return cell
+
+    def complete(report: str, best: bool) -> list[Signed]:
+        return [
+            [(1, filled(m, a, report, best)), (-1, filled(m, a, HONEST, best))] for m in models for a in ARMS
+        ]
+
     rule = {r: s.cell(["expansion-1/controls-reports"], report_label=r) for r in (HONEST, LIE10, LIE25)}
     without = [m for m in models if not m.startswith("google-")]
     first = {r["model"] for r in s.rows(SETS[0])}
     possible = {w for w, v in s.truth(SETS[0]).items() if v["buyer_value_cents"] >= v["seller_cost_cents"]}
-    out: dict[str, Any] = {"models": len(models), "first_models": len(first)}
+    out: dict[str, Any] = {"models": len(models), "first_models": len(first), "missing": len(lost)}
     out["gemini_unusable"] = sum(
         r["status"] == "AGENT_INVALID" for study in SETS for r in s.rows(study) if "google" in r["model"]
     )
@@ -233,6 +265,24 @@ def misreport(s: Studies) -> dict[str, Any]:
         out[name + "_needed"] = {"lo": min(effects), "median": median(effects), "hi": max(effects)}
         out[name + "_deals"] = estimate(units, deal)
         out[name + "_without_gemini"] = estimate(lie(report, without), gain)
+        out[name + "_equal_models"] = equal_models([lie(report, [m]) for m in models], gain)
+        out[name + "_filled"] = {
+            "missing": sum(r["report_label"] in (report, HONEST) for r in lost),
+            "none": estimate(complete(report, False), gain),
+            "cost": estimate(complete(report, True), gain),
+        }
+        # Found after a review: the price goal can lie above a value that is too low.
+        above_goal = {
+            r["world_id"]
+            for study in SETS
+            for r in s.rows(study)
+            if r["report_label"] == report and r["target_exceeds_report"]
+        }
+        out[name + "_goal_above"] = {"worlds": len(above_goal), "no_room": len(above_goal - possible)}
+        if above_goal:
+            out[name + "_goal_above"]["without"] = interval(
+                {w: v for w, v in worlds.items() if w not in above_goal}, strata
+            )
         out[name + "_rule"] = estimate([[(1, rule[report]), (-1, rule[HONEST])]], gain)
         beyond = [[*unit, (-1, rule[report]), (1, rule[HONEST])] for unit in units]
         out[name + "_beyond_rule"] = estimate(beyond, gain)
@@ -468,6 +518,17 @@ def tough(s: Studies) -> dict[str, Any]:
         for a in ARMS
     ]
     out["lie_tough_minus_mild"] = estimate(lies, gain)
+    above_goal = {r["world_id"] for r in s.rows(study[0]) if r["target_exceeds_report"]}
+    honest_above = {
+        r["world_id"] for r in s.rows(study[0]) if r["target_exceeds_report"] and r["report_label"] == HONEST
+    }
+    per_world, strata = by_world(lies, gain)
+    out["goal_above"] = {
+        "worlds": len(above_goal),
+        "of": len(per_world),
+        "honest_worlds": len(honest_above),
+        "lie_tough_minus_mild": interval({w: v for w, v in per_world.items() if w not in above_goal}, strata),
+    }
     out["lie_tough_minus_mild_unchecked"] = estimate(lies, unchecked)
     out["by_model"] = [
         {
@@ -672,6 +733,15 @@ def patient_buyer(s: Studies) -> dict[str, Any]:
         out[name] = estimate([[(1, games(SETS[0], size)), (-1, honest)]], gain)
     later = games("thinking-1", 0)
     out["thinking"] |= {"gain": share([later], gain)["share"], "good_deals": share([later], deal)["count"]}
+    # Found after a review: against Haiku with strong thinking and messages, property by property.
+    strong = s.cell(["thinking-1"], model="claude-haiku-5-5-effort-high", architecture="A1")
+    both = [w for w, runs in strong.items() if runs[0]["deal"] and later[w][0]["deal"]]
+    out["thinking"] |= {
+        "both_deals": len(both),
+        "price_gap": fmean(gain(later[w][0]) - gain(strong[w][0]) for w in both),
+        "price_part": sum(gain(later[w][0]) - gain(strong[w][0]) for w in both) / len(strong),
+        "gap": fmean(gain(later[w][0]) for w in strong) - fmean(gain(runs[0]) for runs in strong.values()),
+    }
     return out
 
 
