@@ -44,5 +44,7 @@ th:first-child, td:first-child { padding-left: 0; text-align: left; }
 .names td:first-child { white-space: nowrap; }
 td code { font-size: 7.4pt; color: #666; }
 svg { display: block; width: 100%; height: auto; }
+a { color: inherit; text-decoration: none; }
+@media screen { a:hover { text-decoration: underline; } }
 .references { font-size: 9.6pt; line-height: 1.35; }
 .references li { text-align: left; }

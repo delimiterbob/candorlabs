@@ -699,7 +699,14 @@ class Paper:
             "table_planned": self.planned(),
             "table_models": self.by_model(),
             **local,
+            "essay": linked(local.get("essay", "")),
         }
+
+
+def linked(text: str) -> str:
+    """A web address written without https:// becomes a link that shows the same text."""
+    address = r"\b((?:[a-z0-9-]+\.)+[a-z]{2,}/[^\s<>\"]*[^\s<>\".,;:)])"
+    return re.sub(address, r'<a href="https://\1">\1</a>', text)
 
 
 def fill(template: str, names: Mapping[str, Any]) -> str:

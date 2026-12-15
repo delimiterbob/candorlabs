@@ -316,6 +316,8 @@ sample, not proof of absence.
    the same results for all new intervals. A suggested pattern across models (the better a buyer does honestly, the more a
    lie costs it) was checked and left out: it mostly disappears when the honest result and the loss come from separate
    negotiations.
+   The references and web addresses in the paper are now links that show the same text as before. Each address was
+   opened once to check that it leads to the right paper, and a test checks that every link leads where its text says.
 4. The code and the records are public since 2026-12-14 (D-27). Publishing the paper itself is the owner's next step. `paper/release.py` copied the records to a
    folder of 156 files and a ZIP file of 10.5 MB on 2026-12-14. From that copy alone, `paper/replay.py` replayed all 7,480
    negotiations without a difference, and `paper/calculate.py` gave a file identical to `paper/numbers.json`. The
